@@ -12,8 +12,10 @@ import { UserModel } from '../user/user.model.js';
 // Caller supplies a participant scope for read-time checks. Never treat an
 // elapsed date as proof of handover or charge a no-show penalty.
 export async function expireUncollectedRentals({ now = new Date(), scope = {} } = {}) {
-  const filter = { ...scope, listingType: 'physical', status: 'scheduled', endDate: { $lt: physicalRentalDate(now) },
-    $or: [{ 'handover.recordedAt': { $exists: false } }, { 'handover.version': 2,
+  const today = physicalRentalDate(now);
+  const filter = { ...scope, listingType: 'physical', status: 'scheduled',
+    $or: [{ startDate: { $lt: today }, 'handover.recordedAt': null },
+      { endDate: { $lt: today }, 'handover.version': 2,
       'handover.receiptStatus': { $in: ['pending', 'processing'] }, 'handover.reviewNeededAt': { $exists: false } }] };
   const candidates = await RentalModel.find(filter).select('publicId listingId').sort({ endDate: 1, _id: 1 }).limit(100).lean();
   let expired = 0, needsReview = 0;
@@ -45,7 +47,7 @@ export async function expireUncollectedRentals({ now = new Date(), scope = {} } 
           hold && (hold.payerId !== booking.renterId || hold.amount !== booking.pricing.total)) {
         needsReview++;
         await notifyUser({ userId: rental.ownerId, category: 'rental', type: 'uncollected_review_needed',
-          title: 'Booking needs review', body: 'The booked dates ended without a handover record, but the payment records need checking. Contact support before taking further action.',
+          title: 'Booking needs review', body: 'The pickup day passed without a handover record, but the payment records need checking. Contact support before taking further action.',
           entityType: 'rental', entityId: rental.publicId, dedupeKey: `uncollected-review:${rental.publicId}` });
         return;
       }
@@ -56,10 +58,10 @@ export async function expireUncollectedRentals({ now = new Date(), scope = {} } 
       rental.transactionHash = record.lastTransactionHash ?? rental.transactionHash;
       rental.status = 'expired'; rental.expiredAt = now; rental.expiryReason = 'not_collected';
       booking.status = 'expired'; booking.expiredAt = now;
-      booking.cancellationReason = 'The booked dates ended without a recorded handover. The item was not collected.';
+      booking.cancellationReason = 'The pickup day passed without a recorded handover.';
       const notifications = [rental.ownerId, rental.renterId].map(userId => ({
         userId, category: 'rental', type: 'rental_not_collected', title: 'Booking expired — item not collected',
-        body: `${booking.listingTitle} ended without a recorded handover. No rental started.${authorization ? ' The demo payment hold, including the deposit, was released.' : ' Check payment details for its current status.'}`,
+        body: `${booking.listingTitle} passed its pickup day without a recorded handover. No rental started.${authorization ? ' The demo payment hold, including the deposit, was released.' : ' Check payment details for its current status.'}`,
         entityType: 'rental', entityId: rental.publicId, dedupeKey: `not-collected:${rental.publicId}:${userId}`,
       }));
       await commitLifecycle(`not-collected:${rental._id}`, rental.listingId,

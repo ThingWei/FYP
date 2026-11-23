@@ -1,3 +1,4 @@
+import 'marketplace_section.dart';
 import 'live_booking_listing_link.dart';
 import 'live_rental_reviews.dart';
 import 'live_saved_place_selector.dart';
@@ -943,7 +944,7 @@ class LiveSavedListingsPage extends StatelessWidget {
           : LocalPagedListView<Listing>(
               items: controller.savedListings,
               itemBuilder: (context, listing) {
-                return Card(
+                return MarketplaceSection(
                   child: ListTile(
                     leading: ListingRowThumbnail(listing: listing, size: 56),
                     title: Text(listing.title),
@@ -1660,7 +1661,7 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
             if (ownListing) ...[
-              Card(
+              MarketplaceSection(
                 color: AppColors.blueSurface,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -1695,7 +1696,7 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
                   photos: listing.images, title: listing.title),
               const SizedBox(height: 12),
             ],
-            Card(
+            MarketplaceSection(
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
@@ -1776,7 +1777,7 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
                   icon: Icons.notes_outlined),
             const SizedBox(height: 12),
             if (availabilityLoading)
-              const Card(
+              const MarketplaceSection(
                 child: Padding(
                   padding: EdgeInsets.all(16),
                   child: Row(
@@ -1795,7 +1796,7 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
                 ),
               )
             else if (availabilityError != null)
-              Card(
+              MarketplaceSection(
                 child: ListTile(
                   leading:
                       const Icon(Icons.error_outline, color: AppColors.error),
@@ -1816,7 +1817,7 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
                       .where((range) => !range.displayEndDay.isBefore(today))
                       .toList()
                     ..sort((a, b) => a.startDay.compareTo(b.startDay));
-                  return Card(
+                  return MarketplaceSection(
                     color: current == null
                         ? AppColors.success.withValues(alpha: 0.06)
                         : AppColors.warning.withValues(alpha: 0.08),
@@ -1879,7 +1880,7 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
               ),
             const SizedBox(height: 12),
             if (listing.promotionActive) ...[
-              Card(
+              MarketplaceSection(
                 color: AppColors.blueSurface,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
@@ -1901,7 +1902,7 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
               ),
               const SizedBox(height: 12),
             ],
-            Card(
+            MarketplaceSection(
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: FutureBuilder<List<Review>>(
@@ -1976,7 +1977,7 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
             ),
             const SizedBox(height: 12),
             if (!ownListing) ...[
-              Card(
+              MarketplaceSection(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
@@ -2170,7 +2171,7 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
                 ),
               ),
               const SizedBox(height: 12),
-              Card(
+              MarketplaceSection(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(
@@ -2197,7 +2198,7 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
                 ),
               ),
               const SizedBox(height: 12),
-              Card(
+              MarketplaceSection(
                 child: Column(
                   children: [
                     ListTile(
@@ -2413,7 +2414,7 @@ class _LiveRenterBookingsPageState extends State<LiveRenterBookingsPage> {
                                   focusBookingId: booking.id,
                                   focusRentalId: rental?.id)));
                     }
-                    return Card(
+                    return MarketplaceSection(
                       child: Padding(
                         padding: const EdgeInsets.all(14),
                         child: Column(
@@ -2429,7 +2430,7 @@ class _LiveRenterBookingsPageState extends State<LiveRenterBookingsPage> {
                               OverdueRentalPanel(rental: rental),
                             if (booking.listingType == 'physical' &&
                                 booking.paymentStatus != 'unpaid')
-                              Card(
+                              MarketplaceSection(
                                   child: Padding(
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 12),

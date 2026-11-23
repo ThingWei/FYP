@@ -122,8 +122,9 @@ class _LiveConditionRecordPageState extends State<LiveConditionRecordPage> {
         (latest.status != 'scheduled' ||
             latest.hasSubmittedHandover ||
             !handoverDayReached(latest) ||
-            latest.end != null &&
-                calendarDate(latest.end!).isBefore(malaysiaCalendarToday()))) {
+            latest.start != null &&
+                calendarDate(latest.start!)
+                    .isBefore(malaysiaCalendarToday()))) {
       return;
     }
     final accepted = await confirmAction(context,
@@ -174,8 +175,9 @@ class _LiveConditionRecordPageState extends State<LiveConditionRecordPage> {
         (widget.handover ? rental.ownerId : rental.renterId) == c.profile!.id;
     final ended = widget.handover &&
         (rental.status == 'expired' ||
-            rental.end != null &&
-                calendarDate(rental.end!).isBefore(malaysiaCalendarToday()));
+            !rental.hasSubmittedHandover &&
+                rental.start != null &&
+                calendarDate(rental.start!).isBefore(malaysiaCalendarToday()));
     final ready = !widget.handover
         ? rental.canSubmitReturn
         : !ended &&

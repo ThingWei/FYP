@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:renthub_flutter/features/live/live_listing_photo_viewer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:renthub_flutter/core/network/api_client.dart';
@@ -141,6 +142,33 @@ Future<void> prepareReceipt(WidgetTester t) async {
 }
 
 void main() {
+  testWidgets(
+      'handover photo opens full-screen gallery at selected photo and keeps review controls',
+      (t) async {
+    final c = ReceiptController(ReceiptApi());
+    addTearDown(c.dispose);
+    await showReceipt(t, c);
+    await t.ensureVisible(find.byTooltip('Next handover photo'));
+    await t.tap(find.byTooltip('Next handover photo'));
+    await t.pumpAndSettle();
+    final photo = find.bySemanticsLabel('Preview handover photo 2');
+    await t.ensureVisible(photo);
+    await t.pumpAndSettle();
+    await t.tap(photo);
+    await t.pumpAndSettle();
+    final viewer =
+        t.widget<ListingPhotoViewer>(find.byType(ListingPhotoViewer));
+    expect(viewer.initialIndex, 1);
+    expect(viewer.photos.length, 2);
+    expect(t.widget<Scaffold>(find.byType(Scaffold).last).backgroundColor,
+        Colors.black);
+    await t.tap(find.byTooltip('Close photos'));
+    await t.pumpAndSettle();
+    expect(find.text('2 / 2'), findsOneWidget);
+    expect(find.text('Review handover'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
+
   for (final w in [360.0, 390.0, 1024.0, 1440.0]) {
     testWidgets(
         'photos are prominent and receipt requires explicit consent at $w',

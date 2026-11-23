@@ -1,6 +1,5 @@
 import '../../core/theme/app_theme.dart';
 import 'live_appointments.dart';
-import '../../shared/widgets/section_help.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
 import 'package:http/http.dart' as http;
@@ -216,15 +215,30 @@ class _LiveAgreementPageState extends State<LiveAgreementPage> {
     return '${local.day}/${local.month}/${local.year} at ${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
   }
 
-  Widget section(String title, List<Widget> children) => Card(
-      child: Padding(
-          padding: const EdgeInsets.all(20),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(title, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 12),
-            ...children
-          ])));
+  Widget section(String title, List<Widget> children) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (title != 'RentHub') ...[
+          const Divider(height: 1),
+          const SizedBox(height: 20)
+        ],
+        if (title == 'Terms and responsibilities')
+          ExpansionTile(
+            tilePadding: EdgeInsets.zero,
+            initiallyExpanded: widget.bookingId == null,
+            title: Text(title, style: Theme.of(context).textTheme.titleMedium),
+            children: children,
+          )
+        else ...[
+          Text(title,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(color: AppColors.primaryDark)),
+          const SizedBox(height: 10),
+          ...children,
+        ],
+      ]));
   @override
   Widget build(BuildContext context) {
     final booking = document?.booking;
@@ -238,6 +252,7 @@ class _LiveAgreementPageState extends State<LiveAgreementPage> {
       _ => 'Supporting record unavailable',
     };
     return Scaffold(
+        backgroundColor: AppColors.background,
         appBar: AppBar(
             title: Text(service ? 'Service agreement' : 'Rental agreement')),
         body: SafeArea(
@@ -265,13 +280,6 @@ class _LiveAgreementPageState extends State<LiveAgreementPage> {
                                 padding: const EdgeInsets.all(16),
                                 children: [
                                     section('RentHub', [
-                                      RentHubSectionHeader(
-                                          service
-                                              ? 'Service booking agreement'
-                                              : 'Rental agreement',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .headlineSmall),
                                       if (booking != null) ...[
                                         const SizedBox(height: 12),
                                         Text('Booking ${booking.id}'),
@@ -386,7 +394,9 @@ class _LiveAgreementPageState extends State<LiveAgreementPage> {
                                           child: const Text(
                                               'I have reviewed these terms')),
                                     if (document != null && !service)
-                                      Card(
+                                      Padding(
+                                          padding:
+                                              const EdgeInsets.only(top: 12),
                                           child: ExpansionTile(
                                               title: const Text(
                                                   'Blockchain proof'),
@@ -397,37 +407,42 @@ class _LiveAgreementPageState extends State<LiveAgreementPage> {
                                               childrenPadding:
                                                   const EdgeInsets.all(16),
                                               children: [
-                                            const Text(
-                                                'Saved rental record. The full agreement text is not stored here.'),
-                                            if (document!.proof == null)
-                                              const Text(
-                                                  'Blockchain proof is not available for this record.')
-                                            else ...[
-                                              Text(document!.proof!.network),
-                                              Text(
-                                                  'Recorded state: ${document!.proof!.state ?? 'Not available'}'),
-                                              Text(
-                                                  'Recorded: ${rentalEventTime(document!.proof!.recordedAt)}'),
-                                              for (final entry in document!
-                                                  .proof!.references.entries)
-                                                Padding(
-                                                    padding: const EdgeInsets
-                                                        .symmetric(vertical: 8),
-                                                    child: Column(
-                                                        crossAxisAlignment:
-                                                            CrossAxisAlignment
-                                                                .start,
-                                                        children: [
-                                                          Text(entry.key),
-                                                          SelectableText(
-                                                              entry.value)
-                                                        ])),
-                                              if (document!
-                                                  .proof!.references.isEmpty)
                                                 const Text(
-                                                    'No transaction references were recorded.'),
-                                            ],
-                                          ])),
+                                                    'Saved rental record. The full agreement text is not stored here.'),
+                                                if (document!.proof == null)
+                                                  const Text(
+                                                      'Blockchain proof is not available for this record.')
+                                                else ...[
+                                                  Text(
+                                                      document!.proof!.network),
+                                                  Text(
+                                                      'Recorded state: ${document!.proof!.state ?? 'Not available'}'),
+                                                  Text(
+                                                      'Recorded: ${rentalEventTime(document!.proof!.recordedAt)}'),
+                                                  for (final entry in document!
+                                                      .proof!
+                                                      .references
+                                                      .entries)
+                                                    Padding(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .symmetric(
+                                                                vertical: 8),
+                                                        child: Column(
+                                                            crossAxisAlignment:
+                                                                CrossAxisAlignment
+                                                                    .start,
+                                                            children: [
+                                                              Text(entry.key),
+                                                              SelectableText(
+                                                                  entry.value)
+                                                            ])),
+                                                  if (document!.proof!
+                                                      .references.isEmpty)
+                                                    const Text(
+                                                        'No transaction references were recorded.'),
+                                                ],
+                                              ])),
                                     if (widget.bookingId != null)
                                       OutlinedButton(
                                           onPressed: () =>
@@ -463,29 +478,21 @@ class _AgreementFacts extends StatelessWidget {
         'Delivery address': booking.deliveryLocation!.label,
     };
     return LayoutBuilder(builder: (context, bounds) {
-      final width =
-          bounds.maxWidth >= 600 ? (bounds.maxWidth - 16) / 2 : bounds.maxWidth;
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        const Divider(height: 24),
-        Wrap(spacing: 16, runSpacing: 16, children: [
-          for (final entry in facts.entries)
-            SizedBox(
-                width: width,
-                child: Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        border: Border.all(color: AppColors.border),
-                        borderRadius: BorderRadius.circular(12)),
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(entry.key,
-                              style: Theme.of(context).textTheme.labelMedium),
-                          const SizedBox(height: 8),
-                          Text(entry.value)
-                        ])))
-        ])
+      final columns = bounds.maxWidth >= 600 ? 3 : 2;
+      final width = (bounds.maxWidth - 16 * (columns - 1)) / columns;
+      return Wrap(spacing: 16, runSpacing: 12, children: [
+        for (final entry in facts.entries)
+          SizedBox(
+              width: width,
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(entry.key,
+                        style: Theme.of(context).textTheme.bodySmall),
+                    const SizedBox(height: 4),
+                    Text(entry.value,
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                  ])),
       ]);
     });
   }

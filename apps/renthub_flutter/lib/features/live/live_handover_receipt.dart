@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'live_listing_gallery.dart';
+import 'live_listing_photo_viewer.dart';
 import 'package:provider/provider.dart';
 import '../../core/network/user_facing_error.dart';
 import '../../core/theme/app_theme.dart';
@@ -257,12 +258,30 @@ class _HandoverPhotosSectionState extends State<HandoverPhotosSection> {
                             controller: pages,
                             itemCount: record.photos.length,
                             onPageChanged: (i) => setState(() => selected = i),
-                            itemBuilder: (context, i) => LivePhotoThumbnail(
-                                reference: record.photos[i],
-                                label: 'Handover photo ${i + 1}',
-                                controller: c,
-                                width: box.maxWidth,
-                                height: double.infinity)))),
+                            itemBuilder: (context, i) {
+                              void open() => Navigator.push<void>(
+                                  context,
+                                  MaterialPageRoute(
+                                      builder: (_) => ListingPhotoViewer(
+                                          photos: List<String>.unmodifiable(
+                                              record.photos),
+                                          title: 'Handover',
+                                          initialIndex: i)));
+                              return Semantics(
+                                  label: 'Preview handover photo ${i + 1}',
+                                  button: true,
+                                  excludeSemantics: true,
+                                  onTap: open,
+                                  child: InkWell(
+                                      onTap: open,
+                                      child: LivePhotoThumbnail(
+                                          reference: record.photos[i],
+                                          label: 'Handover photo ${i + 1}',
+                                          controller: c,
+                                          interactive: false,
+                                          width: box.maxWidth,
+                                          height: double.infinity)));
+                            }))),
                 if (record.photos.length > 1)
                   Row(children: [
                     IconButton(

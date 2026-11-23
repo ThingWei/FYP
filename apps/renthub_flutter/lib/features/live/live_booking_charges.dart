@@ -157,7 +157,11 @@ class LivePaymentSummary extends StatelessWidget {
   const LivePaymentSummary({super.key, required this.payment});
   final Transaction payment;
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) => DecoratedBox(
+      decoration: const BoxDecoration(
+          border: Border(
+              left: BorderSide(color: AppColors.primaryLight, width: 3),
+              bottom: BorderSide(color: AppColors.border))),
       child: Padding(
           padding: const EdgeInsets.all(12),
           child:
@@ -217,9 +221,19 @@ class LiveBookingCharges extends StatelessWidget {
     Widget row(String label, double amount) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(children: [
-          Expanded(child: Text(label)),
+          Expanded(
+              child: Text(label,
+                  style: label.toLowerCase().contains('total')
+                      ? const TextStyle(fontWeight: FontWeight.w800)
+                      : null)),
           const SizedBox(width: 12),
-          Text(formatMoney(amount)),
+          Text(formatMoney(amount),
+              style: label.toLowerCase().contains('total')
+                  ? const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.primaryDark,
+                      fontSize: 18)
+                  : null),
         ]));
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (showAppointments && booking.listingType == 'physical')

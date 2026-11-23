@@ -1,3 +1,4 @@
+import 'marketplace_section.dart';
 import 'live_case_inbox.dart';
 import '../../shared/widgets/renthub_dialog.dart';
 import 'live_reviews_list.dart';
@@ -180,7 +181,11 @@ class _LiveMessagesPageState extends State<LiveMessagesPage> {
                     leading: CircleAvatar(
                       child: Text(conversation.otherParticipantName[0]),
                     ),
-                    title: Text(conversation.otherParticipantName),
+                    title: Text(conversation.otherParticipantName,
+                        style: TextStyle(
+                            fontWeight: conversation.unreadCount > 0
+                                ? FontWeight.w700
+                                : FontWeight.w500)),
                     subtitle: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -358,7 +363,7 @@ class _LiveNotificationsPageState extends State<LiveNotificationsPage> {
                                   color: Colors.white,
                                 ),
                               ),
-                              child: Card(
+                              child: MarketplaceSection(
                                 color: item.read
                                     ? AppColors.background
                                     : AppColors.blueSurface,

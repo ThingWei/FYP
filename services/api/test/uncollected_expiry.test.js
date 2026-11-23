@@ -33,11 +33,11 @@ async function fixture({ status = 'scheduled', type = 'physical', captured = fal
     idempotencyKey: `test-payment:${id}`, gatewayReference: `test:${id}` });
   return { booking, rental };
 }
-test('uncollected expiry waits through the inclusive Malaysia end day and releases the full hold once', async () => {
+test('uncollected expiry waits through the inclusive Malaysia pickup day and releases the full hold once', async () => {
   const { booking, rental } = await fixture();
-  assert.deepEqual(await expireUncollectedRentals({ now: new Date('2026-11-10T15:59:59.999Z') }), { expired: 0, needsReview: 0 });
+  assert.deepEqual(await expireUncollectedRentals({ now: new Date('2026-11-09T15:59:59.999Z') }), { expired: 0, needsReview: 0 });
   assert.equal((await RentalModel.findById(rental._id)).status, 'scheduled');
-  assert.deepEqual(await expireUncollectedRentals({ now: new Date('2026-11-10T16:00:00Z') }), { expired: 1, needsReview: 0 });
+  assert.deepEqual(await expireUncollectedRentals({ now: new Date('2026-11-09T16:00:00Z') }), { expired: 1, needsReview: 0 });
   const saved = await RentalModel.findById(rental._id), savedBooking = await BookingModel.findById(booking._id);
   assert.equal(saved.status, 'expired'); assert.equal(saved.expiryReason, 'not_collected');
   assert.equal(savedBooking.status, 'expired'); assert.equal(savedBooking.paymentStatus, 'voided');
@@ -48,9 +48,9 @@ test('uncollected expiry waits through the inclusive Malaysia end day and releas
   assert.equal(await NotificationModel.countDocuments({ type: 'rental_not_collected' }), 2);
   assert.equal(saved.endDate.toISOString().slice(0, 10), '2026-11-10');
 });
-test('elapsed start date alone does not expire an ongoing booked period', async () => {
+test('missed pickup expires even while the booked return date is still in the future', async () => {
   await fixture();
-  assert.equal((await expireUncollectedRentals({ now: new Date('2026-11-09T20:00:00Z') })).expired, 0);
+  assert.equal((await expireUncollectedRentals({ now: new Date('2026-11-09T20:00:00Z') })).expired, 1);
 });
 test('active, disputed, returned, service and recorded-handover rentals are never no-show expiries', async () => {
   for (const status of ['active', 'overdue', 'return_submitted', 'disputed', 'completed']) await fixture({ status });
@@ -133,4 +133,22 @@ test('interrupted expiry recovers the recorded release and lifecycle without dup
   assert.equal(await NotificationModel.countDocuments({ type: 'rental_not_collected' }), 2);
   assert.equal(await PaymentModel.countDocuments({ type: 'refund' }), 0);
   assert.equal(RentalModel.updateOne, original);
+});
+
+
+test('late direct handover is blocked before the return date and does not capture payment', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-09T16:00:00Z') });
+  try {
+    const { rental } = await fixture();
+    await UserModel.create({ authId: 'owner', displayName: 'Owner', email: 'owner@example.test', roles: ['renter','owner'], activeRole: 'owner', accountStatus: 'active' });
+    await assert.rejects(rentalService.confirmHandover(rental.publicId, { condition: 'Good', evidence: ['upload://unused'] }, { authId:'owner', roles:['owner'] }), error => error.code === 'HANDOVER_WINDOW_CLOSED');
+    assert.equal(await PaymentModel.countDocuments({ type:'capture' }),0);
+    assert.equal((await expireUncollectedRentals()).expired,1);
+  } finally { t.mock.timers.reset(); }
+});
+
+test('submitted handover remains pending after pickup day until the existing end-date review cutoff',async()=>{
+  const {rental}=await fixture({handover:{version:2,handoverId:'00000000-0000-4000-8000-000000000011',receiptStatus:'pending',condition:'Good',evidence:[],recordedAt:new Date('2026-11-09')}});
+  assert.deepEqual(await expireUncollectedRentals({now:new Date('2026-11-09T16:00:00Z')}),{expired:0,needsReview:0});
+  assert.equal((await RentalModel.findById(rental._id)).status,'scheduled');
 });

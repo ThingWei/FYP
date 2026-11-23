@@ -242,6 +242,28 @@ class _BookingFiltersToolbarState extends State<BookingFiltersToolbar> {
                         .toList()),
               ]),
               const SizedBox(height: 8),
+              SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(children: [
+                    for (final key in [
+                      '',
+                      'pending',
+                      'approved',
+                      'active',
+                      'completed'
+                    ])
+                      Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ChoiceChip(
+                              label: Text(key == 'pending' &&
+                                      widget.collection == 'owner-bookings'
+                                  ? 'To approve'
+                                  : bookingStatuses[key]!),
+                              selected: filters.status == key,
+                              onSelected: (_) => apply(filters.copyWith(
+                                  status: key, query: search.text.trim())))),
+                  ])),
+              const SizedBox(height: 8),
               Row(children: [
                 Expanded(
                     child: Text(

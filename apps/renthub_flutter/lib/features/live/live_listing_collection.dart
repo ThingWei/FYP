@@ -307,7 +307,9 @@ class ListingProductCard extends StatelessWidget {
   final VoidCallback onOpen;
   final Widget? actions;
   @override
-  Widget build(BuildContext context) => Card(
+  Widget build(BuildContext context) => Material(
+      color: AppColors.background,
+      borderRadius: BorderRadius.circular(12),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
           onTap: onOpen,

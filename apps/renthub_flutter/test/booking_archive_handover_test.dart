@@ -23,7 +23,11 @@ class ArchiveApi extends ApiClient {
     'ownerId': fixture.owner.id,
     'renterId': fixture.renter.id,
     'status': 'scheduled',
-    'startDate': '2026-01-01',
+    'startDate': DateTime.now()
+        .toUtc()
+        .add(const Duration(hours: 8))
+        .toIso8601String()
+        .substring(0, 10),
     'endDate': '2027-12-01',
   };
   @override

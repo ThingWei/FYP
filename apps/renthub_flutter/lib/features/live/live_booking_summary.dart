@@ -153,29 +153,59 @@ class LiveBookingSummaryCard extends StatelessWidget {
                   child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        StatusBadge(bookingStatusText(booking, rental,
-                            expired: expired)),
-                        const SizedBox(height: 12),
-                        Text(booking.listingTitle,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
-                                ?.copyWith(fontWeight: FontWeight.w700)),
-                        const SizedBox(height: 8),
-                        Text(formatDateRange(booking.start, booking.end),
-                            style: const TextStyle(
-                                color: AppColors.secondaryText)),
-                        if (owner && booking.renterName.isNotEmpty)
-                          Text(booking.renterName,
-                              style: const TextStyle(
-                                  color: AppColors.secondaryText)),
-                        const SizedBox(height: 8),
-                        Text(formatMoney(booking.total),
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.primaryDark)),
+                        Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                  child: Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: StatusBadge(bookingStatusText(
+                                          booking, rental,
+                                          expired: expired)))),
+                              const SizedBox(width: 12),
+                              Text(formatMoney(booking.total),
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.w800)),
+                            ]),
+                        const SizedBox(height: 10),
+                        Row(children: [
+                          Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                  color: AppColors.blueSurface,
+                                  borderRadius: BorderRadius.circular(10)),
+                              child: Icon(
+                                  booking.listingType == 'service'
+                                      ? Icons.design_services_outlined
+                                      : Icons.inventory_2_outlined,
+                                  color: AppColors.primary)),
+                          const SizedBox(width: 12),
+                          Expanded(
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                Text(booking.listingTitle,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(
+                                            fontWeight: FontWeight.w700)),
+                                const SizedBox(height: 4),
+                                Text(
+                                    formatDateRange(booking.start, booking.end),
+                                    style:
+                                        Theme.of(context).textTheme.bodySmall),
+                                if (owner && booking.renterName.isNotEmpty)
+                                  Text(booking.renterName,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall),
+                              ])),
+                        ]),
                         if (booking.awaitingPayment)
                           Padding(
                               padding: const EdgeInsets.only(top: 12),
@@ -186,9 +216,11 @@ class LiveBookingSummaryCard extends StatelessWidget {
                         const SizedBox(height: 12),
                         Row(children: [
                           Expanded(
-                              child: OutlinedButton(
+                              child: TextButton.icon(
                                   onPressed: onDetails,
-                                  child: const Text('View details'))),
+                                  icon:
+                                      const Icon(Icons.arrow_forward, size: 18),
+                                  label: const Text('View details'))),
                           if (booking.displayStatus == 'expired') ...[
                             const SizedBox(width: 12),
                             Expanded(

@@ -162,7 +162,7 @@ void main() {
         child: MaterialApp(
             theme: AppTheme.light,
             home: LiveConditionRecordPage(
-                rental: record('scheduled', start: DateTime(2020)),
+                rental: record('scheduled', start: malaysiaCalendarToday()),
                 handover: true))));
     await tester.enterText(
         find.byType(TextFormField), 'Scratch on the left corner');

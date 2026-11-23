@@ -238,8 +238,8 @@ export const rentalService = {
       if (rental.startDate > physicalRentalDate(new Date())) {
         throw new AppError('Wait until the booked start date before handing over the item', 409, 'HANDOVER_TOO_EARLY');
       }
-      if (rental.endDate < physicalRentalDate(new Date())) {
-        throw new AppError('The booked dates have ended. Handover is no longer available.', 409, 'HANDOVER_WINDOW_CLOSED');
+      if (rental.startDate < physicalRentalDate(new Date())) {
+        throw new AppError('The pickup day has passed. Handover is no longer available.', 409, 'HANDOVER_WINDOW_CLOSED');
       }
       await uploadService.assertOwnedImageReferences(identity, input.evidence, ['handover_evidence']);
       const booking = await linkedBooking(rental);

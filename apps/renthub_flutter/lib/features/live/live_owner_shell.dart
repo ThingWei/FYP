@@ -1,3 +1,4 @@
+import 'marketplace_section.dart';
 import 'live_owner_listing_filters.dart';
 import '../../shared/widgets/async_action_button.dart';
 import 'live_booking_listing_link.dart';
@@ -325,7 +326,7 @@ class LiveOwnerDashboard extends StatelessWidget {
                         style: Theme.of(context).textTheme.titleLarge),
                     const SizedBox(height: 8),
                     if (controller.ownerRentals.isEmpty)
-                      const Card(
+                      const MarketplaceSection(
                         child: Padding(
                           padding: EdgeInsets.all(20),
                           child: Text('No active rental or service actions.'),
@@ -361,7 +362,7 @@ class LiveOwnerDashboard extends StatelessWidget {
                         ]),
                     const SizedBox(height: 8),
                     if (controller.receivedReviews.isEmpty)
-                      const Card(
+                      const MarketplaceSection(
                         child: Padding(
                           padding: EdgeInsets.all(20),
                           child:
@@ -370,7 +371,7 @@ class LiveOwnerDashboard extends StatelessWidget {
                       )
                     else
                       for (final review in controller.receivedReviews.take(3))
-                        Card(
+                        MarketplaceSection(
                           child: ListTile(
                             dense: true,
                             title: Text(review.authorName,
@@ -524,7 +525,7 @@ class LiveOwnerListingsPage extends StatelessWidget {
                   separatorBuilder: (_, __) => const SizedBox(height: 10),
                   itemBuilder: (context, index) {
                     final listing = controller.ownerListings[index];
-                    return Card(
+                    return MarketplaceSection(
                       child: ListTile(
                         onTap: () async {
                           Future<void> edit(Listing current) =>
@@ -1607,7 +1608,7 @@ class _LiveListingFormState extends State<LiveListingForm> {
                       const SizedBox(height: 12),
                       const ListingSectionHeading('Photos'),
                       if (needsGrant)
-                        Card(
+                        MarketplaceSection(
                             child: Padding(
                                 padding: const EdgeInsets.all(16),
                                 child: Column(
@@ -1640,7 +1641,7 @@ class _LiveListingFormState extends State<LiveListingForm> {
                                                   ? 'Add registration photo'
                                                   : 'Replace registration photo')),
                                     ]))),
-                      Card(
+                      MarketplaceSection(
                         child: Padding(
                           padding: const EdgeInsets.all(16),
                           child: Column(
@@ -2316,7 +2317,7 @@ class _LiveAvailabilityPageState extends State<LiveAvailabilityPage> {
                       ],
                     ),
                     if (ranges.isEmpty)
-                      const Card(
+                      const MarketplaceSection(
                         child: Padding(
                           padding: EdgeInsets.all(16),
                           child: Text('No dates are currently blocked.'),
@@ -2324,7 +2325,7 @@ class _LiveAvailabilityPageState extends State<LiveAvailabilityPage> {
                       )
                     else
                       for (var index = 0; index < ranges.length; index++)
-                        Card(
+                        MarketplaceSection(
                           child: ListTile(
                             leading: const Icon(Icons.event_busy_outlined),
                             title: Text(
@@ -2698,7 +2699,7 @@ class _LiveOwnerRequestsPageState extends State<LiveOwnerRequestsPage> {
                                   focusBookingId: booking.id,
                                   focusRentalId: rental?.id)));
                     }
-                    return Card(
+                    return MarketplaceSection(
                       child: Padding(
                         padding: const EdgeInsets.all(14),
                         child: Column(
@@ -2715,7 +2716,7 @@ class _LiveOwnerRequestsPageState extends State<LiveOwnerRequestsPage> {
                               OverdueRentalPanel(rental: rental, owner: true),
                             if (booking.listingType == 'physical' &&
                                 booking.paymentStatus != 'unpaid')
-                              Card(
+                              MarketplaceSection(
                                   child: Padding(
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 12),
@@ -2912,7 +2913,13 @@ class _OwnerRentalCard extends StatelessWidget {
       action = RentalReviewsButton(rental: rental, owner: true);
     } else if (rental.status == 'scheduled' && rental.awaitingReceipt) {
       actionNote = const Text('Waiting for renter confirmation',
-          textAlign: TextAlign.center);
+          textAlign: TextAlign.start);
+    } else if (rental.status == 'scheduled' &&
+        rental.listingType == 'physical' &&
+        rental.start != null &&
+        calendarDate(rental.start!).isBefore(malaysiaCalendarToday())) {
+      actionNote =
+          const Text('Pickup day passed. Refresh to check the booking status.');
     } else if (rental.status == 'scheduled') {
       action = FilledButton(
         onPressed: () async {
@@ -2980,7 +2987,7 @@ class _OwnerRentalCard extends StatelessWidget {
           rental.extension?.paymentStatus == 'authorized'
               ? 'Extra days: ${formatMoney(rental.extension!.amount)} · Payment ready'
               : 'Awaiting renter payment for extra days',
-          textAlign: TextAlign.center);
+          textAlign: TextAlign.start);
     }
     final existingDispute =
         context.watch<LiveRentHubController>().disputeForRental(rental.id);
@@ -3002,58 +3009,73 @@ class _OwnerRentalCard extends StatelessWidget {
             ),
           )
         : null;
-    return Card(
+    return MarketplaceSection(
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (!embedded) ...[
-              Align(
-                  alignment: Alignment.center,
-                  child: StatusBadge(rentalStatusLabel(rental.status))),
-              const SizedBox(height: 8),
-              Text(itemTitle,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.titleMedium),
-              if (rental.start != null && rental.end != null)
-                Text(formatDateRange(rental.start!, rental.end!),
-                    textAlign: TextAlign.center),
-              TextButton.icon(
-                  icon: const Icon(Icons.chevron_right),
-                  label: const Text('View details'),
-                  onPressed: () async {
-                    try {
-                      final booking =
-                          await controller.getBooking(rental.bookingId);
-                      if (context.mounted) {
-                        await openBookingDetails(context,
-                            booking: booking,
-                            rental: rental,
-                            owner: true,
-                            page: LiveOwnerRequestsPage(
-                                focusBookingId: rental.bookingId,
-                                focusRentalId: rental.id));
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                        color: AppColors.blueSurface,
+                        borderRadius: BorderRadius.circular(10)),
+                    child: Icon(
+                        rental.listingType == 'service'
+                            ? Icons.design_services_outlined
+                            : Icons.inventory_2_outlined,
+                        color: AppColors.primary)),
+                const SizedBox(width: 12),
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text(itemTitle,
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 4),
+                      if (rental.start != null && rental.end != null)
+                        Text(formatDateRange(rental.start!, rental.end!),
+                            style: Theme.of(context).textTheme.bodySmall),
+                      const SizedBox(height: 8),
+                      StatusBadge(rentalStatusLabel(rental.status)),
+                    ])),
+                IconButton(
+                    tooltip: 'View details',
+                    icon: const Icon(Icons.arrow_forward),
+                    onPressed: () async {
+                      try {
+                        final booking =
+                            await controller.getBooking(rental.bookingId);
+                        if (context.mounted) {
+                          await openBookingDetails(context,
+                              booking: booking,
+                              rental: rental,
+                              owner: true,
+                              page: LiveOwnerRequestsPage(
+                                  focusBookingId: rental.bookingId,
+                                  focusRentalId: rental.id));
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(friendlyError(e))));
+                        }
                       }
-                    } catch (e) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(friendlyError(e))));
-                      }
-                    }
-                  }),
+                    }),
+              ]),
             ],
             if (rental.listingType == 'physical' && !embedded)
               Wrap(
                 spacing: 8,
                 runSpacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
-                alignment: WrapAlignment.center,
+                alignment: WrapAlignment.start,
                 children: [
-                  Text(
-                    agreementStatusLabel(rental),
-                    style: const TextStyle(color: AppColors.secondaryText),
-                  ),
                   TextButton.icon(
                     onPressed: () => showBlockchainAgreement(context, rental),
                     icon: const Icon(Icons.receipt_long_outlined),
@@ -3113,7 +3135,7 @@ class LiveOwnerOrdersPage extends StatelessWidget {
                                 if (state?.loading == true)
                                   const LinearProgressIndicator(),
                                 if (state?.error != null)
-                                  Card(
+                                  MarketplaceSection(
                                       child: Padding(
                                           padding: const EdgeInsets.all(16),
                                           child: Column(children: [

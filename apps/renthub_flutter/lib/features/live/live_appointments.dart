@@ -67,25 +67,26 @@ class RentalAppointments extends StatelessWidget {
           LayoutBuilder(builder: (context, constraints) {
             Widget cell(String title, IconData icon, DateTime? date,
                     String? time) =>
-                Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.border)),
-                    child: Column(children: [
-                      Icon(icon, color: AppColors.primary, size: 22),
-                      const SizedBox(height: 8),
-                      Text(title,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.labelLarge),
-                      const SizedBox(height: 4),
-                      Text(appointmentDate(date), textAlign: TextAlign.center),
-                      Text(appointmentTime(time),
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontWeight: FontWeight.w600)),
-                    ]));
+                Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(icon, color: AppColors.primary, size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                Text(title,
+                                    style:
+                                        Theme.of(context).textTheme.bodySmall),
+                                Text(appointmentDate(date)),
+                                Text(appointmentTime(time),
+                                    style: const TextStyle(
+                                        fontWeight: FontWeight.w700)),
+                              ])),
+                        ]));
             final pickupCell = cell('Pickup / delivery',
                 Icons.inventory_2_outlined, pickupDate, pickup);
             final returnCell = cell('Return', Icons.assignment_return_outlined,

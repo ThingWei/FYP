@@ -615,6 +615,7 @@ void main() {
         page: const LiveAgreementPage(bookingId: 'BKG-TEST'));
     expect(find.text('Owner'), findsOneWidget);
     expect(find.text('Historical name unavailable'), findsOneWidget);
+    await tapVisible(tester, 'Terms and responsibilities');
     await tapVisible(tester,
         'The accepted wording is unavailable for this historical record. We will not substitute newer terms.');
     expect(find.text('Care and return'), findsNothing);
