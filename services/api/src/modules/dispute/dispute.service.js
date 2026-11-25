@@ -333,11 +333,27 @@ export const disputeService = {
     return { items, meta: { page, limit, total } };
   },
 
+  async internalNote(id, note, identity) {
+    return mutateDispute(id,async dispute=>{
+      await activeUser(identity,'admin');
+      if(['resolved','dismissed'].includes(dispute.status))throw new AppError('This dispute is closed',409,'DISPUTE_CLOSED');
+      if(dispute.adminNote===note)return {saved:true};
+      dispute.adminNote=note;await dispute.save();
+      await audit(identity,'dispute.note_added','dispute',dispute.publicId,{note});
+      return {saved:true};
+    });
+  },
+
   async reviewStatus(id, input, identity) {
     return mutateDispute(id, async (dispute) => {
+      await activeUser(identity,'admin');
       if (!dispute) throw new AppError('Dispute not found', 404, 'NOT_FOUND');
       if (['resolved', 'dismissed'].includes(dispute.status)) {
         throw new AppError('This dispute is closed', 409, 'DISPUTE_CLOSED');
+      }
+      if (dispute.status === input.status) {
+        if (dispute.adminNote === input.note) return dispute;
+        throw new AppError('This case is already in that stage. Choose another action.',409,'DISPUTE_ALREADY_IN_STATUS');
       }
       dispute.status = input.status;
       dispute.adminNote = input.note;
@@ -348,7 +364,7 @@ export const disputeService = {
       await notifyBoth(dispute, {
         type: `dispute_${input.status}`,
         title: 'Dispute status updated',
-        body: input.note,
+        body: ({under_review:'An administrator has started reviewing this dispute.',more_evidence_required:'An administrator requested more information. Open the case conversation for details.',escalated:'This dispute has been escalated for further review.'})[input.status],
       });
       return dispute;
     });

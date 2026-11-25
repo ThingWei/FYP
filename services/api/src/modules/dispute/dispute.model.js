@@ -116,6 +116,7 @@ const disputeSchema = new mongoose.Schema(
         delete value._id;
         delete value.__v;
         delete value.lifecycleRevision;
+        delete value.adminNote;
         return value;
       },
     },

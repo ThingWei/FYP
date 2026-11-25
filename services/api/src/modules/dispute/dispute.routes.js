@@ -12,6 +12,7 @@ import {
   resolveValidation,
   responseValidation,
   reviewStatusValidation,
+  internalNoteValidation,
   caseMessagesValidation,
   caseMessageSendValidation,
 } from './dispute.validation.js';
@@ -78,3 +79,5 @@ disputeRouter.patch(
   validate,
   disputeController.resolve,
 );
+
+disputeRouter.patch('/:id/internal-note',authorize('admin'),internalNoteValidation,validate,disputeController.internalNote);

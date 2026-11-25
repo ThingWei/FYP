@@ -9,6 +9,7 @@ function body(req) {
 }
 
 export const disputeController = {
+  internalNote: asyncHandler(async (req,res)=>ok(res,await disputeService.internalNote(req.params.id,req.body.note,req.user))),
   messages: asyncHandler(async (req, res) => {
     const result = await disputeChat.list(req.params.id, req.query, req.user);
     return ok(res, result.items, result.meta);

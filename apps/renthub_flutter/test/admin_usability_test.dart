@@ -11,6 +11,7 @@ import 'package:renthub_flutter/core/network/api_client.dart';
 import 'package:renthub_flutter/core/theme/app_theme.dart';
 import 'package:renthub_flutter/features/live/admin_record_models.dart';
 import 'package:renthub_flutter/features/live/admin_record_widgets.dart';
+import 'package:renthub_flutter/features/live/admin_record_list_design.dart';
 import 'package:renthub_flutter/features/live/admin_system_status.dart';
 import 'package:renthub_flutter/features/live/live_admin_app.dart';
 import 'package:renthub_flutter/features/live/live_photo_widgets.dart';
@@ -561,11 +562,11 @@ void main() {
           child: host(const AdminRecordsTable(type: 'users'), controller,
               scale: 1.4)));
       await t.pumpAndSettle();
-      expect(find.text('1–20 of 45'), findsOneWidget);
+      expect(find.text('Showing 1–20 of 45 records'), findsOneWidget);
       expect(find.text('Nur Aisyah 李 0'), findsOneWidget);
       expect(t.takeException(), isNull);
       if (w >= 1024) {
-        final table = t.getRect(find.byType(DataTable));
+        final table = t.getRect(find.byType(AdminRecordList));
         expect(table.width, greaterThan(w * .75));
       }
       if (const bool.fromEnvironment('CAPTURE_UI')) {
@@ -582,9 +583,10 @@ void main() {
       }
       await t.tap(find.byTooltip('Next page'));
       await t.pumpAndSettle();
-      expect(find.text('21–40 of 45'), findsOneWidget);
+      expect(find.text('Showing 21–40 of 45 records'), findsOneWidget);
       expect(api.calls.last, contains('page=2'));
       await t.ensureVisible(find.text('View details').first);
+      await t.pumpAndSettle();
       await t.tap(find.text('View details').first);
       await t.pumpAndSettle();
       expect(find.byTooltip('Close details'), findsOneWidget);

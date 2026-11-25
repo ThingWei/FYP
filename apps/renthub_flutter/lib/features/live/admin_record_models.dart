@@ -3,7 +3,7 @@ import '../../core/utils/display_copy.dart';
 class AdminRecordPageState {
   List<Map<String, dynamic>> items = [];
   int page = 1, limit = 20, total = 0, generation = 0, revision = -1;
-  String search = '', status = 'all', documentType = 'all';
+  String search = '', status = 'all', documentType = 'all', sort = 'newest';
   bool loading = false, loaded = false;
   Object? error;
 }
@@ -325,6 +325,7 @@ String adminAuditAction(Object? action) =>
       'user.status_changed': 'Account status updated',
       'review.moderated': 'Review visibility updated',
       'report.resolved': 'Safety report reviewed',
+      'dispute.note_added': 'Internal note saved',
       'dispute.resolved': 'Case decision recorded',
       'dispute.under_review': 'Review started',
       'dispute.more_evidence_required': 'More evidence requested',

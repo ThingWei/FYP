@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/network/user_facing_error.dart';
@@ -8,12 +9,25 @@ import 'live_renthub_controller.dart';
 import 'user_record_pagination.dart';
 
 class CaseInbox extends StatefulWidget {
-  const CaseInbox({super.key});
+  const CaseInbox(
+      {super.key,
+      this.onSelected,
+      this.searchEnabled = false,
+      this.adminPresentation = false});
+  final ValueChanged<Map<String, dynamic>>? onSelected;
+  final bool searchEnabled, adminPresentation;
   @override
   State<CaseInbox> createState() => _CaseInboxState();
 }
 
 class _CaseInboxState extends State<CaseInbox> {
+  Timer? debounce;
+  @override
+  void dispose() {
+    debounce?.cancel();
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -36,7 +50,29 @@ class _CaseInboxState extends State<CaseInbox> {
         rows = context.watch<LiveRentHubController>().caseConversations;
     final page = c.userRecordPages['case-conversations'];
     return Column(children: [
-      const UserRecordToolbar(collection: 'case-conversations'),
+      if (widget.searchEnabled)
+        Padding(
+            padding: const EdgeInsets.all(12),
+            child: TextFormField(
+                key: ValueKey(c.accountGeneration),
+                initialValue: c.caseInboxSearch,
+                decoration: const InputDecoration(
+                    labelText: 'Search conversations',
+                    prefixIcon: Icon(Icons.search)),
+                onChanged: (value) {
+                  debounce?.cancel();
+                  final account = c.accountGeneration;
+                  debounce = Timer(const Duration(milliseconds: 350), () {
+                    if (mounted && c.accountGeneration == account) {
+                      c.caseInboxSearch = value.trim();
+                      c
+                          .loadUserRecords('case-conversations', page: 1)
+                          .catchError((_) {});
+                    }
+                  });
+                })),
+      if (!widget.adminPresentation)
+        const UserRecordToolbar(collection: 'case-conversations'),
       if (page?.loading == true) const LinearProgressIndicator(),
       Expanded(
           child: RefreshIndicator(
@@ -87,6 +123,10 @@ class _CaseInboxState extends State<CaseInbox> {
                                 ? 'Closed'
                                 : 'Open'),
                             onTap: () async {
+                              if (widget.onSelected != null) {
+                                widget.onSelected!(row);
+                                return;
+                              }
                               await openCaseConversation(
                                   context, '${row['id']}',
                                   title:
@@ -94,7 +134,9 @@ class _CaseInboxState extends State<CaseInbox> {
                               if (mounted) await refresh();
                             });
                       }))),
-      const UserRecordPagination(collection: 'case-conversations'),
+      UserRecordPagination(
+          collection: 'case-conversations',
+          adminPresentation: widget.adminPresentation),
     ]);
   }
 }

@@ -5,7 +5,7 @@ import { communicationController } from './communication.controller.js';
 import { pushDelivery } from '../../integrations/pushDelivery.js';
 import { asyncHandler } from '../../core/asyncHandler.js';
 import { ok, created } from '../../core/respond.js';
-import { matchedData, body, param } from 'express-validator';
+import { matchedData, body, param, query } from 'express-validator';
 import { caseMessaging } from './caseMessaging.service.js';
 import { disputeChat } from '../dispute/disputeChat.service.js';
 import { caseMessagesValidation, caseMessageSendValidation } from '../dispute/dispute.validation.js';
@@ -28,7 +28,7 @@ import {
 export const communicationRouter = Router();
 
 communicationRouter.use(authenticate);
-communicationRouter.get('/cases', paginationValidation, validate, asyncHandler(async (req, res) => {
+communicationRouter.get('/cases', paginationValidation, query('search').optional().isString().bail().trim().isLength({max:100}), validate, asyncHandler(async (req, res) => {
   const result = await caseMessaging.list(req.user, req.query); return ok(res, result.items, result.meta);
 }));
 communicationRouter.get('/cases/:id/messages', caseMessagesValidation, validate, asyncHandler(async (req, res) => {

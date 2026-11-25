@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:renthub_flutter/features/live/admin_booking_chart.dart';
 import 'package:renthub_flutter/features/live/admin_record_models.dart';
@@ -20,6 +21,14 @@ const counts = {
   'expired': 2,
   'other': 0,
 };
+
+class _LegacyListPie extends CustomPainter {
+  final List<int> values = [25, 2, 3];
+  @override
+  void paint(Canvas canvas, Size size) {}
+  @override
+  bool shouldRepaint(_LegacyListPie oldDelegate) => false;
+}
 
 class LicenceReviewApi extends fixtures.VerificationBrowseApi {
   LicenceReviewApi(this.mykadStatus, {this.drivingAssistance});
@@ -88,6 +97,25 @@ class ChartApi extends fixtures.AdminApi {
 }
 
 void main() {
+  testWidgets('pie replaces a legacy list delegate and refreshes counts safely',
+      (t) async {
+    fixtures.width(t, 1024);
+    Widget chart(Map<String, int> data) => MaterialApp(
+        home: Scaffold(
+            body:
+                SingleChildScrollView(child: AdminBookingChart(counts: data))));
+    await t.pumpWidget(chart(counts));
+    await t.tap(find.text('Pie chart'));
+    await t.pumpAndSettle();
+    final pie = find.byKey(const ValueKey('admin-booking-pie'));
+    final render = t.renderObject<RenderCustomPaint>(pie);
+    render.painter = _LegacyListPie();
+    await t.pumpWidget(chart({...counts, 'completed': 12}));
+    await t.pumpAndSettle();
+    expect(render.painter, isNot(isA<_LegacyListPie>()));
+    expect(find.text('52 bookings in total'), findsOneWidget);
+    expect(t.takeException(), isNull);
+  });
   for (final extracted in [true, false]) {
     testWidgets(
         'licence expiry is editable and ${extracted ? 'prefilled from the selected attempt' : 'required when not extracted'}',

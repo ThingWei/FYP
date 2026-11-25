@@ -229,7 +229,8 @@ class _LiveMessagesPageState extends State<LiveMessagesPage> {
 }
 
 class LiveNotificationsPage extends StatefulWidget {
-  const LiveNotificationsPage({super.key});
+  const LiveNotificationsPage({super.key, this.adminPresentation = false});
+  final bool adminPresentation;
 
   @override
   State<LiveNotificationsPage> createState() => _LiveNotificationsPageState();
@@ -258,7 +259,9 @@ class _LiveNotificationsPageState extends State<LiveNotificationsPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Notifications'),
-        bottom: const UserRecordToolbar(collection: 'notifications'),
+        bottom: widget.adminPresentation
+            ? null
+            : const UserRecordToolbar(collection: 'notifications'),
         actions: [
           TextButton(
             onPressed: controller.notifications.any((item) => !item.read)
@@ -286,8 +289,9 @@ class _LiveNotificationsPageState extends State<LiveNotificationsPage> {
           ),
         ],
       ),
-      bottomNavigationBar:
-          const UserRecordPagination(collection: 'notifications'),
+      bottomNavigationBar: UserRecordPagination(
+          collection: 'notifications',
+          adminPresentation: widget.adminPresentation),
       body: Column(
         children: [
           SizedBox(

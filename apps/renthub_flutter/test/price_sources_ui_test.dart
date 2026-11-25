@@ -188,8 +188,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Choose CSV'), findsNothing);
       await press(tester, 'Price sources (1)');
-      expect(find.textContaining('The Rental Guy · Could not update'),
-          findsOneWidget);
+      expect(find.text('Could not update'), findsOneWidget);
       expect(find.textContaining('longer wait'), findsOneWidget);
       await press(tester, 'Update now');
       expect(api.syncs, 0);
@@ -198,10 +197,11 @@ void main() {
       await press(tester, 'Update now');
       await press(tester, 'Confirm');
       expect(api.syncs, 1);
-      expect(find.textContaining('The Rental Guy · Updating'), findsOneWidget);
+      expect(find.text('Updating'), findsOneWidget);
       expect(
           tester
-              .widget<TextButton>(find.widgetWithText(TextButton, 'Update now'))
+              .widget<OutlinedButton>(
+                  find.widgetWithText(OutlinedButton, 'Update now'))
               .onPressed,
           isNull);
       api.running = false;
@@ -214,7 +214,7 @@ void main() {
           findsOneWidget);
       await press(tester, 'Confirm');
       expect(api.changes, 1);
-      expect(find.textContaining('The Rental Guy · Disabled'), findsOneWidget);
+      expect(find.text('Disabled'), findsOneWidget);
       await press(tester, 'Price sources (1)');
       expect(find.text('Category coverage'), findsNothing);
       await press(tester, 'Import prices from a file');
@@ -234,7 +234,8 @@ void main() {
     expect(find.textContaining('Setup needed'), findsOneWidget);
     expect(
         tester
-            .widget<TextButton>(find.widgetWithText(TextButton, 'Turn on'))
+            .widget<OutlinedButton>(
+                find.widgetWithText(OutlinedButton, 'Turn on'))
             .onPressed,
         isNull);
     expect(api.changes, 0);
@@ -255,7 +256,8 @@ void main() {
     expect(find.textContaining('private source'), findsNothing);
     expect(
         tester
-            .widget<TextButton>(find.widgetWithText(TextButton, 'Update now'))
+            .widget<OutlinedButton>(
+                find.widgetWithText(OutlinedButton, 'Update now'))
             .onPressed,
         isNotNull);
     await press(tester, 'Refresh source status');
@@ -307,7 +309,8 @@ void main() {
         findsOneWidget);
     expect(
         tester
-            .widget<TextButton>(find.widgetWithText(TextButton, 'Turn on').last)
+            .widget<OutlinedButton>(
+                find.widgetWithText(OutlinedButton, 'Turn on').last)
             .onPressed,
         isNull);
     api.enablePending!.complete();
@@ -325,7 +328,8 @@ void main() {
         findsOneWidget);
     expect(
         tester
-            .widget<TextButton>(find.widgetWithText(TextButton, 'Turn on').last)
+            .widget<OutlinedButton>(
+                find.widgetWithText(OutlinedButton, 'Turn on').last)
             .onPressed,
         isNotNull);
     await press(tester, 'Refresh source status');
@@ -357,7 +361,8 @@ void main() {
     expect(find.textContaining('Setup needed'), findsOneWidget);
     expect(
         tester
-            .widget<TextButton>(find.widgetWithText(TextButton, 'Turn on'))
+            .widget<OutlinedButton>(
+                find.widgetWithText(OutlinedButton, 'Turn on'))
             .onPressed,
         isNull);
     expect(api.changes, 0);

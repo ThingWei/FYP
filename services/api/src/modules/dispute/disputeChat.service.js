@@ -65,12 +65,16 @@ export const disputeChat = {
       { $unionWith: { coll: adminModule.Model.collection.name, pipeline: [
         { $match: { targetType: 'dispute', targetId: id,
           action: { $in: ['dispute.under_review', 'dispute.more_evidence_required', 'dispute.escalated'] } } },
+        // Older versions wrote a new audit row for repeated selections of the same stage.
+        // Public history describes transitions; the complete private audit remains unchanged.
+        { $setWindowFields: { sortBy: { createdAt: 1, _id: 1 }, output: { priorAction: { $shift: { output: '$action', by: -1 } } } } },
+        { $match: { $expr: { $ne: ['$action', '$priorAction'] } } },
         { $project: { _id: 0, id: { $concat: ['update-', { $toString: '$_id' }] }, createdAt: 1,
           role: { $literal: 'system' }, kind: { $literal: 'system' }, senderName: { $literal: 'RentHub' }, evidence: { $literal: [] },
-          text: { $concat: [{ $switch: { branches: [
-            { case: { $eq: ['$action', 'dispute.under_review'] }, then: 'Admin review started' },
-            { case: { $eq: ['$action', 'dispute.more_evidence_required'] }, then: 'More information requested' },
-          ], default: 'Case escalated' } }, ': ', { $ifNull: ['$metadata.note', ''] }] } } },
+          text: { $switch: { branches: [
+            {case:{$eq:['$action','dispute.under_review']},then:'An administrator has started reviewing this dispute.'},
+            {case:{$eq:['$action','dispute.more_evidence_required']},then:'An administrator requested more information.'},
+          ],default:'This dispute has been escalated for further review.'} } } },
       ] } },
       { $unionWith: { coll: DisputeModel.collection.name, pipeline: [
         { $match: { publicId: id, 'resolution.resolvedAt': { $type: 'date' } } },

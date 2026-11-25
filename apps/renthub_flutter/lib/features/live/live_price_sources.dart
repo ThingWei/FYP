@@ -7,6 +7,7 @@ import '../../core/network/user_facing_error.dart';
 import 'live_pricing_references.dart';
 import 'admin_record_models.dart';
 import 'admin_record_widgets.dart';
+import 'admin_design.dart';
 
 class LivePriceSourcesPanel extends StatefulWidget {
   const LivePriceSourcesPanel({super.key, required this.api});
@@ -208,15 +209,6 @@ class _LivePriceSourcesPanelState extends State<LivePriceSourcesPanel> {
                           help: 'Last update and simple update controls',
                           style: Theme.of(context).textTheme.titleMedium),
                       children: [
-                        AdminRecordToolbar(
-                            page: shownPage,
-                            limit: pageSize,
-                            total: sources.length,
-                            loading: loading || working,
-                            onLimit: (value) => setState(() {
-                                  pageSize = value;
-                                  page = 1;
-                                })),
                         for (final value in sources
                             .skip((shownPage - 1) * pageSize)
                             .take(pageSize))
@@ -226,15 +218,24 @@ class _LivePriceSourcesPanelState extends State<LivePriceSourcesPanel> {
                             return Padding(
                                 padding:
                                     const EdgeInsets.symmetric(vertical: 12),
-                                child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                          '${source['name']} · ${_status(source)}',
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleMedium),
+                                child: AdminSurface(
+                                    child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                      Wrap(
+                                          spacing: 12,
+                                          runSpacing: 8,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          children: [
+                                            Text('${source['name']}',
+                                                style: Theme.of(context)
+                                                    .textTheme
+                                                    .titleMedium),
+                                            AdminStatusBadge(_status(source))
+                                          ]),
+                                      const SizedBox(height: 8),
                                       Text((source['domains'] as List? ?? [])
                                           .join(', ')),
                                       Text(
@@ -281,7 +282,7 @@ class _LivePriceSourcesPanelState extends State<LivePriceSourcesPanel> {
                                           spacing: 8,
                                           runSpacing: 4,
                                           children: [
-                                            TextButton(
+                                            OutlinedButton(
                                                 onPressed: working ||
                                                         source['enabled'] !=
                                                             true ||
@@ -291,7 +292,7 @@ class _LivePriceSourcesPanelState extends State<LivePriceSourcesPanel> {
                                                     : () => _action(source),
                                                 child:
                                                     const Text('Update now')),
-                                            TextButton(
+                                            OutlinedButton(
                                                 onPressed: working ||
                                                         (source['enabled'] !=
                                                                 true &&
@@ -309,10 +310,13 @@ class _LivePriceSourcesPanelState extends State<LivePriceSourcesPanel> {
                                                         ? 'Turn off'
                                                         : 'Turn on'))
                                           ]),
-                                      const Divider(),
-                                    ]));
+                                    ])));
                           }),
                         AdminPagination(
+                            onLimit: (value) => setState(() {
+                                  pageSize = value;
+                                  page = 1;
+                                }),
                             page: shownPage,
                             limit: pageSize,
                             total: sources.length,

@@ -1,4 +1,6 @@
-import 'live_shared_pages.dart' show LiveMessagesPage, LiveNotificationsPage;
+import 'admin_design.dart';
+import 'admin_messages_page.dart';
+import 'live_shared_pages.dart' show LiveNotificationsPage;
 import 'live_notification_icon.dart';
 import 'admin_route_observer.dart';
 import 'admin_case_workspace.dart';
@@ -112,15 +114,24 @@ class _LiveAdminShellState extends State<LiveAdminShell> {
               persistent ? null : Drawer(child: SafeArea(child: navigation)),
           appBar: AppBar(
             automaticallyImplyLeading: !persistent,
-            title: Text(destinations[selected].$1),
+            title: Row(children: [
+              if (constraints.maxWidth >= 800) ...[
+                Text('Workspace', style: Theme.of(context).textTheme.bodySmall),
+                const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: Icon(Icons.chevron_right, size: 16))
+              ],
+              Expanded(
+                  child: Text(destinations[selected].$1,
+                      maxLines: 1, overflow: TextOverflow.ellipsis))
+            ]),
             actions: [
               IconButton(
                   tooltip: 'Messages',
                   onPressed: () => Navigator.push<void>(
                       context,
                       MaterialPageRoute(
-                          builder: (_) =>
-                              const LiveMessagesPage(initialCases: true))),
+                          builder: (_) => const AdminMessagesPage())),
                   icon: const LiveActivityIcon(
                       activity: NavigationActivity.messages,
                       icon: Icons.chat_bubble_outline)),
@@ -129,7 +140,8 @@ class _LiveAdminShellState extends State<LiveAdminShell> {
                   onPressed: () => Navigator.push<void>(
                       context,
                       MaterialPageRoute(
-                          builder: (_) => const LiveNotificationsPage())),
+                          builder: (_) => const LiveNotificationsPage(
+                              adminPresentation: true))),
                   icon: const LiveNotificationIcon()),
               if (constraints.maxWidth >= 600) ...[
                 IconButton(
@@ -162,6 +174,30 @@ class _LiveAdminShellState extends State<LiveAdminShell> {
                           const PopupMenuItem(
                               value: 'logout', child: Text('Log out')),
                         ]),
+              if (constraints.maxWidth >= 800)
+                IconButton(
+                    tooltip: 'Administrator profile',
+                    icon: const Icon(Icons.account_circle_outlined),
+                    onPressed: () => showDialog<void>(
+                        context: context,
+                        builder: (context) => rentHubDialog(
+                                title: const Text('Administrator profile'),
+                                content:
+                                    Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                      Text(controller.profile?.name ??
+                                          'Administrator'),
+                                      const SizedBox(height: 8),
+                                      Text(controller.profile?.email ?? '')
+                                    ]),
+                                actions: [
+                                  TextButton(
+                                      onPressed: () => Navigator.pop(context),
+                                      child: const Text('Close'))
+                                ]))),
               const SizedBox(width: 12),
             ],
           ),
@@ -200,7 +236,8 @@ class _LiveAdminShellState extends State<LiveAdminShell> {
   }
 
   Widget _page(int index) => switch (index) {
-        0 => const _AdminDashboard(),
+        0 =>
+          _AdminDashboard(onOpen: (index) => setState(() => selected = index)),
         1 => const _AdminRecordSection(type: 'verification'),
         2 => const _AdminRecordSection(type: 'users'),
         3 => const _AdminRecordSection(type: 'listings'),
@@ -242,8 +279,27 @@ class _AdminNavigation extends StatelessWidget {
             ),
             for (var index = 0;
                 index < _LiveAdminShellState.destinations.length;
-                index++)
+                index++) ...[
+              if (const {
+                0: 'WORKSPACE',
+                2: 'MARKETPLACE',
+                5: 'TRUST & SAFETY',
+                8: 'PLATFORM'
+              }.containsKey(index))
+                Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 20, 12, 8),
+                    child: Text(
+                        const {
+                          0: 'WORKSPACE',
+                          2: 'MARKETPLACE',
+                          5: 'TRUST & SAFETY',
+                          8: 'PLATFORM'
+                        }[index]!,
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: AppColors.secondaryText, letterSpacing: 1))),
               ListTile(
+                minTileHeight: 48,
+                dense: true,
                 selected: selected == index,
                 selectedTileColor: AppColors.primaryLight,
                 shape: RoundedRectangleBorder(
@@ -255,6 +311,7 @@ class _AdminNavigation extends StatelessWidget {
                 title: Text(_LiveAdminShellState.destinations[index].$1),
                 onTap: () => onSelected(index),
               ),
+            ],
           ],
         ),
       );
@@ -505,7 +562,8 @@ class _AdminSettingsWorkspaceState extends State<_AdminSettingsWorkspace> {
 }
 
 class _AdminDashboard extends StatelessWidget {
-  const _AdminDashboard();
+  const _AdminDashboard({this.onOpen});
+  final ValueChanged<int>? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -528,37 +586,62 @@ class _AdminDashboard extends StatelessWidget {
         key: const ValueKey('admin-dashboard-scroll'),
         padding: const EdgeInsets.all(24),
         children: [
-          RentHubSectionHeader('Platform overview',
-              style: Theme.of(context).textTheme.headlineSmall),
+          const AdminPageHeading(
+              title: 'Platform overview',
+              subtitle: 'Activity and work awaiting review'),
           const SizedBox(height: 20),
-          Wrap(
-            spacing: 16,
-            runSpacing: 16,
-            children: [
-              _AdminMetric(
-                  'Users', '${summary['users'] ?? '—'}', Icons.people_outline),
-              _AdminMetric(
-                'Pending listings',
-                '${summary['pendingListings'] ?? '—'}',
-                Icons.inventory_2_outlined,
-              ),
-              _AdminMetric(
-                'Bookings',
-                '${summary['bookings'] ?? '—'}',
-                Icons.receipt_long_outlined,
-              ),
-              _AdminMetric(
-                'Open safety reports',
-                '${summary['openReports'] ?? '—'}',
-                Icons.report_outlined,
-              ),
-              _AdminMetric(
-                'Flagged reviews',
-                '${summary['flaggedReviews'] ?? '—'}',
-                Icons.rate_review_outlined,
-              ),
-            ],
-          ),
+          AdminSurface(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                Text('Needs attention',
+                    style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: 12),
+                Wrap(spacing: 12, runSpacing: 8, children: [
+                  OutlinedButton.icon(
+                      onPressed: () => onOpen?.call(1),
+                      icon: const Icon(Icons.verified_user_outlined),
+                      label: Text(
+                          'Verification - ${summary['verification'] ?? '\u2014'}')),
+                  OutlinedButton.icon(
+                      onPressed: () => onOpen?.call(3),
+                      icon: const Icon(Icons.inventory_2_outlined),
+                      label: Text(
+                          'Listing review - ${summary['pendingListings'] ?? '\u2014'}')),
+                  FilledButton.icon(
+                      onPressed: () => onOpen?.call(5),
+                      icon: const Icon(Icons.forum_outlined),
+                      label: Text(
+                          'New disputes - ${summary['openDisputes'] ?? '\u2014'}')),
+                ]),
+              ])),
+          const SizedBox(height: 20),
+          LayoutBuilder(builder: (context, box) {
+            final columns = box.maxWidth >= 1000
+                ? 4
+                : box.maxWidth >= 600
+                    ? 3
+                    : 2;
+            final width = (box.maxWidth - 12 * (columns - 1)) / columns;
+            final values = [
+              ('Users', 'users', Icons.people_outline),
+              ('Active listings', 'activeListings', Icons.inventory_2_outlined),
+              ('Bookings', 'bookings', Icons.receipt_long_outlined),
+              ('Pending listings', 'pendingListings', Icons.pending_actions),
+              ('New disputes', 'openDisputes', Icons.flag_outlined),
+              ('Active disputes', 'activeDisputes', Icons.rule_outlined),
+              ('Open safety reports', 'openReports', Icons.report_outlined),
+              ('Flagged reviews', 'flaggedReviews', Icons.rate_review_outlined)
+            ];
+            return Wrap(spacing: 12, runSpacing: 12, children: [
+              for (final value in values)
+                SizedBox(
+                    width: width,
+                    child: _AdminMetric(
+                        value.$1, '${summary[value.$2] ?? '\u2014'}', value.$3))
+            ]);
+          }),
+          const SizedBox(height: 20),
           const SizedBox(height: 24),
           LayoutBuilder(
               builder: (context, constraints) => constraints.maxWidth >= 1050
@@ -596,7 +679,7 @@ class _AdminMetric extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 140, maxWidth: 220),
+        constraints: const BoxConstraints(minHeight: 112),
         child: Card(
           child: Padding(
             padding: const EdgeInsets.all(16),

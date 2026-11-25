@@ -53,6 +53,13 @@ const notificationSchema = new mongoose.Schema(
       transform: (_document, value) => {
         value.id = value.publicId;
         value.read = Boolean(value.readAt);
+        // Read-time privacy overlay for review notifications saved by older versions.
+        const reviewBodies = {
+          dispute_under_review: 'An administrator has started reviewing this dispute.',
+          dispute_more_evidence_required: 'An administrator requested more information. Open the case conversation for details.',
+          dispute_escalated: 'This dispute has been escalated for further review.',
+        };
+        if(value.entityType === 'dispute' && reviewBodies[value.type]) value.body = reviewBodies[value.type];
         delete value._id;
         delete value.__v;
         return value;

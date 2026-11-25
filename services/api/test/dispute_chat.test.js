@@ -110,8 +110,9 @@ test('case updates show only approved notes, never internal audit metadata', asy
   await adminModule.Model.create({ actorId: 'adminone', action: 'dispute.more_evidence_required', targetType: 'dispute',
     targetId: id, metadata: { note: 'Please add a photo.', secret: 'PRIVATE-SERVER-DATA' }, createdBy: 'adminone' });
   const result = await request(app).get(path).set(headers('renter'));
-  assert(result.body.data.some(row => row.text === 'More information requested: Please add a photo.'));
+  assert(result.body.data.some(row => row.text === 'An administrator requested more information.'));
   assert(!JSON.stringify(result.body).includes('PRIVATE-SERVER-DATA'));
+  assert(!JSON.stringify(result.body).includes('Please add a photo.'));
 });
 
 test('submitted evidence is participant-only and cannot be deleted or borrowed from another account', async () => {
@@ -189,4 +190,75 @@ test('missing historical timestamps remain missing while cursor paging still wor
   assert.equal(next.body.data[0].createdAt, undefined);
   assert.notEqual(next.body.data[0].id, first.body.data[0].id);
   assert(!JSON.stringify(next.body).includes('_sortAt'));
+});
+
+
+test('concurrent repeated review creates one event and keeps review notes private on all participant surfaces',async()=>{
+ const note='PRIVATE_ADMIN_NOTE_do_not_publish';
+ const patch=()=>request(app).patch(`/api/v1/disputes/${id}/review-status`).set(headers('adminone')).send({status:'under_review',note});
+ const responses=await Promise.all([patch(),patch()]);
+ assert.deepEqual(responses.map(r=>r.status),[200,200]);
+ assert.equal(await adminModule.Model.countDocuments({targetId:id,action:'dispute.under_review'}),1);
+ const count=await NotificationModel.countDocuments();await patch();assert.equal(await NotificationModel.countDocuments(),count);
+ await request(app).patch(`/api/v1/disputes/${id}/review-status`).set(headers('adminone')).send({status:'under_review',note:'Different internal note'}).expect(409);
+ for(const who of ['renter','owner']){
+   const detail=await request(app).get(`/api/v1/disputes/${id}`).set(headers(who)).expect(200);
+   assert(!JSON.stringify(detail.body).includes(note));
+   const messages=await request(app).get(path).set(headers(who)).expect(200);
+   assert(!JSON.stringify(messages.body).includes(note));
+   assert(messages.body.data.some(row=>row.text==='An administrator has started reviewing this dispute.'));
+ }
+ assert(!(JSON.stringify(await NotificationModel.find().lean())).includes(note));
+ const adminDetail=await request(app).get(`/api/v1/admin/cases/${id}`).set(headers('adminone')).expect(200);
+ assert.equal(adminDetail.body.data.record.adminNote,note);
+ assert(!adminDetail.body.data.actions.reviewStatuses.includes('under_review'));
+});
+
+
+test('admin search and oldest sorting are bounded and real dashboard case counts are derived',async()=>{
+ const summary=await request(app).get('/api/v1/admin/dashboard-summary').set(headers('adminone')).expect(200);
+ assert.equal(summary.body.data.openDisputes,1);
+ const inbox=await request(app).get('/api/v1/messages/cases?search=Camera').set(headers('adminone')).expect(200);assert.equal(inbox.body.meta.total,1);
+ const empty=await request(app).get('/api/v1/messages/cases?search=Unrelated').set(headers('adminone')).expect(200);assert.equal(empty.body.meta.total,0);
+ const foreign=await request(app).get('/api/v1/messages/cases?search=Camera').set(headers('outsider')).expect(200);assert.equal(foreign.body.meta.total,0);
+ await request(app).get('/api/v1/admin/records/disputes?sort=oldest').set(headers('adminone')).expect(200);
+ await request(app).get('/api/v1/admin/records/disputes?sort=forged').set(headers('adminone')).expect(422);
+});
+
+
+test('legacy private review notifications are safely projected without rewriting saved history',async()=>{
+ const old=await NotificationModel.create({publicId:'NTF-PRIVATE-OLD',userId:'renter',category:'dispute',type:'dispute_under_review',title:'Case updated',body:'PRIVATE_LEGACY_REVIEW_NOTE',entityType:'dispute',entityId:id});
+ const response=await request(app).get('/api/v1/messages/notifications').set(headers('renter')).expect(200);
+ assert(!JSON.stringify(response.body).includes('PRIVATE_LEGACY_REVIEW_NOTE'));
+ assert.equal((await NotificationModel.findById(old._id)).body,'PRIVATE_LEGACY_REVIEW_NOTE');
+});
+
+
+test('public milestones collapse historical repeated-stage writes while retaining actual transitions and private audits',async()=>{
+ const stages=['under_review','under_review','more_evidence_required','under_review'];
+ await adminModule.Model.create(stages.map((stage,index)=>({actorId:'adminone',action:`dispute.${stage}`,targetType:'dispute',targetId:id,metadata:{note:'PRIVATE_OLD_NOTE'},createdBy:'adminone',createdAt:new Date(2026,0,2,0,index)})));
+ const history=await request(app).get(path).set(headers('renter')).expect(200);
+ const reviews=history.body.data.filter(row=>row.text==='An administrator has started reviewing this dispute.');
+ assert.equal(reviews.length,2);
+ assert.equal(await adminModule.Model.countDocuments({targetId:id}),4);
+ assert(!JSON.stringify(history.body).includes('PRIVATE_OLD_NOTE'));
+});
+
+
+test('internal notes do not change stage or produce public events and require admin access',async()=>{
+ const url=`/api/v1/disputes/${id}/internal-note`,note='PRIVATE_STANDALONE_NOTE';
+ await request(app).patch(url).set(headers('renter')).send({note}).expect(403);
+ await request(app).patch(url).set(headers('adminone')).send({note}).expect(200);
+ await request(app).patch(url).set(headers('adminone')).send({note}).expect(200);
+ const record=await DisputeModel.findOne({publicId:id});assert.equal(record.status,'awaiting_response');assert.equal(record.adminNote,note);
+ assert.equal(await adminModule.Model.countDocuments({targetId:id,action:'dispute.note_added'}),1);
+ assert.equal(await NotificationModel.countDocuments(),0);
+ const publicHistory=await request(app).get(path).set(headers('renter')).expect(200);assert(!JSON.stringify(publicHistory.body).includes(note));
+});
+
+
+test('stale admin claims cannot save private notes or change review stage after role removal',async()=>{
+ await UserModel.updateOne({authId:'admintwo'},{$set:{roles:['renter','owner'],activeRole:'renter'}});
+ for(const suffix of ['internal-note','review-status'])await request(app).patch(`/api/v1/disputes/${id}/${suffix}`).set(headers('admintwo')).send({status:'under_review',note:'Should not be accepted'}).expect(403);
+ assert.equal(await adminModule.Model.countDocuments(),0);
 });

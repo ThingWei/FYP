@@ -202,8 +202,10 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Resolve').last);
     await t.pumpAndSettle();
-    await t.ensureVisible(find.widgetWithText(TextFormField, 'Notes'));
-    await t.enterText(find.widgetWithText(TextFormField, 'Notes'),
+    await t.ensureVisible(
+        find.widgetWithText(TextFormField, 'Shared decision note'));
+    await t.enterText(
+        find.widgetWithText(TextFormField, 'Shared decision note'),
         'Evidence reviewed before settlement.');
     await t.ensureVisible(find.text('Review action'));
     await t.tap(find.text('Review action'));
@@ -254,8 +256,10 @@ void main() {
     await t.pumpAndSettle();
     await t.tap(find.text('Resolve').last);
     await t.pumpAndSettle();
-    await t.ensureVisible(find.widgetWithText(TextFormField, 'Notes'));
-    await t.enterText(find.widgetWithText(TextFormField, 'Notes'),
+    await t.ensureVisible(
+        find.widgetWithText(TextFormField, 'Shared decision note'));
+    await t.enterText(
+        find.widgetWithText(TextFormField, 'Shared decision note'),
         'Reviewed evidence and held balance.');
     await t.ensureVisible(find.text('Review action'));
     await t.tap(find.text('Review action'));

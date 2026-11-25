@@ -98,3 +98,5 @@ export const claimDecisionValidation = [
   body('reason').custom(textInput).bail().trim().isLength({ min: 5, max: 1000 }),
   body('approvedAmount').optional().custom(moneyInput).bail().isFloat({ min: 0 }).toFloat(),
 ];
+
+export const internalNoteValidation=[disputeId,body('note').custom(textInput).bail().trim().isLength({min:5,max:2000})];

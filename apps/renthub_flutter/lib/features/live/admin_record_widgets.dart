@@ -1,3 +1,5 @@
+import 'admin_design.dart';
+import 'live_listing_image.dart';
 import 'admin_case_workspace.dart';
 import 'live_listing_photo_viewer.dart';
 import '../../shared/widgets/section_help.dart';
@@ -9,8 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/network/user_facing_error.dart';
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
-import '../../shared/widgets/dot_pagination.dart';
-import '../../shared/widgets/record_list_header.dart';
+import 'admin_record_list_design.dart';
 import 'admin_record_models.dart';
 import 'live_renthub_controller.dart';
 import 'live_photo_widgets.dart';
@@ -27,37 +28,19 @@ class AdminPagination extends StatelessWidget {
       required this.limit,
       required this.total,
       required this.loading,
-      required this.onPage});
+      required this.onPage,
+      this.onLimit});
   final int page, limit, total;
   final bool loading;
   final ValueChanged<int> onPage;
+  final ValueChanged<int>? onLimit;
   @override
-  Widget build(BuildContext context) => DotPagination(
+  Widget build(BuildContext context) => AdminRecordPagination(
       page: page,
-      pageCount: (total / limit).ceil(),
-      loading: loading,
-      onPage: onPage);
-}
-
-class AdminRecordToolbar extends StatelessWidget {
-  const AdminRecordToolbar(
-      {super.key,
-      required this.page,
-      required this.limit,
-      required this.total,
-      required this.loading,
-      required this.onLimit});
-  final int page, limit, total;
-  final bool loading;
-  final ValueChanged<int> onLimit;
-  @override
-  Widget build(BuildContext context) => RecordListHeader(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      summary: total == 0
-          ? '0 records'
-          : '${(page - 1) * limit + 1}–${(page * limit).clamp(0, total)} of $total',
       limit: limit,
+      total: total,
       loading: loading,
+      onPage: onPage,
       onLimit: onLimit);
 }
 
@@ -72,11 +55,26 @@ class AdminStatusBadge extends StatelessWidget {
       'Verified',
       'Successful',
       'In use',
+      'Enabled',
       'Completed'
     ].contains(label);
-    final negative =
-        ['Rejected', 'Banned', 'Suspended', 'Unsuccessful'].contains(label);
-    final pending = label == 'Pending' ||
+    final negative = [
+      'Rejected',
+      'Banned',
+      'Suspended',
+      'Unsuccessful',
+      'Could not update',
+      'Overdue',
+      'Overdue \u2014 needs attention'
+    ].contains(label);
+    final pending = [
+          'Being reviewed',
+          'Flagged',
+          'More evidence requested',
+          'Handover needs review',
+          'Escalated'
+        ].contains(label) ||
+        label == 'Pending' ||
         label == 'Awaiting review' ||
         label.startsWith('Awaiting') ||
         label == 'New documents requested';
@@ -112,7 +110,12 @@ class AdminStatusBadge extends StatelessWidget {
                       color: color),
                   Text(label,
                       style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: color, fontWeight: FontWeight.w600)),
+                          color: positive
+                              ? const Color(0xFF166534)
+                              : pending
+                                  ? AppColors.text
+                                  : color,
+                          fontWeight: FontWeight.w600)),
                 ])));
   }
 }
@@ -233,6 +236,7 @@ class _AdminRecordsTableState extends State<AdminRecordsTable> {
         'page': '${s.page}',
         'limit': '${s.limit}',
         if (s.search.isNotEmpty) 'search': s.search,
+        if (s.sort != 'newest') 'sort': s.sort,
         if (s.status != 'all') 'status': s.status,
         if (s.documentType != 'all') 'documentType': s.documentType
       }).query;
@@ -286,6 +290,40 @@ class _AdminRecordsTableState extends State<AdminRecordsTable> {
         detailBody: widget.detailBody);
   }
 
+  bool get _filtered =>
+      state!.search.isNotEmpty ||
+      state!.status != 'all' ||
+      state!.documentType != 'all' ||
+      state!.sort != 'newest';
+
+  void _reset() {
+    debounce?.cancel();
+    setState(() {
+      search.clear();
+      state!
+        ..search = ''
+        ..status = 'all'
+        ..documentType = 'all'
+        ..sort = 'newest'
+        ..page = 1;
+    });
+    _load();
+  }
+
+  void _search(String value) {
+    debounce?.cancel();
+    setState(() {
+      state!.generation++;
+      state!
+        ..loading = false
+        ..items = []
+        ..loaded = false
+        ..search = value.trim()
+        ..page = 1;
+    });
+    debounce = Timer(const Duration(milliseconds: 350), _load);
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = state;
@@ -293,275 +331,255 @@ class _AdminRecordsTableState extends State<AdminRecordsTable> {
     return Center(
         child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1480),
-            child: SizedBox(
-                width: double.infinity,
-                child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (widget.header != null) widget.header!,
-                          RentHubSectionHeader(
-                              adminRecordTitles[widget.type] ?? 'Records'),
-                          const SizedBox(height: 12),
-                          AdminRecordToolbar(
-                              page: s.page,
-                              limit: s.limit,
-                              total: s.total,
-                              loading: s.loading,
-                              onLimit: (value) {
-                                s.limit = value;
-                                s.page = 1;
-                                _load();
-                              }),
-                          Wrap(
-                              spacing: 12,
-                              runSpacing: 8,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                SizedBox(
-                                    width: 260,
-                                    child: TextField(
-                                        controller: search,
-                                        maxLength: 100,
-                                        decoration: InputDecoration(
-                                            labelText: 'Search records',
-                                            counterText: '',
-                                            prefixIcon:
-                                                const Icon(Icons.search),
-                                            suffixIcon: search.text.isEmpty
-                                                ? null
-                                                : IconButton(
-                                                    tooltip: 'Clear search',
-                                                    icon:
-                                                        const Icon(Icons.close),
-                                                    onPressed: () {
-                                                      search.clear();
-                                                      s.search = '';
-                                                      s.page = 1;
-                                                      _load();
-                                                    })),
-                                        onChanged: (value) {
-                                          debounce?.cancel();
-                                          s.generation++;
-                                          s.loading = false;
+            child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (widget.header != null) ...[
+                        widget.header!,
+                        const SizedBox(height: 12)
+                      ],
+                      AdminPageHeading(
+                          title: adminRecordTitles[widget.type] ?? 'Records'),
+                      Expanded(
+                          child: Container(
+                              decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  border: Border.all(color: AppColors.border),
+                                  borderRadius: BorderRadius.circular(12)),
+                              clipBehavior: Clip.antiAlias,
+                              child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    AdminManagementToolbar(
+                                        search: search,
+                                        placeholder: _searchHint(widget.type),
+                                        total: s.total,
+                                        loading: s.loading,
+                                        loaded: s.loaded,
+                                        filtered: _filtered,
+                                        onSearch: _search,
+                                        onClear: () {
+                                          search.clear();
+                                          _search('');
+                                        },
+                                        onRefresh: _load,
+                                        onReset: _reset,
+                                        sort: s.sort,
+                                        onSort: (value) {
                                           setState(() {
-                                            s.generation++;
-                                            s.loading = false;
-                                            s.items = [];
-                                            s.loaded = false;
-                                            s.search = value.trim();
+                                            s.sort = value;
                                             s.page = 1;
                                           });
-                                          debounce = Timer(
-                                              const Duration(milliseconds: 350),
-                                              _load);
-                                        })),
-                                if (adminStatusFilters.containsKey(widget.type))
-                                  SizedBox(
-                                      width: 230,
-                                      child: DropdownButtonFormField<String>(
-                                          isExpanded: true,
-                                          initialValue: s.status,
-                                          decoration: const InputDecoration(
-                                              labelText: 'Status'),
-                                          items: [
-                                            'all',
-                                            ...adminStatusFilters[widget.type]!
-                                          ]
-                                              .map((v) => DropdownMenuItem(
-                                                  value: v,
-                                                  child: Text(
-                                                      v == 'all'
-                                                          ? 'All statuses'
-                                                          : adminLabel(v),
-                                                      overflow: TextOverflow
-                                                          .ellipsis)))
-                                              .toList(),
-                                          onChanged: (v) {
-                                            s.status = v ?? 'all';
-                                            s.page = 1;
-                                            s.items = [];
-                                            s.loaded = false;
-                                            _load();
-                                          })),
-                                if (widget.type == 'verification')
-                                  SizedBox(
-                                      width: 210,
-                                      child: DropdownButtonFormField<String>(
-                                          isExpanded: true,
-                                          initialValue: s.documentType,
-                                          decoration: const InputDecoration(
-                                              labelText: 'Document type'),
-                                          items: [
-                                            'all',
-                                            'mykad',
-                                            'driving_licence'
-                                          ]
-                                              .map((v) => DropdownMenuItem(
-                                                  value: v,
-                                                  child: Text(v == 'all'
-                                                      ? 'All documents'
-                                                      : adminLabel(v))))
-                                              .toList(),
-                                          onChanged: (v) {
-                                            s.documentType = v ?? 'all';
-                                            s.page = 1;
-                                            s.items = [];
-                                            s.loaded = false;
-                                            _load();
-                                          })),
-                                IconButton(
-                                    tooltip: 'Refresh records',
-                                    onPressed: s.loading ? null : _load,
-                                    icon: const Icon(Icons.refresh)),
-                              ]),
-                          const SizedBox(height: 12),
-                          if (s.loading) const LinearProgressIndicator(),
-                          if (s.error != null)
-                            Wrap(
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Text(friendlyError(s.error!)),
-                                  TextButton(
-                                      onPressed: _load,
-                                      child: const Text('Try again'))
-                                ]),
-                          Expanded(
-                              child: !s.loaded && s.loading
-                                  ? const Center(
-                                      child: CircularProgressIndicator())
-                                  : s.items.isEmpty
-                                      ? Center(
-                                          child: Text(widget.type == 'verification'
-                                              ? 'No verification records match these filters. Try All statuses to include reviewed submissions.'
-                                              : 'No matching records. Try another search or refresh.'))
-                                      : LayoutBuilder(
-                                          builder: (context, size) => size.maxWidth < 700
-                                              ? ListView(children: [
-                                                  for (final row in s.items)
-                                                    Card(
-                                                        child: Padding(
-                                                            padding:
-                                                                const EdgeInsets
-                                                                    .all(12),
-                                                            child: Column(
-                                                                crossAxisAlignment:
-                                                                    CrossAxisAlignment
-                                                                        .start,
-                                                                children: [
-                                                                  TextButton(
-                                                                      onPressed: () =>
-                                                                          _open(
-                                                                              row),
-                                                                      child: Text(
-                                                                          adminRecordName(
-                                                                              widget
-                                                                                  .type,
-                                                                              row),
-                                                                          textAlign:
-                                                                              TextAlign.start)),
-                                                                  AdminStatusBadge(
-                                                                      adminRecordStatus(
-                                                                          widget
-                                                                              .type,
-                                                                          row)),
-                                                                  Text(_summary(
-                                                                      widget
-                                                                          .type,
-                                                                      row)),
-                                                                  Text(adminDate(row[
-                                                                          'createdAt'] ??
-                                                                      row['observedAt'] ??
-                                                                      row['appliedAt'])),
-                                                                  TextButton.icon(
-                                                                      onPressed: () =>
-                                                                          _open(
-                                                                              row),
-                                                                      icon: const Icon(
-                                                                          Icons
-                                                                              .open_in_new),
-                                                                      label: const Text(
-                                                                          'View details')),
-                                                                ])))
-                                                ])
-                                              : SingleChildScrollView(
-                                                  child: SingleChildScrollView(
-                                                      scrollDirection: Axis.horizontal,
-                                                      child: ConstrainedBox(
-                                                          constraints: BoxConstraints(minWidth: size.maxWidth),
-                                                          child: DataTable(
-                                                              columnSpacing: 20,
-                                                              horizontalMargin: 20,
-                                                              headingRowColor: const WidgetStatePropertyAll(AppColors.surface),
-                                                              showCheckboxColumn: false,
-                                                              dataRowColor: const WidgetStatePropertyAll(Colors.white),
-                                                              border: const TableBorder(horizontalInside: BorderSide(color: AppColors.border)),
-                                                              columns: const [
-                                                                DataColumn(
-                                                                    label: Text(
-                                                                        'Record')),
-                                                                DataColumn(
-                                                                    label: Text(
-                                                                        'Summary')),
-                                                                DataColumn(
-                                                                    label: Text(
-                                                                        'Status')),
-                                                                DataColumn(
-                                                                    label: Text(
-                                                                        'Date (Malaysia)')),
-                                                                DataColumn(
-                                                                    label: Text(
-                                                                        'Details')),
-                                                              ],
-                                                              dataRowMinHeight: 60,
-                                                              dataRowMaxHeight: 88,
-                                                              rows: [
-                                                                for (final row
-                                                                    in s.items)
-                                                                  DataRow(
-                                                                      cells: [
-                                                                        DataCell(SizedBox(
-                                                                            width: (size.maxWidth * .27).clamp(200.0,
-                                                                                380.0),
-                                                                            child: TextButton(
-                                                                                style: TextButton.styleFrom(alignment: Alignment.centerLeft, padding: const EdgeInsets.symmetric(vertical: 8)),
-                                                                                onPressed: () => _open(row),
-                                                                                child: Text(adminRecordName(widget.type, row), maxLines: 2, overflow: TextOverflow.ellipsis)))),
-                                                                        DataCell(SizedBox(
-                                                                            width: (size.maxWidth * .22).clamp(160.0,
-                                                                                300.0),
-                                                                            child: Text(_summary(widget.type, row),
-                                                                                maxLines: 3,
-                                                                                overflow: TextOverflow.ellipsis))),
-                                                                        DataCell(AdminStatusBadge(adminRecordStatus(
-                                                                            widget.type,
-                                                                            row))),
-                                                                        DataCell(Text(adminDate(row['createdAt'] ??
-                                                                            row['observedAt'] ??
-                                                                            row['appliedAt']))),
-                                                                        DataCell(TextButton(
-                                                                            onPressed: () =>
-                                                                                _open(row),
-                                                                            child: const Text('View details'))),
-                                                                      ])
-                                                              ])))))),
-                          const Divider(),
-                          AdminPagination(
-                              page: s.page,
-                              limit: s.limit,
-                              total: s.total,
-                              loading: s.loading,
-                              onPage: (v) {
-                                s.page = v;
-                                _load();
-                              }),
-                        ])))));
+                                          _load();
+                                        },
+                                        filters: [
+                                          if (adminStatusFilters
+                                              .containsKey(widget.type))
+                                            AdminFilterControl(
+                                                label: 'Status',
+                                                value: s.status,
+                                                options: {
+                                                  'all': 'All statuses',
+                                                  for (final v
+                                                      in adminStatusFilters[
+                                                          widget.type]!)
+                                                    v: adminLabel(v)
+                                                },
+                                                onChanged: (value) {
+                                                  setState(() {
+                                                    s.status = value;
+                                                    s.page = 1;
+                                                    s.items = [];
+                                                    s.loaded = false;
+                                                  });
+                                                  _load();
+                                                }),
+                                          if (widget.type == 'verification')
+                                            AdminFilterControl(
+                                                label: 'Document type',
+                                                value: s.documentType,
+                                                options: const {
+                                                  'all': 'All documents',
+                                                  'mykad': 'MyKad',
+                                                  'driving_licence':
+                                                      'Driving licence'
+                                                },
+                                                onChanged: (value) {
+                                                  setState(() {
+                                                    s.documentType = value;
+                                                    s.page = 1;
+                                                    s.items = [];
+                                                    s.loaded = false;
+                                                  });
+                                                  _load();
+                                                }),
+                                        ]),
+                                    if (s.loading)
+                                      const LinearProgressIndicator(
+                                          minHeight: 2),
+                                    if (s.error != null && s.items.isNotEmpty)
+                                      Padding(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 16, vertical: 8),
+                                          child: Wrap(
+                                              spacing: 12,
+                                              crossAxisAlignment:
+                                                  WrapCrossAlignment.center,
+                                              children: [
+                                                Text(friendlyError(s.error!)),
+                                                TextButton(
+                                                    onPressed: _load,
+                                                    child:
+                                                        const Text('Try again'))
+                                              ])),
+                                    const Divider(height: 1),
+                                    Expanded(
+                                        child: s.items.isEmpty
+                                            ? AdminRecordFeedback(
+                                                loading: s.loading,
+                                                error: s.error != null,
+                                                title: s.loading
+                                                    ? 'Loading records'
+                                                    : s.error != null
+                                                        ? 'Records could not be loaded'
+                                                        : _filtered
+                                                            ? 'No matching records'
+                                                            : 'No records yet',
+                                                message: s.loading
+                                                    ? 'Your records will appear here.'
+                                                    : s.error != null
+                                                        ? friendlyError(
+                                                            s.error!)
+                                                        : widget.type ==
+                                                                'verification'
+                                                            ? 'No verification records match these filters. Try All statuses to include reviewed submissions.'
+                                                            : _filtered
+                                                                ? 'Try another search or reset the filters.'
+                                                                : 'New records will appear here when available.',
+                                                onRetry: s.loading
+                                                    ? null
+                                                    : s.error != null
+                                                        ? _load
+                                                        : _filtered
+                                                            ? _reset
+                                                            : _load,
+                                                action: s.error != null
+                                                    ? 'Try again'
+                                                    : _filtered
+                                                        ? 'Reset filters'
+                                                        : 'Refresh')
+                                            : AdminRecordList(columns: [
+                                                const AdminRecordColumn(
+                                                    'Record',
+                                                    flex: 3),
+                                                AdminRecordColumn(
+                                                    _summaryHeading(
+                                                        widget.type),
+                                                    flex: 2.4),
+                                                const AdminRecordColumn(
+                                                    'Status',
+                                                    flex: 1.8),
+                                                const AdminRecordColumn(
+                                                    'Created',
+                                                    flex: 1.7),
+                                                const AdminRecordColumn(
+                                                    'Action',
+                                                    flex: 1.7),
+                                              ], rows: [
+                                                for (final row in s.items)
+                                                  AdminRecordListRow(
+                                                      identity: TextButton(
+                                                          style: TextButton.styleFrom(
+                                                              alignment: Alignment
+                                                                  .centerLeft,
+                                                              padding:
+                                                                  const EdgeInsets
+                                                                      .symmetric(
+                                                                      vertical:
+                                                                          4)),
+                                                          onPressed: () =>
+                                                              _open(row),
+                                                          child:
+                                                              _recordIdentity(
+                                                                  widget.type,
+                                                                  row)),
+                                                      onOpen: () => _open(row),
+                                                      cells: [
+                                                        Text(
+                                                            _summary(
+                                                                widget.type,
+                                                                row),
+                                                            style: Theme.of(
+                                                                    context)
+                                                                .textTheme
+                                                                .bodyMedium),
+                                                        AdminStatusBadge(
+                                                            adminRecordStatus(
+                                                                widget.type,
+                                                                row)),
+                                                        Text(
+                                                            adminDate(row[
+                                                                    'createdAt'] ??
+                                                                row[
+                                                                    'observedAt'] ??
+                                                                row[
+                                                                    'appliedAt']),
+                                                            style: Theme.of(
+                                                                    context)
+                                                                .textTheme
+                                                                .bodySmall),
+                                                        AdminRecordOpenAction(
+                                                            onPressed: () =>
+                                                                _open(row)),
+                                                      ])
+                                              ])),
+                                    const Divider(height: 1),
+                                    AdminPagination(
+                                        page: s.page,
+                                        limit: s.limit,
+                                        total: s.total,
+                                        loading: s.loading,
+                                        onLimit: (value) {
+                                          s.limit = value;
+                                          s.page = 1;
+                                          _load();
+                                        },
+                                        onPage: (value) {
+                                          s.page = value;
+                                          _load();
+                                        }),
+                                  ]))),
+                    ]))));
   }
 }
 
+class AdminRecordOpenAction extends StatelessWidget {
+  const AdminRecordOpenAction({super.key, required this.onPressed});
+  final VoidCallback onPressed;
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: const Icon(Icons.arrow_outward, size: 16),
+      label: const Text('View details'),
+      style: OutlinedButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          padding: const EdgeInsets.symmetric(horizontal: 12)));
+}
+
+String _searchHint(String type) => switch (type) {
+      'users' || 'verification' => 'Search name or email',
+      'listings' => 'Search listing name',
+      'bookings' || 'rentals' => 'Search booking or item',
+      'disputes' || 'claims' => 'Search case or item',
+      'transactions' => 'Search transaction reference',
+      _ => 'Search records',
+    };
+
 String _summary(String type, Map row) => switch (type) {
-      'users' => adminLabel(row['email']),
+      'users' => (row['roles'] as List? ?? []).map(adminLabel).join(' / '),
       'verification' => (row['verificationSummary'] as List? ?? const [])
           .whereType<Map>()
           .map((entry) =>
@@ -570,11 +588,13 @@ String _summary(String type, Map row) => switch (type) {
       'transactions' =>
         '${adminMoney(row['amount'])}${row['simulated'] == true ? ' · Payment' : ''}',
       'bookings' =>
-        adminMoney(row['pricing'] is Map ? row['pricing']['total'] : null),
+        '${adminMoney(row['pricing'] is Map ? row['pricing']['total'] : null)}\n${adminLabel(row['renterName'])} / ${adminLabel(row['ownerName'])}\n${adminDate(row['startDate'], calendar: row['listingType'] != 'service')} - ${adminDate(row['endDate'], calendar: row['listingType'] != 'service')}',
+      'disputes' =>
+        '${adminLabel(row['category'])}\n${adminLabel(row['raisedByName'])} / ${adminLabel(row['respondentName'])}',
       'reviews' =>
         '${row['overallRating'] ?? 'Not available'}/5 · ${adminLabel(row['listingTitle'])}',
       'listings' =>
-        '${adminLabel(row['listingType'])} · ${adminMoney(row['dailyPrice'])}',
+        '${adminMoney(row['dailyPrice'])} / day\n${adminLabel(row['ownerName'] ?? row['accountNames']?[row['ownerId']])}',
       'pricing-references' =>
         '${adminMoney(row['quotedAmount'])} for ${row['rentalDurationDays'] ?? '?'} day(s) · ${adminLabel(row['sourceName'])}',
       'audit-logs' => row['actorId']?.toString().startsWith('system') == true
@@ -1620,16 +1640,6 @@ class _AdminInlineHistoryState extends State<AdminInlineHistory> {
                   '${widget.rows.length} recorded update${widget.rows.length == 1 ? '' : 's'}'),
               initiallyExpanded: widget.initiallyExpanded,
               children: [
-            if (widget.rows.length > 10)
-              AdminRecordToolbar(
-                  page: page,
-                  limit: limit,
-                  total: widget.rows.length,
-                  loading: false,
-                  onLimit: (value) => setState(() {
-                        limit = value;
-                        page = 1;
-                      })),
             for (final raw in widget.rows.skip((page - 1) * limit).take(limit))
               if (raw is Map)
                 ListTile(
@@ -1660,10 +1670,88 @@ class _AdminInlineHistoryState extends State<AdminInlineHistory> {
                     ].where((v) => '$v'.isNotEmpty).join('\n'))),
             if (widget.rows.length > limit)
               AdminPagination(
+                  onLimit: (value) => setState(() {
+                        limit = value;
+                        page = 1;
+                      }),
                   page: page,
                   limit: limit,
                   total: widget.rows.length,
                   loading: false,
                   onPage: (v) => setState(() => page = v)),
           ])));
+}
+
+String _summaryHeading(String type) => switch (type) {
+      'users' => 'Roles',
+      'listings' => 'Rental price / Owner',
+      'bookings' => 'Rental / participants',
+      'disputes' => 'Issue / participants',
+      'transactions' => 'Amount',
+      'reviews' => 'Rating / listing',
+      _ => 'Details'
+    };
+
+Widget _recordIdentity(String type, Map row) {
+  final name = adminRecordName(type, row);
+  final person = type == 'users' || type == 'verification';
+  final secondary = switch (type) {
+    'users' || 'verification' => row['email'],
+    'listings' => row['category'],
+    'transactions' ||
+    'bookings' ||
+    'rentals' ||
+    'disputes' ||
+    'claims' =>
+      row['publicId'],
+    _ => null,
+  };
+  final icon = switch (type) {
+    'bookings' || 'rentals' => Icons.event_note_outlined,
+    'transactions' => Icons.receipt_long_outlined,
+    'disputes' || 'claims' => Icons.folder_outlined,
+    'reviews' => Icons.star_outline,
+    'pricing-references' => Icons.price_check_outlined,
+    'audit-logs' => Icons.history,
+    _ => Icons.description_outlined,
+  };
+  return Row(children: [
+    Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+            color: AppColors.blueSurface,
+            borderRadius: BorderRadius.circular(person ? 22 : 8)),
+        clipBehavior: Clip.antiAlias,
+        child: type == 'listings' && (row['images'] as List? ?? []).isNotEmpty
+            ? LiveListingImage(reference: '${row['images'][0]}', label: name)
+            : person
+                ? Center(
+                    child: Text(
+                        name.isEmpty
+                            ? '?'
+                            : name.characters.first.toUpperCase(),
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.primary)))
+                : Icon(type == 'listings' ? Icons.inventory_2_outlined : icon,
+                    size: 22, color: AppColors.primary)),
+    const SizedBox(width: 12),
+    Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(name,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(
+              fontWeight: FontWeight.w700, color: AppColors.text)),
+      if (secondary is String && secondary.isNotEmpty) ...[
+        const SizedBox(height: 4),
+        Text(secondary,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+                fontWeight: FontWeight.w400, color: AppColors.secondaryText)),
+      ],
+    ])),
+  ]);
 }

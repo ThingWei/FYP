@@ -13,7 +13,10 @@ export const caseMessaging = {
     if (!user || user.accountStatus !== 'active') throw new AppError('Account access unavailable', 403, 'ACCOUNT_RESTRICTED');
     const admin = identity.roles?.includes('admin') && user.roles.includes('admin');
     const page = Math.max(Number(query.page) || 1, 1), limit = Math.min(Number(query.limit) || 20, 100);
-    const filter = admin ? {} : { $or: [{ raisedById: identity.authId }, { respondentId: identity.authId }] };
+    const participant = admin ? {} : { $or: [{ raisedById: identity.authId }, { respondentId: identity.authId }] };
+    const term=typeof query.search==='string'?query.search.trim():'';
+    const match=term?new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'):null;
+    const filter=match?{$and:[participant,{$or:['publicId','listingTitle','raisedByName','respondentName'].map(key=>({[key]:match}))}]}:participant;
     const [result] = await DisputeModel.aggregate([
       { $match: filter },
       { $lookup: { from: DisputeMessageModel.collection.name, let: { caseId: '$publicId' }, pipeline: [

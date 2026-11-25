@@ -264,9 +264,9 @@ void main() {
     await tester.pumpAndSettle();
     await press(tester, 'Import prices from a file');
     await tester.ensureVisible(find.text('Choose CSV'));
-    for (var attempt = 0; attempt < 12; attempt++) {
+    for (var attempt = 0; attempt < 40; attempt++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-      await tester.pump();
+      await tester.pumpAndSettle();
       if (Focus.of(tester.element(find.text('Choose CSV'))).hasFocus) break;
     }
     expect(Focus.of(tester.element(find.text('Choose CSV'))).hasFocus, isTrue);

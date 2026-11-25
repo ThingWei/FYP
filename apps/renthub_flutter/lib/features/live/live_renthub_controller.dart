@@ -82,6 +82,7 @@ class LiveRentHubController extends ChangeNotifier {
       marketplaceViews.clear();
       conversations = [];
       caseConversations = [];
+      caseInboxSearch = '';
       ownerListingFilters.clear();
       notifications = [];
       _notificationUnread = null;
@@ -246,6 +247,8 @@ class LiveRentHubController extends ChangeNotifier {
           : throw ArgumentError('Unknown record collection'),
     };
     final query = <String, String>{
+      if (key == 'case-conversations' && caseInboxSearch.isNotEmpty)
+        'search': caseInboxSearch,
       if (key == 'owner-overdue') 'attention': 'overdue',
       if (nextPage != 1) 'page': '$nextPage',
       if (nextLimit != 20) 'limit': '$nextLimit',
@@ -772,6 +775,7 @@ class LiveRentHubController extends ChangeNotifier {
   List<Listing> adminListings = [];
   List<Conversation> conversations = [];
   List<Map<String, dynamic>> caseConversations = [];
+  String caseInboxSearch = '';
   final Map<String, String> ownerListingFilters = {};
 
   Future<void> filterOwnerListings(Map<String, String> filters) async {

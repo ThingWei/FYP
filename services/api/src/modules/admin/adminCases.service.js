@@ -49,7 +49,7 @@ export function createAdminCasesService(auditModel) {
       return { record, booking, rental, claim, responseCount: responseCount[0]?.count ?? 0,
         balance: balance && { captured: balance.captured, distributed: balance.distributed, held: balance.held,
           reconciliationRequired: balance.reconciliationRequired },
-        actions: { canUpdate: !closed, canResolve: !closed && !blocked,
+        actions: { reviewStatuses: ['under_review','more_evidence_required','escalated'].filter(value => !closed && value !== record.status), canUpdate: !closed, canResolve: !closed && !blocked,
           canDecideClaim: claim?.status === 'pending', ...(blocked && { resolutionBlockReason: blocked }) } };
     },
 

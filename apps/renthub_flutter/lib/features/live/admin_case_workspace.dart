@@ -1,3 +1,4 @@
+import 'admin_design.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/network/api_client.dart';
@@ -6,7 +7,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/validation/input_rules.dart';
 import '../../core/validation/input_validation.dart';
 import '../../shared/models/domain_models.dart';
-import '../../shared/widgets/dot_pagination.dart';
+import 'admin_record_list_design.dart';
 import '../../shared/widgets/renthub_components.dart';
 import 'admin_record_models.dart';
 import 'live_case_navigation.dart';
@@ -105,6 +106,11 @@ class _AdminCaseWorkspaceState extends State<AdminCaseWorkspace> {
       if (!mounted || !allowed(c) || generation != request) return;
       setState(() {
         data = Map<String, dynamic>.from(result);
+        if (action == record['status']) {
+          action = record['status'] == 'under_review'
+              ? 'more_evidence_required'
+              : 'under_review';
+        }
         revision++;
       });
       if (!claimInitialized && claim.isNotEmpty) {
@@ -201,6 +207,10 @@ class _AdminCaseWorkspaceState extends State<AdminCaseWorkspace> {
             reason: selectedClaimReason,
             approvedAmount:
                 selectedClaimAction == 'approved' ? approved : null);
+      } else if (selectedAction == 'internal_note') {
+        await c.api.request(
+            'PATCH', '/disputes/${widget.disputeId}/internal-note',
+            body: {'note': selectedNotes});
       } else if (['resolve', 'dismiss'].contains(selectedAction)) {
         await c.resolveDispute(
             dispute: Dispute.fromJson(Map<String, dynamic>.from(record)),
@@ -232,8 +242,12 @@ class _AdminCaseWorkspaceState extends State<AdminCaseWorkspace> {
       await load();
       await c.loadAdminOverview();
       if (mounted && allowed(c)) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Decision recorded')));
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(selectedAction == 'internal_note'
+                ? 'Internal note saved'
+                : ['resolve', 'dismiss'].contains(selectedAction) || forClaim
+                    ? 'Decision recorded'
+                    : 'Case updated')));
       }
     } catch (e) {
       if (mounted && allowed(c)) {
@@ -257,15 +271,17 @@ class _AdminCaseWorkspaceState extends State<AdminCaseWorkspace> {
             child,
           ])));
 
-  Widget overview() {
+  Widget overviewContent() {
     final booking = data?['booking'] as Map? ?? const {};
     final balance = data?['balance'] as Map?;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       panel(
           'Case',
           _CaseFacts(values: {
-            'Reported by': adminLabel(record['raisedByName']),
-            'Other participant': adminLabel(record['respondentName']),
+            'Reported by${record['raisedByRole'] == null ? '' : ' (${adminLabel(record['raisedByRole'])})'}':
+                adminLabel(record['raisedByName']),
+            'Other participant${record['respondentRole'] == null ? '' : ' (${adminLabel(record['respondentRole'])})'}':
+                adminLabel(record['respondentName']),
             'Issue': adminLabel(record['category']),
             'Opened': adminDate(record['createdAt']),
             'Start date': adminDate(booking['startDate'],
@@ -306,7 +322,7 @@ class _AdminCaseWorkspaceState extends State<AdminCaseWorkspace> {
               'Recorded': adminDate(record['resolution']['resolvedAt']),
             })),
       if ('${record['adminNote'] ?? ''}'.isNotEmpty)
-        panel('Latest update', Text('${record['adminNote']}')),
+        panel('Internal admin note', Text('${record['adminNote']}')),
       panel(
           'Activity',
           _CasePagedSection(
@@ -323,6 +339,36 @@ class _AdminCaseWorkspaceState extends State<AdminCaseWorkspace> {
                   ].join('\n'))))),
     ]);
   }
+
+  Widget overview() => LayoutBuilder(builder: (context, box) {
+        if (box.maxWidth < 850) return overviewContent();
+        return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(flex: 3, child: overviewContent()),
+          const SizedBox(width: 20),
+          Expanded(
+              flex: 2,
+              child: AdminSurface(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                    Text('Case workflow',
+                        style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 16),
+                    DisputeProgressPanel(
+                        dispute: Dispute.fromJson(
+                            Map<String, dynamic>.from(record))),
+                    const SizedBox(height: 16),
+                    FilledButton.icon(
+                        onPressed: () =>
+                            DefaultTabController.of(context).animateTo(3),
+                        icon: const Icon(Icons.rule_outlined),
+                        label: const Text('Case actions')),
+                    const SizedBox(height: 12),
+                    Text('Reference: ${widget.disputeId}',
+                        style: Theme.of(context).textTheme.bodySmall),
+                  ]))),
+        ]);
+      });
 
   Widget evidence() {
     final rental = data?['rental'] as Map? ?? const {};
@@ -431,12 +477,14 @@ class _AdminCaseWorkspaceState extends State<AdminCaseWorkspace> {
                                 const InputDecoration(labelText: 'Action'),
                             items: [
                               for (final entry in const {
+                                'internal_note': 'Save internal note',
                                 'under_review': 'Start review',
                                 'more_evidence_required': 'Request evidence',
                                 'escalated': 'Escalate',
                                 'resolve': 'Resolve',
                                 'dismiss': 'Dismiss'
-                              }.entries)
+                              }.entries.where(
+                                  (entry) => entry.key != record['status']))
                                 DropdownMenuItem(
                                     value: entry.key, child: Text(entry.value))
                             ],
@@ -524,12 +572,19 @@ class _AdminCaseWorkspaceState extends State<AdminCaseWorkspace> {
                             actions['canResolve'] != true)
                           Text(
                               '${actions['resolutionBlockReason'] ?? 'Refresh the case before recording a decision.'}'),
+                        if (action == 'more_evidence_required')
+                          const Padding(
+                              padding: EdgeInsets.only(bottom: 12),
+                              child: Text(
+                                  'Send evidence instructions in Messages. Review notes stay private.')),
                         textField(
                             notes,
                             ['resolve', 'dismiss'].contains(action)
                                 ? InputRules.decisionNotes
                                 : InputRules.requiredNote,
-                            label: 'Notes',
+                            label: ['resolve', 'dismiss'].contains(action)
+                                ? 'Shared decision note'
+                                : 'Private review note',
                             lines: 3),
                         const SizedBox(height: 16),
                         FilledButton(
@@ -633,7 +688,7 @@ class _AdminCaseWorkspaceState extends State<AdminCaseWorkspace> {
       padding: const EdgeInsets.all(16),
       child: Center(
           child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1040),
+              constraints: const BoxConstraints(maxWidth: 1440),
               child: child)));
   @override
   Widget build(BuildContext context) {
@@ -685,7 +740,7 @@ class _AdminCaseWorkspaceState extends State<AdminCaseWorkspace> {
                         Center(
                             child: ConstrainedBox(
                                 constraints:
-                                    const BoxConstraints(maxWidth: 1040),
+                                    const BoxConstraints(maxWidth: 1440),
                                 child: Padding(
                                     padding: const EdgeInsets.fromLTRB(
                                         16, 16, 16, 8),
@@ -945,44 +1000,22 @@ class _CasePagedSectionState extends State<_CasePagedSection> {
         for (final row in rows) widget.builder(row),
         if (total > 0) ...[
           const SizedBox(height: 12),
-          Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              spacing: 16,
-              runSpacing: 8,
-              children: [
-                Text('$total records'),
-                SizedBox(
-                    width: 200,
-                    child: DropdownButton<int>(
-                        isExpanded: true,
-                        value: limit,
-                        items: [
-                          for (final size in [10, 20, 50])
-                            DropdownMenuItem(
-                                value: size,
-                                child: Text('$size per page',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis))
-                        ],
-                        onChanged: loading
-                            ? null
-                            : (value) {
-                                setState(() {
-                                  limit = value!;
-                                  page = 1;
-                                });
-                                load();
-                              })),
-              ]),
-          Center(
-              child: DotPagination(
-                  page: page,
-                  pageCount: (total / limit).ceil(),
-                  loading: loading,
-                  onPage: (value) {
-                    setState(() => page = value);
-                    load();
-                  })),
+          AdminRecordPagination(
+              page: page,
+              limit: limit,
+              total: total,
+              loading: loading,
+              onLimit: (value) {
+                setState(() {
+                  limit = value;
+                  page = 1;
+                });
+                load();
+              },
+              onPage: (value) {
+                setState(() => page = value);
+                load();
+              }),
         ],
       ]);
 }

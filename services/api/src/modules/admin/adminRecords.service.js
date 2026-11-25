@@ -157,9 +157,9 @@ export function createAdminRecordsService(auditModel) {
   }
   const listFields = {
     users: 'authId displayName email roles accountStatus', verification: 'authId displayName email verification.status verification.documentType verification.submittedAt verification.reviewedAt verification.documents.documentType verification.documents.status verification.documents.submittedAt verification.documents.reviewedAt verification.history.documentType verification.history.status verification.history.submittedAt verification.history.reviewedAt drivingEligibility.status drivingEligibility.submittedAt drivingEligibility.verifiedAt',
-    listings: 'title listingType dailyPrice ownerName ownerId', bookings: 'listingTitle listingType pricing.total renterName renterId ownerName ownerId',
+    listings: 'title listingType dailyPrice ownerName ownerId category images', bookings: 'listingTitle listingType pricing.total renterName renterId ownerName ownerId startDate endDate',
     rentals: 'bookingId listingId listingType renterId ownerId endDate returnSubmission.recordedAt handover.version handover.receiptStatus handover.reviewNeededAt', transactions: 'type amount simulated bookingId payerId payeeId',
-    disputes: 'listingTitle summary category', claims: 'listingTitle description amountRequested', reports: 'targetLabel reason', 'message-reports': 'reason',
+    disputes: 'listingTitle summary category raisedByName respondentName raisedByRole respondentRole', claims: 'listingTitle description amountRequested', reports: 'targetLabel reason', 'message-reports': 'reason',
     reviews: 'authorName subjectName overallRating listingTitle flag.reason', 'audit-logs': 'actorId action targetType targetId',
     'generated-reports': 'fileName reportType', 'report-schedules': 'name reportType cadence enabled', referrals: 'referralCode referrerId refereeId',
     'reward-history': 'description points userId', 'pricing-references': 'brand productModel quotedAmount rentalDurationDays sourceName observedAt active',
@@ -182,7 +182,9 @@ export function createAdminRecordsService(auditModel) {
       if (type !== 'verification' && query.status && query.status !== 'all' && config.statusField) clauses.push({ [config.statusField]: config.statusField === 'active' ? query.status === 'active' : query.status });
       if (query.search?.trim()) clauses.push({ $or: config.search.map(field => ({ [field]: literal(query.search.trim()) })) });
       const filter = clauses.length ? { $and: clauses } : {};
-      const sort = { createdAt: -1, _id: -1 };
+      if(query.sort && !['newest','oldest'].includes(query.sort))throw new AppError('Choose a valid sort order',422,'VALIDATION_ERROR');
+      const direction=query.sort==='oldest'?1:-1;
+      const sort = { createdAt: direction, _id: direction };
       const [docs, total] = await Promise.all([config.model.find(filter).select(`${common} ${listFields[type]}`).sort(sort).skip((page - 1) * limit).limit(limit).lean(), config.model.countDocuments(filter)]);
       const [names, bookings] = await Promise.all([accountsFor(docs), rentalBookings(type, docs)]);
       return { items: docs.map(doc => project(doc, type, names, bookings)), meta: { page, limit, total } };
@@ -230,7 +232,12 @@ export function createAdminRecordsService(auditModel) {
         bookingStatusCounts[key] += group.count;
       }
       const bookings = Object.values(bookingStatusCounts).reduce((sum, count) => sum + count, 0);
-      return { users, pendingListings, bookings, bookingStatusCounts, ownerPayouts, openReports: openReports + openMessages, flaggedReviews, verification, checkedAt: now };
+      const [activeListings,openDisputes,activeDisputes]=await Promise.all([
+        ListingModel.countDocuments({status:'active',deletedAt:null}),
+        DisputeModel.countDocuments({status:{$in:['open','awaiting_response']}}),
+        DisputeModel.countDocuments({status:{$in:['under_review','more_evidence_required','escalated']}}),
+      ]);
+      return { users, activeListings, openDisputes, activeDisputes, pendingListings, bookings, bookingStatusCounts, ownerPayouts, openReports: openReports + openMessages, flaggedReviews, verification, checkedAt: now };
     },
   };
 }

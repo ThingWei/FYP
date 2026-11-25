@@ -5,6 +5,7 @@ import '../../core/network/user_facing_error.dart';
 import '../../shared/widgets/dot_pagination.dart';
 import '../../shared/widgets/record_list_header.dart';
 import 'live_renthub_controller.dart';
+import 'admin_record_list_design.dart';
 
 class UserRecordPage {
   int page = 1, limit = 20, generation = 0;
@@ -105,8 +106,10 @@ class UserRecordToolbar extends StatelessWidget implements PreferredSizeWidget {
 }
 
 class UserRecordPagination extends StatefulWidget {
-  const UserRecordPagination({super.key, required this.collection});
+  const UserRecordPagination(
+      {super.key, required this.collection, this.adminPresentation = false});
   final String collection;
+  final bool adminPresentation;
   @override
   State<UserRecordPagination> createState() => _UserRecordPaginationState();
 }
@@ -183,15 +186,51 @@ class _UserRecordPaginationState extends State<UserRecordPagination> {
                                   page: state.page),
                           child: const Text('Retry'))
                     ]),
-                  DotPagination(
-                      page: state.page,
-                      pageCount: state.total == null
-                          ? null
-                          : (state.total! / state.limit).ceil(),
-                      hasNext: state.hasMore,
-                      loading: state.loading,
-                      onPage: (value) => controller
-                          .loadUserRecords(widget.collection, page: value)),
+                  if (widget.adminPresentation && state.total != null)
+                    AdminRecordPagination(
+                        page: state.page,
+                        limit: state.limit,
+                        total: state.total!,
+                        loading: state.loading,
+                        onPage: (value) => controller
+                            .loadUserRecords(widget.collection, page: value),
+                        onLimit: (value) => controller.loadUserRecords(
+                            widget.collection,
+                            page: 1,
+                            limit: value))
+                  else if (widget.adminPresentation)
+                    Wrap(
+                        spacing: 12,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          IconButton(
+                              tooltip: 'Previous page',
+                              onPressed: state.loading || state.page <= 1
+                                  ? null
+                                  : () => controller.loadUserRecords(
+                                      widget.collection,
+                                      page: state.page - 1),
+                              icon: const Icon(Icons.chevron_left)),
+                          Text('Page ${state.page}'),
+                          IconButton(
+                              tooltip: 'Next page',
+                              onPressed: state.loading || !state.hasMore
+                                  ? null
+                                  : () => controller.loadUserRecords(
+                                      widget.collection,
+                                      page: state.page + 1),
+                              icon: const Icon(Icons.chevron_right)),
+                        ])
+                  else
+                    DotPagination(
+                        page: state.page,
+                        pageCount: state.total == null
+                            ? null
+                            : (state.total! / state.limit).ceil(),
+                        hasNext: state.hasMore,
+                        loading: state.loading,
+                        onPage: (value) => controller
+                            .loadUserRecords(widget.collection, page: value)),
                 ]))));
   }
 }

@@ -100,7 +100,8 @@ class _AdminBookingChartState extends State<AdminBookingChart> {
                           label:
                               'Booking status distribution. Counts are listed below.',
                           child: CustomPaint(
-                              painter: _BookingPie(values.values.toList()))))),
+                              key: const ValueKey('admin-booking-pie'),
+                              painter: _BookingStatusPie(values))))),
             LayoutBuilder(builder: (context, constraints) {
               final wide = constraints.maxWidth >= 620;
               return Column(
@@ -156,8 +157,9 @@ class _AdminBookingChartState extends State<AdminBookingChart> {
           Container(
               width: 12,
               height: 12,
-              color: _bookingColor(
-                  labels.keys.toList().indexOf(key), labels.length)),
+              decoration: BoxDecoration(
+                  color: _bookingColor(key),
+                  borderRadius: BorderRadius.circular(3))),
           const SizedBox(width: 8),
           Flexible(child: Text(labels[key]!)),
         ])
@@ -183,25 +185,39 @@ class _AdminBookingChartState extends State<AdminBookingChart> {
       );
 }
 
-Color _bookingColor(int index, int length) =>
-    Color.lerp(AppColors.primaryDark, AppColors.primaryLight, index / length)!;
+// Stable colours shared by slices and legend, independent of counts/order.
+// Current activity uses clear colours; closed outcomes use quieter tones.
+Color _bookingColor(String status) => switch (status) {
+      'awaitingPayment' => AppColors.warning,
+      'awaitingOwner' => const Color(0xFF8B5CF6),
+      'approved' => AppColors.primary,
+      'active' => const Color(0xFF0891B2),
+      'completed' => AppColors.success,
+      'disputed' => AppColors.error,
+      'cancelled' => const Color(0xFF64748B),
+      'rejected' => const Color(0xFFBE185D),
+      'expired' => const Color(0xFFA16207),
+      _ => const Color(0xFF94A3B8),
+    };
 
-class _BookingPie extends CustomPainter {
-  _BookingPie(this.values);
-  final List<int> values;
+// A new delegate type replaces the legacy List<int> painter during hot reload.
+// RenderCustomPaint will not pass the old delegate to shouldRepaint.
+class _BookingStatusPie extends CustomPainter {
+  _BookingStatusPie(this.values);
+  final Map<String, int> values;
   @override
   void paint(Canvas canvas, Size size) {
-    final total = values.fold(0, (sum, value) => sum + value);
+    final total = values.values.fold(0, (sum, value) => sum + value);
     if (total == 0) return;
     var start = -math.pi / 2;
     final rect = Rect.fromCircle(
         center: size.center(Offset.zero),
         radius: math.min(size.width, size.height) / 2 - 4);
-    for (var index = 0; index < values.length; index++) {
-      if (values[index] == 0) continue;
-      final sweep = values[index] / total * 2 * math.pi;
-      canvas.drawArc(rect, start, sweep, true,
-          Paint()..color = _bookingColor(index, values.length));
+    for (final entry in values.entries) {
+      if (entry.value == 0) continue;
+      final sweep = entry.value / total * 2 * math.pi;
+      canvas.drawArc(
+          rect, start, sweep, true, Paint()..color = _bookingColor(entry.key));
       canvas.drawArc(
           rect,
           start,
@@ -216,6 +232,6 @@ class _BookingPie extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BookingPie oldDelegate) =>
+  bool shouldRepaint(_BookingStatusPie oldDelegate) =>
       oldDelegate.values.toString() != values.toString();
 }
