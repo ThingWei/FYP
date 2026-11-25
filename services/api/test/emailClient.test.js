@@ -3,6 +3,26 @@ import assert from 'node:assert/strict';
 import { env } from '../src/config/env.js';
 import { createEmailClient } from '../src/integrations/emailClient.js';
 
+test('delivery diagnostics verify SMTP separately and send one labelled message without exposing account workflows', async () => {
+  const original = { ...env }, messages = [];
+  let checks = 0;
+  Object.assign(env, { emailMode: 'smtp', emailFrom: 'RentHub <sender@example.test>', smtpHost: 'smtp.example.test',
+    smtpUsername: 'sender@example.test', smtpPassword: 'test-only', passwordResetSecret: undefined });
+  const client = createEmailClient({ smtpTransportFactory: () => ({
+    verify: async () => { checks++; }, sendMail: async value => { messages.push(value); return { accepted: [value.to] }; },
+  }) });
+  try {
+    assert.deepEqual(await client.verifyConnection(), { status: 'connected' });
+    assert.equal(checks, 1); assert.equal(messages.length, 0);
+    await assert.rejects(client.sendDeliveryTest({ email: 'bad\r\nBcc: another@example.test' }));
+    await client.sendDeliveryTest({ email: 'recipient@example.test' });
+    assert.equal(messages.length, 1);
+    assert.equal(messages[0].subject, 'RentHub delivery test');
+    assert.match(messages[0].text, /No booking, payment or account was changed/);
+    assert.ok(!messages[0].text.includes('code'));
+  } finally { Object.assign(env, original); }
+});
+
 test('overdue emails use safe participant copy and the existing SMTP transport without changing password resets', async () => {
   const original = { ...env };
   const messages = [];

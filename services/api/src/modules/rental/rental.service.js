@@ -11,12 +11,13 @@ import {
   recordPhysicalSettlement,
   planPhysicalSettlement,
   recordServiceSettlement,
+  prepareVoidBookingPayment,
 } from '../payment/payment.service.js';
 import { UserModel } from '../user/user.model.js';
 import { assertDrivingEligibility } from '../user/drivingEligibility.js';
 import { RENTAL_STATUSES } from './rental.model.js';
 import { rentalRepository } from './rental.repository.js';
-import { expireUncollectedRentals } from './uncollectedExpiry.js';
+import { expireUncollectedRentals, commitUncollectedExpiry } from './uncollectedExpiry.js';
 import { withOperationLock } from '../booking/bookingRequestLock.js';
 import { blockingBookingCriteria } from '../listing/availabilityRules.js';
 import { randomUUID } from 'node:crypto';
@@ -264,6 +265,39 @@ export const rentalService = {
         entityId: rental.publicId,
         dedupeKey: `handover-submitted:${rental.handover.handoverId}`,
       }] });
+      return rentalRepository.findById(id);
+    });
+  },
+
+  async confirmNotCollected(id, input, identity) {
+    return mutateRental(id, identity, 'owner', async (rental, ensureOwned) => {
+      if (input.confirmedNotHandedOver !== true) {
+        throw new AppError('Confirm that the item was not handed over.', 422, 'CONFIRMATION_REQUIRED');
+      }
+      if (!requiresReceipt(rental) || !rental.handover.recordedAt || rental.handover.handoverId !== input.handoverId) {
+        throw new AppError('The handover changed. Open the latest record before continuing.', 409, 'HANDOVER_CHANGED');
+      }
+      const booking = await linkedBooking(rental);
+      if (rental.status === 'expired' && booking.status === 'expired' &&
+          rental.nonCollectionConfirmation?.handoverId === input.handoverId &&
+          rental.nonCollectionConfirmation.confirmedBy === identity.authId) return rental;
+      if (rental.listingType !== 'physical' || rental.status !== 'scheduled' || booking.status !== 'approved' ||
+          rental.handover.receiptStatus !== 'pending' || rental.returnSubmission?.recordedAt || !rental.startDate || !rental.endDate) {
+        throw new AppError('This booking cannot be expired. Check the latest status or report an issue.', 409, 'NON_COLLECTION_UNAVAILABLE');
+      }
+      if (rental.startDate >= physicalRentalDate(new Date())) {
+        throw new AppError('Wait until the pickup day has ended before confirming non-collection.', 409, 'PICKUP_DAY_NOT_ENDED');
+      }
+      if (await DisputeModel.exists({ rentalId: rental.publicId }) ||
+          await PaymentModel.exists({ bookingId: booking.publicId,
+            type: { $in: ['capture','refund','owner_settlement','deposit_release','dispute_release','reward_credit','platform_retention'] }, status: 'succeeded' }) ||
+          await PaymentModel.exists({ bookingId: booking.publicId, type: 'authorization', status: 'authorized', 'metadata.extensionId': { $exists: true } })) {
+        throw new AppError('This booking needs review. Open its case or contact support.', 409, 'NON_COLLECTION_REVIEW_REQUIRED');
+      }
+      await assertHandoverAuthorization(booking);
+      const authorization = await prepareVoidBookingPayment(booking);
+      if (!authorization) throw new AppError('The payment hold needs review.', 409, 'NON_COLLECTION_REVIEW_REQUIRED');
+      await commitUncollectedExpiry(rental, booking, authorization, ensureOwned, { confirmedBy: identity.authId });
       return rentalRepository.findById(id);
     });
   },

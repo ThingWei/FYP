@@ -26,6 +26,10 @@ async function finishEffects(operation, ensureOwned) {
       const { expireCompetingPhysicalRequests } = await import('../modules/booking/booking.service.js');
       await expireCompetingPhysicalRequests(booking, ensureOwned);
     }
+    if (operation.effects?.serviceProof) {
+      const { queueServiceAgreementProof } = await import('../modules/booking/serviceAgreementProof.js');
+      await queueServiceAgreementProof(operation.effects.serviceProof);
+    }
     const { notifyUser } = await import('../modules/communication/notification.service.js');
     for (const notification of operation.effects?.notifications ?? []) {
       await ensureOwned();
@@ -115,7 +119,7 @@ export async function commitLifecycle(key, listingId, documents, ensureOwned = a
     }
     await ensureOwned();
     operation = await LifecycleOperationModel.create({ _id: key, listingId, plan, effects,
-      effectsPending: Boolean(effects.notifications?.length || effects.completion || effects.approvedBooking) });
+      effectsPending: Boolean(effects.notifications?.length || effects.completion || effects.approvedBooking || effects.serviceProof) });
   }
   if (operation.listingId !== listingId) throw new AppError('Operation conflict', 409, 'IDEMPOTENCY_CONFLICT');
   await apply(operation, ensureOwned);

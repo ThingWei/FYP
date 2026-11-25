@@ -9,6 +9,7 @@ import { connectDatabase, disconnectDatabase } from '../src/config/database.js';
 import { adminModule } from '../src/modules/admin/index.js';
 import { UserModel } from '../src/modules/user/user.model.js';
 import { BookingModel } from '../src/modules/booking/booking.model.js';
+import { RentalModel } from '../src/modules/rental/rental.model.js';
 import { PaymentModel } from '../src/modules/payment/payment.model.js';
 import { adminRecordRegistry, createAdminRecordsService } from '../src/modules/admin/adminRecords.service.js';
 import { resolveKycRequirement } from '../src/modules/user/kycRequirements.js';
@@ -22,6 +23,50 @@ before(async () => { mongo = await MongoMemoryServer.create(); await connectData
 after(async () => { await disconnectDatabase(); await mongo.stop(); });
 beforeEach(async () => {
   await Promise.all([...new Set(Object.values(registry).map(row => row.model)), adminModule.PlatformSettingModel].map(model => model.deleteMany({})));
+});
+
+test('booking pages join only their linked rental summary; details expose separate safe handover and return records', async () => {
+  await BookingModel.collection.insertMany(['A', 'B', 'C'].map((id, index) => ({
+    publicId: `B-${id}`, status: 'approved', listingType: 'physical', paymentStatus: 'authorized',
+    listingTitle: `Item ${id}`, createdAt: new Date(2026, 1, index + 1),
+  })));
+  await RentalModel.collection.insertMany(['A', 'B'].map(id => ({
+    publicId: `R-${id}`, bookingId: `B-${id}`, listingType: 'physical', status: 'scheduled',
+    endDate: new Date('2026-11-20T00:00:00Z'),
+    handover: { version: 2, receiptStatus: 'pending', condition: `Handover ${id}`, notes: 'Owner notes',
+      evidence: [`upload://H-${id}`], recordedAt: new Date(), acknowledgedBy: 'PRIVATE', internalProviderResponse: 'PRIVATE' },
+    returnSubmission: { condition: `Return ${id}`, evidence: [`upload://RETURN-${id}`], recordedAt: new Date(), internalProviderResponse: 'PRIVATE' },
+    returnOutcome: { condition: 'Good', depositDeduction: 0, confirmedAt: new Date(), internalProviderResponse: 'PRIVATE' },
+    lifecycleRevision: 99,
+  })));
+  const page = await service.list('bookings', { page: '2', limit: '1' });
+  assert.equal(page.meta.total, 3);
+  assert.equal(page.items[0].publicId, 'B-B');
+  assert.equal(page.items[0].status, 'approved', 'raw status remains unchanged');
+  assert.equal(page.items[0].rentalSummary.publicId, 'R-B');
+  assert.equal(page.items[0].rentalSummary.handover.receiptStatus, 'pending');
+  assert.equal(page.items[0].rentalDetails, undefined);
+  assert.ok(!JSON.stringify(page).includes('upload://'));
+  const response = await request(app).get('/api/v1/admin/records/bookings/B-B').set(headers).expect(200);
+  const details = response.body.data.record.rentalDetails;
+  assert.deepEqual(details.handover.evidence, ['upload://H-B']);
+  assert.deepEqual(details.returnSubmission.evidence, ['upload://RETURN-B']);
+  assert.equal(details.returnOutcome.depositDeduction, 0);
+  assert.ok(!JSON.stringify(details).includes('PRIVATE'));
+  assert.equal(details.lifecycleRevision, undefined);
+  assert.equal((await service.get('bookings', 'B-C')).record.rentalDetails, null);
+  await request(app).get('/api/v1/admin/records/bookings/B-B').set({ ...headers, 'x-user-roles': 'renter' }).expect(403);
+  assert.equal(await RentalModel.countDocuments(), 2, 'viewing creates no rental');
+});
+
+test('linked service details expose completion dates without manufacturing physical evidence', async () => {
+  await BookingModel.collection.insertOne({ publicId: 'B-service', status: 'active', listingType: 'service' });
+  await RentalModel.collection.insertOne({ publicId: 'R-service', bookingId: 'B-service', listingType: 'service', status: 'completion_pending', serviceDeliveredAt: new Date('2026-11-20T10:00:00Z') });
+  const { record } = await service.get('bookings', 'B-service');
+  assert.equal(record.rentalSummary.status, 'completion_pending');
+  assert.equal(record.rentalDetails.serviceDeliveredAt, '2026-11-20T10:00:00.000Z');
+  assert.equal(record.rentalDetails.handover, undefined);
+  assert.equal(record.rentalDetails.returnSubmission, undefined);
 });
 
 test('record routes and dashboard require administrator authorization', async () => {

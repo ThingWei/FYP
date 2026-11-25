@@ -12,6 +12,10 @@ Run its commands from the project root, not this application folder.
 
 For return deadlines, overdue emails and what to do if an item is not returned,
 see the [overdue rental guide](../../docs/OVERDUE_REMINDERS_AND_OWNER_PROTECTION_RESULT.md).
+Saved return times now determine overdue deadlines, plus the configured grace;
+older records without a valid time use the end of the return day. The running
+API checks these deadlines every 30 seconds. Service agreements can record a
+separate hash proof: [workflow and recovery](../../docs/SERVICE_AGREEMENT_AND_RETURN_DEADLINES_RESULT.md).
 
 ## Everyday commands
 

@@ -86,8 +86,11 @@ String formatShortDate(DateTime date) {
   return '${date.day} ${months[date.month - 1]} ${date.year}';
 }
 
-String formatDateRange(DateTime start, DateTime end) =>
-    '${formatShortDate(start)} – ${formatShortDate(end)}';
+String formatDateRange(DateTime start, DateTime end, {bool service = false}) {
+  final first = service ? start.toUtc().add(const Duration(hours: 8)) : start;
+  final last = service ? end.toUtc().add(const Duration(hours: 8)) : end;
+  return '${formatShortDate(first)} – ${formatShortDate(last)}';
+}
 
 class BookingDraft extends ChangeNotifier {
   BookingDraft({

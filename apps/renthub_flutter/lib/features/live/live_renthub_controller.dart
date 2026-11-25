@@ -1832,16 +1832,34 @@ class LiveRentHubController extends ChangeNotifier {
     return null;
   }
 
-  Future<Map<String, dynamic>> loadDisputeCase(String id) async =>
-      (await api.request('GET', '/disputes/$id')) as Map<String, dynamic>;
+  Future<Map<String, dynamic>> loadDisputeCase(String id) async {
+    final account = accountGeneration;
+    final row =
+        (await api.request('GET', '/disputes/$id')) as Map<String, dynamic>;
+    if (_sameAccount(account)) {
+      final updated = Dispute.fromJson(row);
+      disputes = [
+        if (!disputes.any((item) => item.id == updated.id)) updated,
+        ...disputes.map((item) => item.id == updated.id ? updated : item),
+      ];
+      if (row['claim'] is Map) {
+        final claim = InsuranceClaim.fromJson(
+            Map<String, dynamic>.from(row['claim'] as Map));
+        claims = [
+          claim,
+          ...claims.where((item) => item.rentalId != claim.rentalId)
+        ];
+      }
+      notifyListeners();
+    }
+    return row;
+  }
 
   Future<void> refreshCase(String id) async {
     final account = accountGeneration;
     final result = await loadDisputeCase(id);
     if (!_sameAccount(account)) return;
     final updated = Dispute.fromJson(result);
-    _replaceDispute(updated, disputes);
-    notifyListeners();
     if (updated.closed &&
         updated.bookingId.isNotEmpty &&
         updated.rentalId.isNotEmpty) {
@@ -1938,17 +1956,33 @@ class LiveRentHubController extends ChangeNotifier {
     required List<String> evidence,
   }) =>
       _perform(() async {
-        final claim = InsuranceClaim.fromJson(
-          await api.request(
-            'POST',
-            '/disputes/${dispute.id}/claims',
-            body: {
-              'description': description.trim(),
-              'amountRequested': amount,
-              'evidence': evidence,
-            },
-          ) as Map<String, dynamic>,
-        );
+        final account = accountGeneration;
+        late final InsuranceClaim claim;
+        try {
+          claim = InsuranceClaim.fromJson(
+            await api.request(
+              'POST',
+              '/disputes/${dispute.id}/claims',
+              body: {
+                'description': description.trim(),
+                'amountRequested': amount,
+                'evidence': evidence,
+              },
+            ) as Map<String, dynamic>,
+          );
+        } catch (error) {
+          if (_sameAccount(account) &&
+              error is ApiException &&
+              ['CLAIM_EXISTS', 'CLAIM_NOT_COVERED'].contains(error.code)) {
+            // Read the saved case; never replay a claim write after a conflict.
+            try {
+              await loadDisputeCase(dispute.id);
+            } catch (_) {}
+          }
+          rethrow;
+        }
+        if (!_sameAccount(account)) return claim;
+        claims.removeWhere((item) => item.rentalId == claim.rentalId);
         claims.insert(0, claim);
         notifyListeners();
         return claim;
@@ -2484,6 +2518,11 @@ class LiveRentHubController extends ChangeNotifier {
           throw ApiException(403, 'Only the Owner can manage this rental.',
               code: 'FORBIDDEN');
         }
+        if (action == 'handover-not-completed' &&
+            (!owner || rental.ownerId != profile?.id)) {
+          throw ApiException(403, 'Only the Owner can confirm non-collection.',
+              code: 'FORBIDDEN');
+        }
         final method = action == 'extension-decision' ? 'PATCH' : 'POST';
         if (action == 'handover-acknowledge' &&
             (profile == null ||
@@ -2493,6 +2532,8 @@ class LiveRentHubController extends ChangeNotifier {
               code: 'FORBIDDEN');
         }
         final path = switch (action) {
+          'handover-not-completed' =>
+            '/rentals/${rental.id}/handover/not-completed',
           'handover-acknowledge' =>
             '/rentals/${rental.id}/handover/acknowledge',
           'handover' => '/rentals/${rental.id}/handover',
@@ -2515,6 +2556,7 @@ class LiveRentHubController extends ChangeNotifier {
                 'return',
                 'handover',
                 'handover-acknowledge',
+                'handover-not-completed',
                 'return-confirm',
                 'start-service',
                 'service-delivered',

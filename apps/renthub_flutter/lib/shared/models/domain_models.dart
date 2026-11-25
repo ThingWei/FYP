@@ -851,6 +851,7 @@ class Rental {
     this.pickupTime,
     this.returnTime,
     this.expiryReason = '',
+    this.nonCollectionConfirmedAt,
     this.overdueReturn,
     this.overdueNeedsAttention = false,
     this.overdueSince,
@@ -872,6 +873,16 @@ class Rental {
   final String? pickupTime, returnTime;
   final DateTime? start, end;
   final String extensionStatus, expiryReason;
+  final DateTime? nonCollectionConfirmedAt;
+  bool get canConfirmNotCollected =>
+      listingType == 'physical' &&
+      status == 'scheduled' &&
+      handover?.version == 2 &&
+      handover?.receiptStatus == 'pending' &&
+      hasSubmittedHandover &&
+      handover!.handoverId.isNotEmpty &&
+      start != null &&
+      calendarDate(start!).isBefore(malaysiaCalendarToday());
   final RentalExtension? extension;
   final RentalConditionRecord? handover, returnSubmission;
   final bool? returnAllowed;
@@ -913,6 +924,7 @@ class Rental {
       pickupTime: pickupTime,
       returnTime: returnTime,
       expiryReason: expiryReason,
+      nonCollectionConfirmedAt: nonCollectionConfirmedAt,
       overdueReturn: overdueReturn ?? (status == 'overdue' ? true : null),
       overdueNeedsAttention: overdueNeedsAttention,
       overdueSince: overdueSince,
@@ -957,6 +969,10 @@ class Rental {
           (json['extension'] as Map<String, dynamic>?)?['status'] as String? ??
               'none',
       expiryReason: json['expiryReason'] as String? ?? '',
+      nonCollectionConfirmedAt: json['nonCollectionConfirmation'] is Map
+          ? DateTime.tryParse(
+              '${json['nonCollectionConfirmation']['confirmedAt']}')
+          : null,
       overdueReturn: json['overdueInfo'] is Map
           ? json['overdueInfo']['isOverdue'] == true
           : null,
@@ -1316,10 +1332,12 @@ class Dispute {
     this.ownerAmount = 0,
     this.blockchainReference,
     this.blockchainStatus = 'unavailable',
+    this.damageWaiverCovered,
   });
 
   final String id, status, reason, rentalId, bookingId, listingId;
   final String listingTitle, listingType, category, description;
+  final bool? damageWaiverCovered;
   final List<String> evidence;
   final String raisedByName, respondentName, adminNote;
   final List<DisputeResponse> responses;
@@ -1341,6 +1359,7 @@ class Dispute {
       listingTitle: displayCopy(json['listingTitle'] as String? ?? ''),
       listingType: json['listingType'] as String? ?? 'physical',
       category: json['category'] as String? ?? 'other',
+      damageWaiverCovered: json['damageWaiverCovered'] as bool?,
       description: json['description'] as String? ?? '',
       evidence: (json['evidence'] as List? ?? const []).cast<String>(),
       raisedByName: json['raisedByName'] as String? ?? '',

@@ -5,10 +5,8 @@ const disputeWindowClosedMessage =
 
 List<String> allowedDisputeCategories(Rental rental, {required bool owner}) {
   if (rental.listingType != 'physical') {
-    return const [
-      'service_quality',
-      'non_delivery',
-      'scope_mismatch',
+    return [
+      if (!owner) ...['service_quality', 'non_delivery', 'scope_mismatch'],
       'cancellation',
       'communication',
       'other'

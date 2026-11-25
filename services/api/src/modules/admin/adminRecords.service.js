@@ -31,8 +31,8 @@ export function adminRecordRegistry(auditModel) {
     users: entry(UserModel, userFields, ['displayName', 'email'], 'accountStatus'),
     verification: entry(UserModel, userFields, ['displayName', 'email']),
     listings: entry(ListingModel, 'title description ownerId ownerName listingType category subcategory brand productModel dailyPrice securityDeposit deliveryFee fulfilmentMethods condition itemAgeYears images verified itemVerification moderationReason serviceDetails vehicleGrantRef vehicleGrantReview deletedAt', ['title', 'brand', 'productModel', 'ownerName']),
-    bookings: entry(BookingModel, 'listingId listingTitle listingType renterId renterName ownerId ownerName category startDate endDate fulfilmentMethod serviceVenue serviceVenueMode paymentStatus pricing extensionCharges agreement renterNote ownerDecisionReason cancellationReason decidedAt cancelledAt activatedAt completedAt expiredAt expiresAt sourceType', ['publicId', 'listingTitle', 'renterName', 'ownerName']),
-    rentals: entry(RentalModel, 'bookingId listingId listingType renterId ownerId category startDate endDate expiredAt expiryReason handover returnSubmission returnOutcome serviceDeliveredAt serviceCompletedAt extension extensionHistory', ['publicId', 'bookingId', 'listingId']),
+    bookings: entry(BookingModel, 'listingId listingTitle listingType renterId renterName ownerId ownerName category startDate endDate fulfilmentMethod serviceVenue serviceVenueMode paymentStatus paymentDueAt pricing extensionCharges agreement renterNote ownerDecisionReason cancellationReason decidedAt cancelledAt activatedAt completedAt expiredAt expiresAt sourceType', ['publicId', 'listingTitle', 'renterName', 'ownerName']),
+    rentals: entry(RentalModel, 'bookingId listingId listingType renterId ownerId category startDate endDate pickupTime returnTime expiredAt expiryReason nonCollectionConfirmation handover returnSubmission returnOutcome serviceDeliveredAt serviceCompletedAt extension extensionHistory', ['publicId', 'bookingId', 'listingId']),
     transactions: entry(PaymentModel, 'bookingId payerId payeeId amount currency type method status simulated reason metadata', ['publicId', 'bookingId', 'type']),
     disputes: entry(DisputeModel, 'bookingId rentalId listingId listingTitle listingType raisedById raisedByName raisedByRole respondentId respondentName respondentRole category summary reason description evidence responses resolution history priority adminNote createdAt', ['publicId', 'listingTitle', 'description']),
     claims: entry(ClaimModel, 'disputeId rentalId bookingId listingId listingTitle ownerId renterId amountRequested description evidence status decision', ['publicId', 'listingTitle', 'description']),
@@ -155,10 +155,32 @@ export function createAdminRecordsService(auditModel) {
       .select('publicId listingTitle renterName ownerName').lean();
     return Object.fromEntries(rows.map(row => [row.publicId, row]));
   }
+  async function attachBookingRentals(type, docs, { details = false } = {}) {
+    if (type !== 'bookings' || !docs.length) return;
+    // One bounded lookup for this page. List responses never carry evidence.
+    const summaryFields = 'publicId bookingId listingType status startDate endDate returnTime returnSubmission.recordedAt handover.version handover.receiptStatus handover.reviewNeededAt';
+    const detailFields = 'publicId bookingId listingType status startDate endDate returnTime expiryReason nonCollectionConfirmation handover.condition handover.notes handover.evidence handover.recordedAt handover.version handover.receiptStatus handover.acknowledgedAt handover.reviewNeededAt returnSubmission.condition returnSubmission.notes returnSubmission.evidence returnSubmission.recordedAt returnOutcome.condition returnOutcome.notes returnOutcome.depositDeduction returnOutcome.confirmedAt serviceDeliveredAt serviceCompletedAt';
+    const rentals = await RentalModel.find({ bookingId: { $in: docs.map(row => row.publicId).filter(Boolean) } })
+      .select(details ? detailFields : summaryFields).lean();
+    const byBooking = new Map(rentals.map(row => [row.bookingId, row]));
+    for (const doc of docs) {
+      const rental = byBooking.get(doc.publicId);
+      doc.rentalSummary = rental ? {
+        publicId: rental.publicId, listingType: rental.listingType, status: rental.status,
+        startDate: rental.startDate, endDate: rental.endDate, overdueInfo: overdueSummary(rental),
+        handover: rental.handover && { version: rental.handover.version,
+          receiptStatus: rental.handover.receiptStatus, reviewNeededAt: rental.handover.reviewNeededAt },
+      } : null;
+      if (details) {
+        // The same explicit projection applies to linked and direct details.
+        doc.rentalDetails = rental ? safeAdminValue(rental) : null;
+      }
+    }
+  }
   const listFields = {
     users: 'authId displayName email roles accountStatus', verification: 'authId displayName email verification.status verification.documentType verification.submittedAt verification.reviewedAt verification.documents.documentType verification.documents.status verification.documents.submittedAt verification.documents.reviewedAt verification.history.documentType verification.history.status verification.history.submittedAt verification.history.reviewedAt drivingEligibility.status drivingEligibility.submittedAt drivingEligibility.verifiedAt',
-    listings: 'title listingType dailyPrice ownerName ownerId category images', bookings: 'listingTitle listingType pricing.total renterName renterId ownerName ownerId startDate endDate',
-    rentals: 'bookingId listingId listingType renterId ownerId endDate returnSubmission.recordedAt handover.version handover.receiptStatus handover.reviewNeededAt', transactions: 'type amount simulated bookingId payerId payeeId',
+    listings: 'title listingType dailyPrice ownerName ownerId category images', bookings: 'listingTitle listingType pricing.total renterName renterId ownerName ownerId startDate endDate paymentStatus paymentDueAt expiresAt',
+    rentals: 'bookingId listingId listingType renterId ownerId endDate returnTime returnSubmission.recordedAt handover.version handover.receiptStatus handover.reviewNeededAt', transactions: 'type amount simulated bookingId payerId payeeId',
     disputes: 'listingTitle summary category raisedByName respondentName raisedByRole respondentRole', claims: 'listingTitle description amountRequested', reports: 'targetLabel reason', 'message-reports': 'reason',
     reviews: 'authorName subjectName overallRating listingTitle flag.reason', 'audit-logs': 'actorId action targetType targetId',
     'generated-reports': 'fileName reportType', 'report-schedules': 'name reportType cadence enabled', referrals: 'referralCode referrerId refereeId',
@@ -186,14 +208,14 @@ export function createAdminRecordsService(auditModel) {
       const direction=query.sort==='oldest'?1:-1;
       const sort = { createdAt: direction, _id: direction };
       const [docs, total] = await Promise.all([config.model.find(filter).select(`${common} ${listFields[type]}`).sort(sort).skip((page - 1) * limit).limit(limit).lean(), config.model.countDocuments(filter)]);
-      const [names, bookings] = await Promise.all([accountsFor(docs), rentalBookings(type, docs)]);
+      const [names, bookings] = await Promise.all([accountsFor(docs), rentalBookings(type, docs), attachBookingRentals(type, docs)]);
       return { items: docs.map(doc => project(doc, type, names, bookings)), meta: { page, limit, total } };
     },
     async get(type, id) {
       const config = spec(type);
       const doc = await config.model.findOne(identityFilter(config.model, id)).select(config.fields).lean();
       if (!doc) throw new AppError('This record is no longer available', 404, 'NOT_FOUND');
-      const [names, bookings] = await Promise.all([accountsFor([doc]), rentalBookings(type, [doc])]);
+      const [names, bookings] = await Promise.all([accountsFor([doc]), rentalBookings(type, [doc]), attachBookingRentals(type, [doc], { details: true })]);
       if (type === 'rentals') doc.overdueReminders = (await overdueDeliverySummary([doc.publicId]))[doc.publicId] ?? [];
       if (type === 'listings') {
         doc.deleteEligibility = doc.deletedAt ? { allowed: false, reason: 'This listing has been deleted.' }

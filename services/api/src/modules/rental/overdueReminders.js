@@ -3,16 +3,19 @@ import { RentalModel } from './rental.model.js';
 import { BookingModel } from '../booking/booking.model.js';
 import { UserModel } from '../user/user.model.js';
 import { OverdueDeliveryModel as Delivery } from './overdueDelivery.model.js';
-import { overdueSummary, overdueSince } from './overduePolicy.js';
+import { overdueSummary, overdueSince, overdueCandidateFilter } from './overduePolicy.js';
 import { env } from '../../config/env.js';
-import { physicalRentalDate } from '../../core/calendarDate.js';
+import { physicalRentalReturnDeadline } from '../../core/calendarDate.js';
 import { notifyUser } from '../communication/notification.service.js';
 import { emailClient } from '../../integrations/emailClient.js';
 import { withOperationLock } from '../booking/bookingRequestLock.js';
 import { recoverListingOperations } from '../../operations/lifecycleJournal.js';
 
 const day = 86400000;
-async function enqueue(rental, userId, role, stage, channel, deadline, now) {
+async function enqueue(rental, userId, role, stage, channel, deadline, now, legacyDeadline) {
+  if (legacyDeadline && legacyDeadline.getTime() !== deadline.getTime() &&
+      await Delivery.exists({ rentalId: rental.publicId, userId, stage, channel, deadline: legacyDeadline,
+        status: { $in: ['sent', 'uncertain', 'sending'] } })) return;
   const key = `overdue:${rental.publicId}:${deadline.getTime()}:${stage}:${channel}:${userId}`;
   try {
     await Delivery.updateOne({ key }, { $setOnInsert: { key, rentalId: rental.publicId,
@@ -41,9 +44,8 @@ export async function runOverdueReminders({ now = new Date(), graceHours = env.o
   const result = { sent: 0, failed: 0, uncertain: 0, escalated: 0 };
   // Stream rather than repeatedly truncating the same first batch. Work per
   // rental and delivery dispatch is bounded; no live data cleanup/backfill.
-  const rentals = RentalModel.find({ listingType: 'physical', status: { $in: ['active', 'overdue'] },
-    endDate: { $lt: physicalRentalDate(new Date(now.getTime() - graceHours * 3600000)) },
-    'returnSubmission.recordedAt': null }).select('publicId bookingId listingId renterId ownerId listingType status endDate returnSubmission').lean().cursor();
+  const rentals = RentalModel.find({ ...overdueCandidateFilter(now, graceHours), status: { $in: ['active', 'overdue'] } })
+    .select('publicId bookingId listingId renterId ownerId listingType status endDate returnTime returnSubmission').lean().cursor();
   try {
   for await (const candidate of rentals) {
     if (!overdueSummary(candidate, now, graceHours).isOverdue) continue;
@@ -52,6 +54,7 @@ export async function runOverdueReminders({ now = new Date(), graceHours = env.o
       const rental = await RentalModel.findById(candidate._id).lean();
       if (!rental || !['active', 'overdue'].includes(rental.status) || !overdueSummary(rental, now, graceHours).isOverdue) return;
       const deadline = overdueSince(rental, graceHours);
+      const legacyDeadline = new Date(physicalRentalReturnDeadline(rental.endDate).getTime() + graceHours * 3600000);
       if (await BookingModel.exists({ publicId: rental.bookingId, status: { $in: ['completed', 'cancelled', 'expired', 'disputed'] } })) return;
       const followup = now - deadline >= day;
       const stage = followup ? 'followup' : 'initial';
@@ -64,12 +67,12 @@ export async function runOverdueReminders({ now = new Date(), graceHours = env.o
         if (changed.modifiedCount) result.escalated++;
         const admins = UserModel.find({ roles: 'admin', accountStatus: 'active' }).select('authId').lean().cursor();
         try { for await (const admin of admins) {
-          await enqueue(rental, admin.authId, 'admin', 'admin', 'notification', deadline, now);
+          await enqueue(rental, admin.authId, 'admin', 'admin', 'notification', deadline, now, legacyDeadline);
         } } finally { await admins.close(); }
       }
       for (const role of ['renter', 'owner']) {
         for (const channel of ['notification', 'email']) {
-          await enqueue(rental, rental[`${role}Id`], role, stage, channel, deadline, now);
+          await enqueue(rental, rental[`${role}Id`], role, stage, channel, deadline, now, legacyDeadline);
         }
       }
     });
@@ -139,7 +142,8 @@ export async function runOverdueReminders({ now = new Date(), graceHours = env.o
         if (row.channel === 'email') {
           const response = await sendEmail({ email: user.email, displayName: user.displayName,
             itemTitle: booking.listingTitle, bookingReference: booking.publicId,
-            returnDate: new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(rental.endDate),
+            returnDate: new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(rental.endDate) +
+              (/^([01]\d|2[0-3]):[0-5]\d$/.test(rental.returnTime ?? '') ? `, ${rental.returnTime}` : ''),
             owner: row.role === 'owner', followup });
           if (response?.rejected?.length && !response?.accepted?.length) {
             const error = new Error('Delivery rejected'); error.deliveryOutcome = 'not_sent'; throw error;

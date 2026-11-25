@@ -31,6 +31,7 @@ import 'live_kyc_scanner_page.dart';
 import 'driving_evidence_review.dart';
 import 'live_identity_policy.dart';
 import 'live_notification_navigation.dart';
+import 'notification_preview.dart';
 
 /// Refresh approval before protected actions; the Express API is authoritative.
 Future<bool> ensureMarketplaceIdentity(BuildContext context,
@@ -386,8 +387,11 @@ class _LiveNotificationsPageState extends State<LiveNotificationsPage> {
                                     },
                                     color: AppColors.primaryDark,
                                   ),
-                                  title: Text(item.title),
-                                  subtitle: Text(item.body),
+                                  title: NotificationPreview(
+                                      key: ValueKey(
+                                          '${controller.accountGeneration}:${item.id}'),
+                                      title: item.title,
+                                      body: item.body),
                                   trailing: item.read
                                       ? null
                                       : const Icon(

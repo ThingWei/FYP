@@ -2028,6 +2028,12 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
                             serviceTime.format(context),
                             Icons.schedule_outlined,
                             _pickServiceTime),
+                      if (listing.isService &&
+                          listing.serviceDurationMinutes != null)
+                        Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: Text(
+                                'Ends: ${serviceAppointmentText(malaysiaAppointmentInstant(start, serviceTime).add(Duration(minutes: listing.serviceDurationMinutes!)))}')),
                       const SizedBox(height: 12),
                       if (listing.isService &&
                           ['flexible', 'renter_location']
@@ -2210,7 +2216,10 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
                               listingType:
                                   listing.isService ? 'service' : 'physical',
                               listingTitle: listing.title,
-                              dateRange: formatDateRange(start, end),
+                              dateRange: listing.isService &&
+                                      listing.serviceDurationMinutes != null
+                                  ? '${serviceAppointmentText(malaysiaAppointmentInstant(start, serviceTime))} – ${serviceAppointmentText(malaysiaAppointmentInstant(start, serviceTime).add(Duration(minutes: listing.serviceDurationMinutes!)))}'
+                                  : formatDateRange(start, end),
                               total:
                                   'Estimated total: ${formatMoney(estimate)}');
                           if (mounted && terms != null) {
@@ -2447,6 +2456,9 @@ class _LiveRenterBookingsPageState extends State<LiveRenterBookingsPage> {
                                 booking: booking,
                                 rental: rental,
                                 showSummary: false),
+                            if (booking.listingType == 'service')
+                              ServiceSchedule(
+                                  start: booking.start, end: booking.end),
                             if (rental != null &&
                                 rental.listingType == 'physical')
                               HandoverPhotosSection(

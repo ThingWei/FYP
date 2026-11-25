@@ -81,6 +81,11 @@ const rentalSchema = new mongoose.Schema(
     status: { type: String, enum: RENTAL_STATUSES, default: 'scheduled', index: true },
     expiredAt: Date,
     expiryReason: { type: String, enum: ['not_collected'] },
+    nonCollectionConfirmation: { type: new mongoose.Schema({
+      confirmedBy: { type: String, required: true },
+      confirmedAt: { type: Date, required: true },
+      handoverId: { type: String, required: true },
+    }, { _id: false }), default: undefined },
     handover: { type: handoverSchema },
     returnSubmission: { type: evidenceSchema },
     returnOutcome: {

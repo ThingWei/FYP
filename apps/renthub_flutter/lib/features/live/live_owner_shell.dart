@@ -2734,6 +2734,9 @@ class _LiveOwnerRequestsPageState extends State<LiveOwnerRequestsPage> {
                                 rental: rental,
                                 owner: true,
                                 showSummary: false),
+                            if (booking.listingType == 'service')
+                              ServiceSchedule(
+                                  start: booking.start, end: booking.end),
                             if (rental != null &&
                                 rental.listingType == 'physical')
                               HandoverPhotosSection(
@@ -3039,7 +3042,9 @@ class _OwnerRentalCard extends StatelessWidget {
                               ?.copyWith(fontWeight: FontWeight.w700)),
                       const SizedBox(height: 4),
                       if (rental.start != null && rental.end != null)
-                        Text(formatDateRange(rental.start!, rental.end!),
+                        Text(
+                            formatDateRange(rental.start!, rental.end!,
+                                service: rental.listingType == 'service'),
                             style: Theme.of(context).textTheme.bodySmall),
                       const SizedBox(height: 8),
                       StatusBadge(rentalStatusLabel(rental.status)),

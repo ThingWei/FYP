@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/network/user_facing_error.dart';
+import '../../core/utils/rental_stage.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/models/domain_models.dart';
 import '../../shared/widgets/renthub_components.dart';
@@ -13,27 +14,17 @@ import 'live_renthub_controller.dart';
 
 String bookingStatusText(Booking booking, Rental? rental,
     {bool expired = false}) {
-  if (expired || booking.displayStatus == 'expired') return 'Expired';
-  if (booking.status == 'cancelled') return 'Cancelled';
-  if (booking.status == 'rejected') return 'Declined';
-  if (booking.awaitingPayment) return 'Awaiting payment';
-  if (booking.status == 'pending') return 'Awaiting Owner approval';
-  if (rental?.status == 'scheduled' && rental!.awaitingReceipt) {
-    return handoverReviewRequired(rental)
-        ? 'Handover needs review'
-        : rental.handover?.receiptStatus == 'processing'
-            ? 'Confirming item receipt'
-            : 'Awaiting renter confirmation';
-  }
-  return rental == null
-      ? const {
-            'approved': 'Scheduled',
-            'active': 'In progress',
-            'completed': 'Completed',
-            'disputed': 'Issue under review'
-          }[booking.status] ??
-          'See booking details'
-      : rentalStatusLabel(rental.status);
+  return rentalStageLabel(
+      bookingStatus: booking.status,
+      rentalStatus: rental?.status,
+      paymentStatus: booking.paymentStatus,
+      expired: expired || booking.displayStatus == 'expired',
+      service: (rental?.listingType ?? booking.listingType) == 'service',
+      overdue: rental?.hasOverdueReturn == true,
+      handoverVersion: rental?.handover?.version,
+      receiptStatus: rental?.handover?.receiptStatus,
+      reviewNeeded: rental?.handover?.reviewNeededAt != null,
+      end: rental?.end);
 }
 
 Future<void> openBookingDetails(BuildContext context,
@@ -196,7 +187,9 @@ class LiveBookingSummaryCard extends StatelessWidget {
                                             fontWeight: FontWeight.w700)),
                                 const SizedBox(height: 4),
                                 Text(
-                                    formatDateRange(booking.start, booking.end),
+                                    formatDateRange(booking.start, booking.end,
+                                        service:
+                                            booking.listingType == 'service'),
                                     style:
                                         Theme.of(context).textTheme.bodySmall),
                                 if (owner && booking.renterName.isNotEmpty)

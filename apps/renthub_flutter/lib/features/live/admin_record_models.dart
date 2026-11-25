@@ -1,4 +1,5 @@
 import '../../core/utils/display_copy.dart';
+import '../../core/utils/rental_stage.dart';
 
 class AdminRecordPageState {
   List<Map<String, dynamic>> items = [];
@@ -353,15 +354,8 @@ String adminRecordStatus(String type, Map row) => switch (type) {
               row['overdueInfo'] is Map &&
               row['overdueInfo']['needsAttention'] == true =>
         'Overdue — needs attention',
-      'rentals'
-          when row['status'] == 'scheduled' &&
-              row['handover'] is Map &&
-              row['handover']['version'] == 2 =>
-        row['handover']['reviewNeededAt'] != null
-            ? 'Handover needs review'
-            : row['handover']['receiptStatus'] == 'processing'
-                ? 'Confirming item receipt'
-                : 'Awaiting renter confirmation',
+      'bookings' => adminRentalStage(row, booking: true),
+      'rentals' => adminRentalStage(row, booking: false),
       'pricing-references' ||
       'report-schedules' =>
         row[type == 'report-schedules' ? 'enabled' : 'active'] == true

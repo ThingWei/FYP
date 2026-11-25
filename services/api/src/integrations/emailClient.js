@@ -104,6 +104,27 @@ export function createEmailClient({
   return {
     assertConfigured,
 
+    async verifyConnection() {
+      assertConfigured({ passwordReset: false });
+      if (env.emailMode !== 'smtp') return { status: 'not_checked', reason: 'smtp_only' };
+      await getSmtpTransport().verify();
+      return { status: 'connected' };
+    },
+
+    // Server-side operator diagnostic, deliberately not exposed as an HTTP route.
+    async sendDeliveryTest({ email }) {
+      assertConfigured({ passwordReset: false });
+      if (typeof email !== 'string' || email.length > 254 ||
+          !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) {
+        throw new Error('Provide one valid test recipient.');
+      }
+      const emailMessage = { from: env.emailFrom, to: email,
+        subject: 'RentHub delivery test',
+        text: 'This is a requested RentHub email delivery test. No booking, payment or account was changed. Please check that this message reached your inbox (or spam folder).',
+      };
+      return env.emailMode === 'smtp' ? getSmtpTransport().sendMail(emailMessage) : sendWithResend(emailMessage);
+    },
+
     async sendOverdueReminder({ email, displayName, itemTitle, bookingReference, returnDate, owner, followup }) {
       try { assertConfigured({ passwordReset: false }); }
       catch (error) { error.deliveryOutcome = 'not_sent'; throw error; }

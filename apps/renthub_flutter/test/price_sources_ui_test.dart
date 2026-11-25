@@ -150,8 +150,7 @@ void main() {
       expect(find.text('Price evidence by category'), findsNothing);
       expect(find.textContaining('Condition recorded'), findsNothing);
       expect(find.textContaining('Item age recorded'), findsNothing);
-      await press(tester, 'Price sources (1)');
-      expect(find.text('Price updates'), findsOneWidget);
+      expect(find.text('Price sources (1)'), findsOneWidget);
       expect(tester.takeException(), isNull);
       expect(api.changes, 0);
       expect(api.syncs, 0);
@@ -171,7 +170,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
   for (final width in [360.0, 390.0, 1024.0, 1440.0]) {
-    testWidgets('source status, confirmations and CSV fallback at width $width',
+    testWidgets(
+        'source status, confirmations and no import tools at width $width',
         (tester) async {
       tester.view.physicalSize = Size(width, 1000);
       tester.view.devicePixelRatio = 1;
@@ -187,7 +187,6 @@ void main() {
           home: LivePricingReferencesPage(api: api)));
       await tester.pumpAndSettle();
       expect(find.text('Choose CSV'), findsNothing);
-      await press(tester, 'Price sources (1)');
       expect(find.text('Could not update'), findsOneWidget);
       expect(find.textContaining('longer wait'), findsOneWidget);
       await press(tester, 'Update now');
@@ -210,15 +209,14 @@ void main() {
       expect(api.reads, greaterThan(1));
       await press(tester, 'Turn off');
       expect(api.changes, 0);
-      expect(find.textContaining('Manual CSV references are unchanged'),
+      expect(find.textContaining('Other saved references are unchanged'),
           findsOneWidget);
       await press(tester, 'Confirm');
       expect(api.changes, 1);
       expect(find.text('Disabled'), findsOneWidget);
-      await press(tester, 'Price sources (1)');
       expect(find.text('Category coverage'), findsNothing);
-      await press(tester, 'Import prices from a file');
-      expect(find.text('Choose CSV'), findsOneWidget);
+      expect(find.text('Import prices from a file'), findsNothing);
+      expect(find.text('Choose CSV'), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
@@ -230,7 +228,6 @@ void main() {
     await tester
         .pumpWidget(MaterialApp(home: LivePricingReferencesPage(api: api)));
     await tester.pumpAndSettle();
-    await press(tester, 'Price sources (1)');
     expect(find.textContaining('Setup needed'), findsOneWidget);
     expect(
         tester
@@ -247,7 +244,6 @@ void main() {
     await tester
         .pumpWidget(MaterialApp(home: LivePricingReferencesPage(api: api)));
     await tester.pumpAndSettle();
-    await press(tester, 'Price sources (1)');
     await press(tester, 'Update now');
     await press(tester, 'Confirm');
     expect(api.syncs, 1);
@@ -260,7 +256,11 @@ void main() {
                 find.widgetWithText(OutlinedButton, 'Update now'))
             .onPressed,
         isNotNull);
-    await press(tester, 'Refresh source status');
+    await tester
+        .ensureVisible(find.byKey(const ValueKey('refresh-price-sources')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('refresh-price-sources')));
+    await tester.pumpAndSettle();
     expect(api.syncs, 1);
   });
   testWidgets('unavailable and malformed responses are safe and retryable',
@@ -272,10 +272,18 @@ void main() {
     expect(find.textContaining('private source'), findsNothing);
     api.failLoad = false;
     api.malformed = true;
-    await press(tester, 'Refresh source status');
+    await tester
+        .ensureVisible(find.byKey(const ValueKey('refresh-price-sources')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('refresh-price-sources')));
+    await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
     api.malformed = false;
-    await press(tester, 'Refresh source status');
+    await tester
+        .ensureVisible(find.byKey(const ValueKey('refresh-price-sources')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('refresh-price-sources')));
+    await tester.pumpAndSettle();
     expect(find.text('Price sources (1)'), findsOneWidget);
   });
   testWidgets('PC Rent enable shows local progress, failure and explicit retry',
@@ -294,7 +302,6 @@ void main() {
     await tester
         .pumpWidget(MaterialApp(home: LivePricingReferencesPage(api: api)));
     await tester.pumpAndSettle();
-    await press(tester, 'Price sources (9)');
     await press(tester, 'Turn on');
     await tester.tap(find.widgetWithText(FilledButton, 'Confirm'));
     await tester.pump();
@@ -332,7 +339,11 @@ void main() {
                 find.widgetWithText(OutlinedButton, 'Turn on').last)
             .onPressed,
         isNotNull);
-    await press(tester, 'Refresh source status');
+    await tester
+        .ensureVisible(find.byKey(const ValueKey('refresh-price-sources')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('refresh-price-sources')));
+    await tester.pumpAndSettle();
     expect(api.changes, 1);
     api.failEnable = false;
     await press(tester, 'Turn on');
@@ -357,7 +368,6 @@ void main() {
     await tester
         .pumpWidget(MaterialApp(home: LivePricingReferencesPage(api: api)));
     await tester.pumpAndSettle();
-    await press(tester, 'Price sources (1)');
     expect(find.textContaining('Setup needed'), findsOneWidget);
     expect(
         tester
@@ -395,8 +405,9 @@ void main() {
         child: MaterialApp(
             theme: AppTheme.light, home: LivePricingReferencesPage(api: api))));
     await tester.pumpAndSettle();
-    await press(tester, 'Price sources (1)');
-    for (var i = 0; i < 12; i++) {
+    await tester.ensureVisible(find.text('Update now'));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 40; i++) {
       await tester.sendKeyEvent(LogicalKeyboardKey.tab);
       await tester.pump();
       if (Focus.of(tester.element(find.text('Update now'))).hasFocus) break;

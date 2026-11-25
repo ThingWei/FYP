@@ -94,20 +94,18 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
-  testWidgets('manual import help neither expands the tile nor imports a file',
-      (t) async {
+  testWidgets('pricing admin has no manual import section or help', (t) async {
     admin.width(t, 390);
     final api = references.ReferenceApi();
     await t.pumpWidget(MaterialApp(home: LivePricingReferencesPage(api: api)));
     await t.pumpAndSettle();
-    await openHelp(t, 'Import prices from a file');
-    expect(find.textContaining('Already have a filled CSV?'), findsOneWidget);
-    await closeHelp(t);
-    expect(find.text('Choose CSV').hitTestable(), findsNothing);
-    expect(api.imports, 0);
-    expect(api.saves, 0);
+    expect(find.text('Import prices from a file'), findsNothing);
+    expect(find.byTooltip('About Import prices from a file'), findsNothing);
+    expect(find.text('Choose CSV'), findsNothing);
+    expect(find.text('Get blank CSV'), findsNothing);
     expect(
         find.textContaining('Advertised prices are separate'), findsOneWidget);
+    expect(api.deactivations, 0);
     expect(t.takeException(), isNull);
   });
   testWidgets('application settings has a clean navigation label', (t) async {

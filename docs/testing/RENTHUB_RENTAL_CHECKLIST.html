@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>RentHub rental walkthrough</title>
+<style>
+:root{--blue:#2563eb;--ink:#0f172a;--muted:#475569;--line:#e2e8f0;--surface:#f8fafc;--green:#166534;--red:#991b1b;--amber:#92400e}
+*{box-sizing:border-box}body{margin:0;background:var(--surface);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}main{max-width:1060px;margin:auto;padding:32px 20px 64px}h1{font-size:clamp(26px,5vw,36px);line-height:1.2;margin:8px 0 12px}h2{font-size:22px;margin:32px 0 12px}h3{font-size:18px;margin:0}p{margin:8px 0 16px}.brand{color:var(--blue);font-weight:800;letter-spacing:.03em}.muted,small{color:var(--muted)}.intro{max-width:760px}.tools,.metrics,.meta,.result{display:flex;gap:12px;flex-wrap:wrap}.tools{margin:20px 0 12px}button,.file-button{font:inherit;min-height:48px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);padding:10px 16px;cursor:pointer;font-weight:600}button.primary{background:var(--blue);color:#fff;border-color:var(--blue)}button:hover,.file-button:hover{filter:brightness(.96)}:focus-visible{outline:3px solid var(--blue);outline-offset:3px}input,select,textarea{font:inherit;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:var(--ink);padding:10px;width:100%;min-height:48px}textarea{resize:vertical;min-height:76px}label{display:block;font-size:14px;font-weight:600}.meta{margin:20px 0}.meta label{flex:1;min-width:160px}.metrics{margin:16px 0}.metric{padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px}.metric strong{font-size:20px;margin-right:6px}.pass{color:var(--green)}.fail{color:var(--red)}.blocked{color:var(--amber)}progress{width:100%;height:10px;accent-color:var(--blue)}.case{padding:22px;background:#fff;border:1px solid var(--line);border-radius:14px;margin:12px 0;break-inside:avoid}.case-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}.number{display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:10px;background:#eff6ff;color:#1d4ed8;font-weight:800}.case-head small{display:block;margin-top:3px}.steps{margin:0 0 16px;padding-left:24px}.steps li+li{margin-top:6px}.expect{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0 18px}.expect div{padding:12px;background:var(--surface);border-radius:8px;font-size:14px;overflow-wrap:anywhere}.expect strong{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:4px}.result label:first-child{width:170px;flex:none}.result label:last-child{flex:1;min-width:200px}.case[data-result="Pass"]{border-left:4px solid #16a34a}.case[data-result="Fail"]{border-left:4px solid #dc2626}.case[data-result="Blocked"]{border-left:4px solid #d97706}details.group{margin:14px 0;border:1px solid var(--line);border-radius:12px;background:#fff;padding:0 16px 4px}summary{cursor:pointer;font-size:18px;font-weight:700;min-height:56px;padding:16px 0}details .case{background:#fff}.tag{display:inline-block;border-radius:6px;padding:2px 7px;background:#eff6ff;color:#1d4ed8;font-size:12px}.notice{border-left:3px solid var(--blue);padding:10px 16px;background:#eff6ff;font-size:14px;margin:16px 0}.save{font-size:14px;color:var(--muted);min-height:24px}.hidden{display:none}footer{margin-top:32px;padding-top:20px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}a{color:#1d4ed8}#import-file{position:absolute;width:1px;height:1px;opacity:0}.file-button:focus-within{outline:3px solid var(--blue)}@media(max-width:600px){main{padding:20px 16px 40px}.case{padding:16px}.expect{grid-template-columns:1fr;gap:8px}.expect div{padding:10px 12px}.result label:first-child{width:100%}.tools button,.file-button{flex:1;text-align:center}.meta label{min-width:100%}details.group{padding:0 10px 4px}.case-head{gap:10px}}
+@media print{body{background:#fff;font-size:11px}main{max-width:none;padding:0}h1{font-size:24px}h2{font-size:18px}.tools,.save,.no-print{display:none}.case{padding:12px;margin:10px 0}.expect{grid-template-columns:repeat(3,minmax(0,1fr))}.expect div{font-size:11px}.steps{margin-bottom:8px}details.group{border:0;padding:0}summary{padding:8px 0}textarea{min-height:42px;font-size:11px}input,select{min-height:28px;font-size:11px;padding:4px}.metrics{gap:6px}.metric{padding:4px 8px;font-size:11px}.metric strong{font-size:14px}.meta{margin:8px 0}.notice{font-size:11px}a{color:inherit}}
+</style>
+</head>
+<body><main>
+<header><div class="brand">RentHub / Rental testing</div><h1>One complete rental, step by step</h1>
+<p class="intro">Start with the main walkthrough. Then use a <strong>separate booking</strong> for each alternative below. Mark only what you actually observe.</p></header>
+<div class="notice">Ready: two verified accounts (Owner A and Renter B), an admin account, a physical listing available today, a service listing and condition photos. Vehicle tests also need an approved, valid driving licence. Keep private documents, addresses and passwords out of notes.</div>
+<div class="meta"><label>Test date<input id="test-date" type="date"></label><label>Build / device<input id="build" maxlength="180" placeholder="e.g. Android / build reference"></label><label>Main booking reference<input id="booking" maxlength="160" placeholder="Your booking reference"></label></div>
+<div class="tools"><button class="primary" id="export">Save results file</button><label class="file-button">Load results file<input id="import-file" type="file" accept="application/json,.json"></label><button id="print">Print / Save PDF</button><button id="reset">Clear results</button></div>
+<div id="save-state" class="save" role="status" aria-live="polite">Results stay in this browser. Save a results file before changing devices.</div>
+<div id="counts" class="metrics" aria-label="Test totals"></div><progress id="progress" value="0" max="1" aria-label="Tests recorded"></progress>
+<h2>1. Main physical rental</h2><p class="muted">Use the same booking for these steps. Switch accounts when indicated.</p><div id="main-cases"></div>
+<h2>2. Alternative outcomes</h2><p class="muted">Open one group at a time. Waiting and developer checks are marked clearly.</p><div id="branches"></div>
+<footer>This checklist records manual observations only. It does not run RentHub, send emails or pass the full platform suite. <a href="RENTHUB_FULL_PLATFORM_TEST_PLAN.md">Full platform test plan</a>. All results start as Not run.</footer>
+<noscript><p>Please enable JavaScript to use the checklist. This file works offline and does not contact RentHub.</p></noscript>
+</main>
+<script>
+'use strict';
+const VERSION=1, KEY='renthub-rental-checklist-v1';
+// Expected behaviour is documentation, never a pre-filled actual result.
+const mainCases=[
+['M01','Book available dates','Renter B','P0-09, P0-10',[
+'Open Owner A\'s physical listing. Choose available dates, including a same-day rental.',
+'Choose collection or delivery, set pickup/return appointments and accept the agreement.',
+'Continue to checkout. Note the booking reference and itemised total.'
+],['Awaiting payment. A ten-minute countdown is visible.','Owner cannot approve this unpaid booking.','No payment success; no rental has started.']],
+['M02','Complete payment','Renter B','P0-11, P0-12',[
+'Choose a payment method and explicitly finish its success action.',
+'Check the receipt total. Open the agreement.',
+'Reopen Bookings and check the same booking.'
+],['Awaiting Owner approval; the request steps are now visible.','Paid request appears under Awaiting approval.','Payment is authorised once; totals match checkout.']],
+['M03','Approve the request','Owner A','P0-13, P0-14',[
+'Open Requests and the booking with the saved reference.',
+'Review dates, fulfilment, appointments and charges; approve it.',
+'As Renter B, refresh and check the confirmed arrangements.'
+],['Scheduled. Future rentals explain when handover can begin.','Scheduled. Dates are reserved.','Admin shows Scheduled, with Owner approval separately recorded as Approved.']],
+['M04','Send handover evidence','Owner A, on the pickup day','P0-15, P0-16',[
+'Open the scheduled order. Record the item condition, notes and required photos.',
+'Send handover for confirmation; reopen the order.',
+'As Renter B, open the handover notification and enlarge the photos.'
+],['Awaiting renter confirmation. Handover photos and condition are visible.','Waiting for renter confirmation. A second handover is unavailable.','Still scheduled/approved internally; no capture or active rental yet.']],
+['M05','Confirm item received','Renter B','P0-16',[
+'Check the recorded condition and photos against the item received.',
+'Select Confirm item received and confirm the acknowledgement.',
+'Refresh both accounts and inspect the admin booking details.'
+],['In progress. Renter receipt time is saved.','In progress. Handover photos remain visible.','One payment capture. Admin shows In progress and the same handover record.']],
+['M06','Check records and contact','Both accounts','P0-25, P0-26',[
+'Open appointments, booking location, profile, messages and agreement.',
+'Check that each appointment has its correct date and time.',
+'Expand blockchain proof where available; close and return to the booking.'
+],['Correct item, Owner, saved amounts and arrangements.','Correct renter and the same saved arrangements.','Private photos/locations remain protected. Missing historical proof is not invented.']],
+['M07','Submit the return','Renter B','P0-17',[
+'Open the active rental; select Submit return.',
+'Record the return condition and new return photos; submit.',
+'Open the record as Owner A and compare handover and return evidence.'
+],['Return awaiting inspection. Return photos are separate from handover photos.','Inspect return is available.','Rental is not completed yet. Overdue reminders stop after return submission.']],
+['M08','Inspect and complete','Owner A','P0-17, P0-22',[
+'Review the returned item, photos and recorded condition.',
+'Confirm return with zero deduction for this successful branch.',
+'Refresh Renter B and the admin record; check the deposit and transaction results.'
+],['Completed. Deposit result matches the saved settlement.','Completed. Settlement and any deductions are itemised.','Booking and rental agree. Both evidence galleries remain available. No duplicate payout.']],
+['M09','Review and check the closed dispute window','Both accounts','P0-22, P1-V01, P1-Y01',[
+'Open the completed rental. Confirm that Raise Dispute is absent.',
+'Each participant submits one eligible review; open the received review from the other profile.',
+'Check reward/trust history and refresh again.'
+],['Published review is attributed to the correct participant and role.','Received review is readable; completed history remains accessible.','Eligible points are awarded once under current settings. Trust updates under its policy.']]
+];
+const groups=[
+['Unpaid, declined and cancelled',[
+['B01','Leave checkout unpaid','Renter B','P0-11, P0-12',[
+'Create a fresh booking, leave checkout without completing payment, then close/reopen RentHub.',
+'Find that exact booking; resume checkout and compare the remaining countdown.',
+'Wait for the original ten-minute deadline. Try paying afterward.'
+],['Awaiting payment until the deadline; never silently Paid or Approved.','Cannot approve it.','Expired after the deadline; payment is disabled. No capture or new payment transaction merely from opening checkout.']],
+['B02','Decline or cancel payment','Renter B','P0-11',[
+'On separate fresh checkouts, choose decline, cancel and close without success.',
+'Reopen each exact booking.'
+],['Remains unpaid while its original window is open.','No paid request to approve.','No success record is fabricated. Record each payment-method variant separately in notes.']],
+['B03','Reject a paid request','Owner A','P0-13, P0-19',[
+'Create and pay a separate request as B.',
+'As A, reject it with a reason; refresh both accounts.',
+'Inspect payment release and transaction history.'
+],['Declined, with the saved reason.','Declined; no handover action.','Unused authorisation is released once; no Owner settlement.']],
+['B04','Cancel before handover','Renter B / Owner A','P0-19',[
+'Use separate bookings for unpaid, paid-pending and eligible approved cancellation.',
+'Review the policy and confirmation, then cancel.',
+'Inspect status and money history; do not reuse the completed main-flow booking.'
+],['Correct cancellation result and reason.','Cancellation is reflected after refresh.','Release/refund follows current eligibility; no double payout. After handover submission, ordinary cancellation is blocked.']]
+]],
+['Future dates and missed handover',[
+['D01','Future handover is blocked','Owner A','P0-15',[
+'Approve a paid request whose pickup day is in the future.',
+'Open handover and fill the required fields.',
+'Try to continue before its start day.'
+],['Scheduled; next step is clear.','Handover cannot start early; the permitted date is visible.','No capture or activation merely from filling the form.']],
+['D02','No handover by the end of pickup day','Both accounts / developer for controlled time','P0-15',[
+'Use an approved physical booking with no submitted handover.',
+'Observe after its pickup calendar day ends and lifecycle processing runs.',
+'Refresh both accounts and admin; check the payment release.'
+],['Expired; no new handover or receipt confirmation.','Expired.','Unused authorisation is released once. Pickup appointment time alone does not expire it. Do not change the phone clock or live dates.']],
+['D03','Handover sent but renter has not confirmed','Both accounts / developer for controlled time','P0-16',[
+'Send handover but do not acknowledge receipt.',
+'Check after pickup day, while still within the booked end day.',
+'After the booked end day, refresh both accounts and admin.'
+],['First Awaiting renter confirmation; then Handover needs review.','Same stage; evidence remains visible.','After the end day: review, not automatic expiry, capture or refund. If the item was never handed over, the Owner can use the next check; otherwise administrators review possible possession.']],
+['D04','Owner confirms item was not handed over','Owner A, after pickup day','P0-16',[
+'Use a separate scheduled rental with submitted handover photos, no renter receipt and no dispute. Wait until the pickup day has ended.',
+'Open its Handover section. Select Item not handed over, review the release of the unused payment hold and confirm only if the item is still with you.',
+'Refresh both accounts and admin. Check the declaration, retained photos and payment result; try reopening the old confirmation screen.'
+],['Expired. Receipt confirmation is unavailable.','Expired. Owner declaration and handover photos remain available.','Unused payment hold, including deposit, is released once. No capture or Owner payout. Existing disputes or inconsistent/captured payment records require review instead.']]
+]],
+['Extensions and overdue returns',[
+['E01','Pay for and approve extra days','Renter B, then Owner A','P0-20',[
+'During a separate active rental, request available extra days.',
+'Check the original booked daily rate and extra-day total; pay the extension.',
+'As A, approve. On separate requests test rejection and conflicting reserved dates.'
+],['Dates extend only after valid payment and approval.','Reserved dates cannot be crossed; rejection keeps original dates.','No second deposit, delivery or waiver fee. Holds/captures follow the extension outcome.']],
+['E02','Initial overdue reminder','Both accounts; waiting required','P1-B03',[
+'Keep a separate active physical rental unreturned beyond its saved return date/time plus configured grace. Without a valid saved time, use the end of the return day.',
+'Keep the API and lifecycle jobs running; allow the next 30-second deadline check and enable participant email preferences.',
+'Check both inboxes/spam folders, in-app alerts and rental details.'
+],['Return overdue; Submit return and contact remain available.','Overdue panel offers contact/report actions.','Initial overdue emails go to both participants. No automatic deduction, dispute, compensation or account suspension.']],
+['E03','24-hour attention alert','Both accounts / Admin; waiting required','P1-B03',[
+'Keep that separate item unreturned for at least 24 hours after its overdue deadline.',
+'Check follow-up emails and the admin attention entry.',
+'Refresh again and record whether any duplicate messages appear.'
+],['Return remains overdue.','Overdue return appears in attention counts.','One follow-up stage and one administrator escalation. After downtime, only the latest applicable reminder is sent.']],
+['E04','Restriction and recovery','Renter B','P0-03, P1-B03',[
+'With an unreturned overdue item, attempt a new booking and payment on an existing unpaid booking.',
+'Confirm browsing, messages, returns and issue reporting still work.',
+'Submit the return, refresh, then retry an otherwise eligible new booking.'
+],['New booking/payment initially blocked with return guidance; permitted again after return submission.','Return now awaits inspection.','A dispute alone does not bypass the restriction. A final admin resolution may release it; dismissal alone does not clear an unreturned item.']],
+['E05','Reminders stop at the right time','Both accounts / developer','P1-B03',[
+'On separate overdue records submit return, complete/cancel where eligible, or open a dispute.',
+'Let the reminder worker run again; inspect its delivery history.',
+'Use isolated automated checks for email preference, failure, retry and concurrent-worker variants.'
+],['No new overdue reminders for stopped states.','Existing case notifications use their own workflow.','Failed delivery never blocks lifecycle work. Provider acceptance and inbox receipt are separate results.']]
+]],
+['Disputes, deductions and claims',[
+['C01','Report a problem before completion','Renter B or Owner A','P0-21, P1-D01',[
+'Use a separate unfinished rental. Open Report an issue; for an unreturned item use Late return.',
+'Write a reason and add your own permitted evidence; submit once.',
+'Open the case as the other participant, reply, then inspect it as admin.'
+],['Issue under review; existing case remains accessible.','View case replaces duplicate case creation.','Participant names, messages, handover/return evidence and history are readable. No automatic capture/refund just from reporting.']],
+['C02','Resolve using remaining funds','Admin, then both accounts','P0-23',[
+'Review a separate case and remaining held funds.',
+'Make an allowed decision with a reason; inspect the saved outcome.',
+'Refresh both accounts and transaction history.'
+],['Saved outcome and allowed next step are clear.','Same outcome, with item-return obligations handled by the decision.','Allocate only still-held money. Prior refunds/Owner payments are not paid again.']],
+['C03','Reviewed deduction / damage waiver','Owner A and Admin','P0-17, P0-23',[
+'Use a separate damage case whose booking included damage waiver; attach evidence and a reason.',
+'Check any allowed deposit deduction, then submit/review a waiver claim.',
+'Inspect the saved amounts and claim status. On an uncovered booking, check that the app explains that waiver was not selected instead of claiming a duplicate request.'
+],['Amounts and case decision agree.','Claim appears once with its decision.','No invented compensation. An approved claim without a funded protection pool remains pending funding.']],
+['C04','Completion closes new disputes','Both accounts / developer for stale form','P0-22',[
+'After final physical/service completion, confirm new dispute actions are absent.',
+'For an existing case, open View case and read its history.',
+'Developer: complete another rental while a dispute draft is open, then try submitting that draft.'
+],['Completed records cannot open a new case.','Existing case can still be read.','Stale submission explains the closed window and retains draft text/photos; creates no case or financial/blockchain change.']]
+]],
+['Service rental',[
+['S01','Book, deliver and complete a service','Renter B, Owner A, then B','P0-18',[
+'Book and pay a service starting at 11 pm for two hours; check its end is 1 am the next day. Repeat separately for a physical-venue service.',
+'As A, approve; open the agreement proof after the worker runs. Start when permitted and mark the service delivered.',
+'As B, confirm completion. Check admin service progress and eligible reviews/rewards.'
+],['Scheduled → In progress → Completion awaiting review → Completed.','Correct local start/end dates. Service Owners cannot choose service-quality, non-delivery or scope complaints.','Service proof records the agreement hash; no service escrow or physical handover/return. For an older eligible agreement, use Record proof explicitly.']]
+]],
+['Email delivery and technical recovery',[
+['T01','Confirm the labelled delivery test','Recipient / developer','Email transport',[
+'Developer verifies email configuration and SMTP connection, then sends one authorised labelled delivery test.',
+'Recipient checks inbox and spam for RentHub delivery test.',
+'Record provider acceptance and inbox receipt separately in notes.'
+],['Not applicable to a booking.','Not applicable to a booking.','A test email changes no booking/account. Acceptance alone is not proof of inbox delivery. Do not repeatedly resend after an uncertain response.']],
+['T02','Password-reset delivery','Account holder','P1-U02',[
+'Request a password reset for a dedicated local-auth account you control.',
+'Check inbox/spam, use the code once and sign in with the updated password.',
+'For Auth0 accounts use the provider reset path instead.'
+],['Appropriate reset email arrives; no password appears in notes.','No rental is changed.','Single-use/expiry rules remain enforced. This is separate from the labelled transport check.']],
+['T03','Restart, duplicates and uncertain responses','Developer-assisted isolated tests','P0-24',[
+'Use isolated tests for duplicate taps, interrupted capture/refund, concurrent approvals and completion/dispute races.',
+'Verify completed operations are recovered by reading status before retrying.',
+'Check an unrelated account cannot read protected evidence or perform participant/admin actions.'
+],['No mixed-account data or duplicate actions.','One valid lifecycle transition.','No duplicate capture/payout, no leaked uploads. Do not deliberately break the live app or rewrite live records.']]
+]]
+];
+const all=mainCases.concat(groups.flatMap(group=>group[1]));
+const ids=new Set(all.map(item=>item[0])), statuses=['Not run','Pass','Fail','Blocked'];
+let state={version:VERSION,meta:{},results:{}}, storageOK=true;
+const el=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;};
+function validState(value){
+ if(!value||value.version!==VERSION||!value.results||typeof value.results!=='object'||Array.isArray(value.results))throw Error('Wrong checklist format.');
+ const clean={version:VERSION,meta:{},results:{}};
+ for(const key of ['test-date','build','booking'])if(typeof value.meta?.[key]==='string')clean.meta[key]=value.meta[key].slice(0,180);
+ for(const [id,row]of Object.entries(value.results)){
+  if(!ids.has(id)||!row||!statuses.includes(row.status)||typeof row.notes!=='string'||row.notes.length>8000)throw Error('Invalid result.');
+  clean.results[id]={status:row.status,notes:row.notes};
+ }
+ return clean;
+}
+try{const saved=localStorage.getItem(KEY);if(saved)state=validState(JSON.parse(saved));}catch{storageOK=false;}
+function updateCounts(){
+ const counts=Object.fromEntries(statuses.map(status=>[status,0]));
+ for(const [id]of all)counts[state.results[id]?.status||'Not run']++;
+ const box=document.getElementById('counts');box.replaceChildren();
+ for(const status of statuses){const metric=el('div',undefined,'metric '+status.toLowerCase().replace(' ',''));metric.append(el('strong',String(counts[status])),document.createTextNode(status));box.append(metric);}
+ const done=all.length-counts['Not run'];document.getElementById('progress').max=all.length;document.getElementById('progress').value=done;
+ document.getElementById('progress').setAttribute('aria-valuetext',`${done} of ${all.length} tests recorded`);
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true;}catch{storageOK=false;}
+ document.getElementById('save-state').textContent=storageOK?'Saved in this browser. Save a results file to move to another device.':'Browser saving is unavailable. Use Save results file to keep your work.';updateCounts();}
+function renderCase(data,index){
+ const [id,title,who,refs,steps,expected]=data, saved=state.results[id]||{status:'Not run',notes:''};
+ const card=el('article',undefined,'case');card.dataset.result=saved.status;card.id=id;
+ const head=el('div',undefined,'case-head'),titleBox=el('div');head.append(el('span',index,'number'));titleBox.append(el('h3',title),el('small',`${who} · ${id} · ${refs}`));head.append(titleBox);card.append(head);
+ const list=el('ol',undefined,'steps');for(const text of steps)list.append(el('li',text));card.append(list);
+ const expect=el('div',undefined,'expect');['Renter','Owner','Admin / money / alerts'].forEach((label,i)=>{const cell=el('div');cell.append(el('strong',label),document.createTextNode(expected[i]));expect.append(cell);});card.append(expect);
+ const result=el('div',undefined,'result'),statusLabel=el('label','Result'),select=el('select');select.setAttribute('aria-label',`${id} result`);
+ for(const status of statuses){const option=el('option',status);option.value=status;select.append(option);}select.value=saved.status;statusLabel.append(select);
+ const noteLabel=el('label','What happened / booking reference'),notes=el('textarea');notes.maxLength=8000;notes.value=saved.notes;notes.setAttribute('aria-label',`${id} notes`);notes.placeholder='Leave blank until tested';noteLabel.append(notes);result.append(statusLabel,noteLabel);card.append(result);
+ const change=()=>{state.results[id]={status:select.value,notes:notes.value};card.dataset.result=select.value;save();};select.addEventListener('change',change);notes.addEventListener('input',change);return card;
+}
+function render(){
+ const main=document.getElementById('main-cases');main.replaceChildren(...mainCases.map((row,index)=>renderCase(row,String(index+1))));
+ const branches=document.getElementById('branches');branches.replaceChildren();
+ for(const [name,rows]of groups){const group=el('details',undefined,'group');group.append(el('summary',`${name} (${rows.length})`));rows.forEach(row=>group.append(renderCase(row,row[0])));branches.append(group);}
+ for(const key of ['test-date','build','booking'])document.getElementById(key).value=state.meta[key]||'';
+ updateCounts();
+ if(!storageOK)document.getElementById('save-state').textContent='Browser saving is unavailable or a saved file was invalid. Save a results file to keep your work.';
+}
+for(const key of ['test-date','build','booking'])document.getElementById(key).addEventListener('input',event=>{state.meta[key]=event.target.value;save();});
+document.getElementById('export').addEventListener('click',()=>{const blob=new Blob([JSON.stringify({...state,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=el('a');link.href=url;link.download='RentHub-rental-results.json';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);});
+document.getElementById('import-file').addEventListener('change',async event=>{const file=event.target.files[0];if(!file)return;
+ try{if(file.size>1000000)throw Error('File is too large.');const clean=validState(JSON.parse(await file.text()));if(!confirm('Replace this browser\'s checklist results with this file?'))return;state=clean;render();save();}
+ catch{alert('Cannot load this file. Choose a RentHub rental results JSON file. Your current results are unchanged.');}finally{event.target.value='';}});
+document.getElementById('reset').addEventListener('click',()=>{if(confirm('Clear all checklist results and notes in this browser? Save a results file first if needed.')){state={version:VERSION,meta:{},results:{}};render();save();}});
+let printOpen=[];function expandPrint(){printOpen=[...document.querySelectorAll('details.group')].map(node=>[node,node.open]);for(const [node]of printOpen)node.open=true;}
+function restorePrint(){for(const [node,open]of printOpen)node.open=open;printOpen=[];}
+document.getElementById('print').addEventListener('click',()=>window.print());window.addEventListener('beforeprint',expandPrint);window.addEventListener('afterprint',restorePrint);
+render();
+</script></body></html>

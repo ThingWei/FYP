@@ -202,8 +202,12 @@ export const disputeService = {
         },
       };
     }
-    const claim = await ClaimModel.findOne({ disputeId: dispute.publicId });
-    return { ...dispute.toJSON(), ...(claim && { claim: claim.toJSON() }) };
+    const [claim, booking] = await Promise.all([
+      disputeRepository.findClaimByRental(dispute.rentalId),
+      BookingModel.findOne({ publicId: dispute.bookingId }).select('damageWaiverSelected').lean(),
+    ]);
+    return { ...dispute.toJSON(), damageWaiverCovered: booking?.damageWaiverSelected === true,
+      ...(claim && { claim: claim.toJSON() }) };
   },
 
   async listMine(identity, query) {
@@ -265,41 +269,50 @@ export const disputeService = {
   async createClaim(id, input, identity) {
     await activeUser(identity, 'owner');
     await uploadService.assertOwnedReferences(identity, input.evidence, ['claim_evidence']);
-    const dispute = await disputeRepository.findById(id);
-    if (!dispute || dispute.respondentId !== identity.authId && dispute.raisedById !== identity.authId) {
+    const context = await disputeRepository.findById(id);
+    if (!context || context.respondentId !== identity.authId && context.raisedById !== identity.authId) {
       throw new AppError('Dispute not found', 404, 'NOT_FOUND');
     }
-    if (dispute.listingType !== 'physical') {
-      throw new AppError('Insurance claims apply only to physical items', 409, 'CLAIM_NOT_AVAILABLE');
-    }
-    const rental = await RentalModel.findOne({ publicId: dispute.rentalId });
-    if (!rental || rental.ownerId !== identity.authId) {
-      throw new AppError('Dispute not found', 404, 'NOT_FOUND');
-    }
-    const booking = await BookingModel.findOne({ publicId: dispute.bookingId });
-    if (!booking?.damageWaiverSelected) {
-      throw new AppError('This booking has no damage-waiver cover', 409, 'CLAIM_NOT_COVERED');
-    }
-    if (await disputeRepository.findClaimByRental(dispute.rentalId)) {
-      throw new AppError('A claim already exists for this rental', 409, 'CLAIM_EXISTS');
-    }
-    if (input.amountRequested > booking.pricing.total) {
-      throw new AppError('Claim exceeds the covered booking value', 400, 'INVALID_AMOUNT');
-    }
-    const claim = await disputeRepository.createClaim({
-      publicId: publicId('RH-CLM'),
-      disputeId: dispute.publicId,
-      rentalId: dispute.rentalId,
-      bookingId: dispute.bookingId,
-      listingId: dispute.listingId,
-      listingTitle: dispute.listingTitle,
-      ownerId: identity.authId,
-      renterId: rental.renterId,
-      description: input.description,
-      amountRequested: input.amountRequested,
-      evidence: input.evidence,
+    return withOperationLock('listing-decision', context.listingId, async ensureOwned => {
+      await recoverListingOperations(context.listingId, ensureOwned);
+      await activeUser(identity, 'owner');
+      const dispute = await disputeRepository.findById(id);
+      if (!dispute || dispute.respondentId !== identity.authId && dispute.raisedById !== identity.authId) {
+        throw new AppError('Dispute not found', 404, 'NOT_FOUND');
+      }
+      if (dispute.listingType !== 'physical') {
+        throw new AppError('Insurance claims apply only to physical items', 409, 'CLAIM_NOT_AVAILABLE');
+      }
+      const rental = await RentalModel.findOne({ publicId: dispute.rentalId });
+      if (!rental || rental.ownerId !== identity.authId) {
+        throw new AppError('Dispute not found', 404, 'NOT_FOUND');
+      }
+      const booking = await BookingModel.findOne({ publicId: dispute.bookingId });
+      if (!booking?.damageWaiverSelected) {
+        throw new AppError('This booking has no damage-waiver cover', 409, 'CLAIM_NOT_COVERED');
+      }
+      if (await disputeRepository.findClaimByRental(dispute.rentalId)) {
+        throw new AppError('A claim already exists for this rental', 409, 'CLAIM_EXISTS');
+      }
+      if (input.amountRequested > booking.pricing.total) {
+        throw new AppError('Claim exceeds the covered booking value', 400, 'INVALID_AMOUNT');
+      }
+      await ensureOwned();
+      const claim = await disputeRepository.createClaim({
+        publicId: publicId('RH-CLM'),
+        disputeId: dispute.publicId,
+        rentalId: dispute.rentalId,
+        bookingId: dispute.bookingId,
+        listingId: dispute.listingId,
+        listingTitle: dispute.listingTitle,
+        ownerId: identity.authId,
+        renterId: rental.renterId,
+        description: input.description,
+        amountRequested: input.amountRequested,
+        evidence: input.evidence,
+      });
+      return claim;
     });
-    return claim;
   },
 
   async listMyClaims(identity, query) {

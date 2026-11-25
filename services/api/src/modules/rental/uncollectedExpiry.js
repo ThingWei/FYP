@@ -9,6 +9,31 @@ import { commitLifecycle, recoverListingOperations } from '../../operations/life
 import { notifyUser } from '../communication/notification.service.js';
 import { UserModel } from '../user/user.model.js';
 
+// Caller holds the listing lifecycle lock and has checked the payment/state.
+// Both automatic no-handover expiry and explicit Owner confirmation share the
+// same durable key, hold release and participant notification identities.
+export async function commitUncollectedExpiry(rental, booking, authorization, ensureOwned,
+  { now = new Date(), confirmedBy } = {}) {
+  const record = await blockchainAdapter.cancel(rental.blockchain?.contractAddress || rental.contractAddress);
+  rental.blockchain = { ...rental.blockchain?.toObject?.(), ...record };
+  rental.transactionHash = record.lastTransactionHash ?? rental.transactionHash;
+  rental.status = 'expired'; rental.expiredAt = now; rental.expiryReason = 'not_collected';
+  booking.status = 'expired'; booking.expiredAt = now;
+  booking.cancellationReason = confirmedBy
+    ? 'The Owner confirmed that the item was not handed over after the pickup day.'
+    : 'The pickup day passed without a recorded handover.';
+  if (confirmedBy) rental.nonCollectionConfirmation = {
+    confirmedBy, confirmedAt: now, handoverId: rental.handover.handoverId,
+  };
+  const notifications = [rental.ownerId, rental.renterId].map(userId => ({
+    userId, category: 'rental', type: 'rental_not_collected', title: 'Booking expired — item not collected',
+    body: `${booking.listingTitle}: ${confirmedBy ? 'the Owner confirmed the item was not handed over' : 'the pickup day passed without a recorded handover'}.${authorization ? ' The unused payment hold, including the deposit, was released.' : ' Check payment details for its current status.'}`,
+    entityType: 'rental', entityId: rental.publicId, dedupeKey: `not-collected:${rental.publicId}:${userId}`,
+  }));
+  await commitLifecycle(`not-collected:${rental._id}`, rental.listingId,
+    [...(authorization ? [authorization] : []), rental, booking], ensureOwned, { notifications });
+}
+
 // Caller supplies a participant scope for read-time checks. Never treat an
 // elapsed date as proof of handover or charge a no-show penalty.
 export async function expireUncollectedRentals({ now = new Date(), scope = {} } = {}) {
@@ -53,19 +78,7 @@ export async function expireUncollectedRentals({ now = new Date(), scope = {} } 
       }
       const authorization = await prepareVoidBookingPayment(booking);
       if (!authorization && hold?.status === 'voided') booking.paymentStatus = 'voided';
-      const record = await blockchainAdapter.cancel(rental.blockchain?.contractAddress || rental.contractAddress);
-      rental.blockchain = { ...rental.blockchain?.toObject?.(), ...record };
-      rental.transactionHash = record.lastTransactionHash ?? rental.transactionHash;
-      rental.status = 'expired'; rental.expiredAt = now; rental.expiryReason = 'not_collected';
-      booking.status = 'expired'; booking.expiredAt = now;
-      booking.cancellationReason = 'The pickup day passed without a recorded handover.';
-      const notifications = [rental.ownerId, rental.renterId].map(userId => ({
-        userId, category: 'rental', type: 'rental_not_collected', title: 'Booking expired — item not collected',
-        body: `${booking.listingTitle} passed its pickup day without a recorded handover. No rental started.${authorization ? ' The demo payment hold, including the deposit, was released.' : ' Check payment details for its current status.'}`,
-        entityType: 'rental', entityId: rental.publicId, dedupeKey: `not-collected:${rental.publicId}:${userId}`,
-      }));
-      await commitLifecycle(`not-collected:${rental._id}`, rental.listingId,
-        [...(authorization ? [authorization] : []), rental, booking], ensureOwned, { notifications });
+      await commitUncollectedExpiry(rental, booking, authorization, ensureOwned, { now });
       expired++;
     });
   }

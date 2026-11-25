@@ -5,8 +5,10 @@ started. Scheduled handovers and services retain their existing workflows.
 
 ## What happens
 
-The return date includes the entire booked day in Malaysia. The existing
-`OVERDUE_GRACE_HOURS` setting is applied after that day. RentHub sends the renter
+Updated 25 November 2026: the saved return date **and time** determine the deadline.
+The existing `OVERDUE_GRACE_HOURS` setting applies after that appointment. Older
+records without a valid saved time retain the end-of-day deadline. Daily charges
+and full-day reservations are unchanged. RentHub sends the renter
 and Owner an initial overdue email and an in-app notification with the existing
 push delivery. After another 24 hours, it sends one follow-up and creates one
 in-app/push alert for each active administrator. The administrator rental list
@@ -84,7 +86,8 @@ opted-out account still receives in-app notifications and eligible push alerts.
 
 The API must be running and able to reach the database/provider. These are
 scheduled application jobs, not phone-local alarms or hosting-independent email.
-Emails are considered at the next scheduler run, not guaranteed at an exact
+Return status and reminders are checked by a dedicated 30-second worker while
+the API and lifecycle scheduler are running; delivery is not guaranteed at an exact
 second. Queued email with delivery switched off is reconsidered hourly, while
 in-app alerts can continue. The standard lifecycle status includes an
 `overdueReminders` result; a queue/database failure is shown as unavailable rather

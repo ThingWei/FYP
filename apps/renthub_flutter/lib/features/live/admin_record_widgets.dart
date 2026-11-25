@@ -918,6 +918,14 @@ class AdminRecordDetails extends StatelessWidget {
         fields[entry.value] = adminLabel(row[entry.key]);
       }
     }
+    if (type == 'bookings') {
+      fields['Owner approval'] = const {
+            'pending': 'Awaiting decision',
+            'approved': 'Approved',
+            'rejected': 'Declined',
+          }[row['status']] ??
+          (row['decidedAt'] == null ? 'Not recorded' : 'Decision recorded');
+    }
     for (final key in [
       'refereeRewardAmount',
       'dailyPrice',
@@ -1137,26 +1145,7 @@ class AdminRecordDetails extends StatelessWidget {
                 : '${statuses[entry['status']] ?? 'Not available'}${entry['sentAt'] == null ? '' : ' · ${adminDate(entry['sentAt'])}'}';
       }
     }
-    if (type == 'rentals' && row['handover'] is Map) {
-      final handover = row['handover'] as Map;
-      fields['Renter receipt'] = handover['reviewNeededAt'] != null
-          ? 'Handover needs review'
-          : const {
-                'pending': 'Awaiting renter confirmation',
-                'processing': 'Receipt confirmation processing',
-                'acknowledged': 'Renter confirmed receipt',
-              }[handover['receiptStatus']] ??
-              'Renter confirmation was not recorded';
-      if (handover['acknowledgedAt'] != null) {
-        fields['Receipt confirmed'] = adminDate(handover['acknowledgedAt']);
-      }
-    }
-    for (final entry in const {
-      'handover': 'Handover',
-      'returnSubmission': 'Return submitted',
-      'returnOutcome': 'Return review',
-      'extension': 'Latest extension'
-    }.entries) {
+    for (final entry in const {'extension': 'Latest extension'}.entries) {
       if (row[entry.key] is Map) {
         final value = row[entry.key] as Map;
         if (value['condition'] != null) {
@@ -1312,6 +1301,13 @@ class AdminRecordDetails extends StatelessWidget {
             title: 'Review and decision',
             icon: Icons.fact_check_outlined,
             fields: decisions),
+      if (type == 'bookings' || type == 'rentals')
+        AdminRentalEvidence(
+            rental: type == 'rentals'
+                ? row
+                : row['rentalDetails'] is Map
+                    ? row['rentalDetails'] as Map
+                    : null),
       if (row['sourceUrl'] is String)
         TextButton.icon(
             onPressed: () async {
@@ -1433,6 +1429,7 @@ class AdminDetailSection extends StatelessWidget {
                         ])),
             ]);
           }),
+        if (child != null && fields.isNotEmpty) const SizedBox(height: 16),
         if (child != null) child!,
       ]));
 }
@@ -1495,6 +1492,111 @@ class _AdminIdentityStatus extends StatelessWidget {
               ])));
 }
 
+/// Physical evidence is kept in two labelled galleries, never combined.
+class AdminRentalEvidence extends StatelessWidget {
+  const AdminRentalEvidence({super.key, required this.rental});
+  final Map? rental;
+
+  @override
+  Widget build(BuildContext context) {
+    final record = rental;
+    if (record == null) {
+      return const AdminDetailSection(
+          title: 'Rental progress',
+          icon: Icons.inventory_2_outlined,
+          child: Text('No rental record is available for this booking.'));
+    }
+    if (record['listingType'] == 'service') {
+      return AdminDetailSection(
+          title: 'Service progress',
+          icon: Icons.task_alt,
+          fields: {
+            'Delivered': adminDate(record['serviceDeliveredAt']),
+            'Completed': adminDate(record['serviceCompletedAt']),
+          });
+    }
+    final handover =
+        record['handover'] is Map ? record['handover'] as Map : const {};
+    final returned = record['returnSubmission'] is Map
+        ? record['returnSubmission'] as Map
+        : const {};
+    final outcome = record['returnOutcome'] is Map
+        ? record['returnOutcome'] as Map
+        : const {};
+    Widget gallery(Map value, String label) {
+      final photos =
+          (value['evidence'] as List? ?? const []).whereType<String>().toList();
+      return photos.isEmpty
+          ? const Text('No photos were recorded.')
+          : _AdminPhotoGallery(
+              references: photos, label: label, listingPhotos: true);
+    }
+
+    Map<String, Object?> evidenceFields(Map value) => {
+          'Condition': value['condition'] == null
+              ? 'Not recorded'
+              : adminLabel(value['condition']),
+          if ('${value['notes'] ?? ''}'.trim().isNotEmpty)
+            'Notes': value['notes'],
+          'Submitted': adminDate(value['recordedAt']),
+        };
+    final nonCollection = record['nonCollectionConfirmation'] is Map
+        ? record['nonCollectionConfirmation'] as Map
+        : const {};
+    final receipt = record['status'] == 'expired'
+        ? 'Expired'
+        : handover['receiptStatus'] == 'acknowledged'
+            ? 'Renter confirmed receipt'
+            : record['status'] == 'scheduled' && handover['version'] == 2
+                ? adminRecordStatus('rentals', record)
+                : 'Renter confirmation was not recorded';
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      AdminDetailSection(
+          title: 'Handover photos & condition',
+          icon: Icons.handshake_outlined,
+          fields: handover['recordedAt'] == null
+              ? const {}
+              : {
+                  ...evidenceFields(handover),
+                  'Receipt': receipt,
+                  if (nonCollection['confirmedAt'] != null) ...{
+                    'Owner declaration': 'Item was not handed over',
+                    'Declaration recorded':
+                        adminDate(nonCollection['confirmedAt']),
+                  },
+                  if (handover['acknowledgedAt'] != null)
+                    'Confirmed': adminDate(handover['acknowledgedAt']),
+                },
+          child: handover['recordedAt'] == null
+              ? const Text('Handover has not been recorded.')
+              : gallery(handover, 'Handover photo')),
+      AdminDetailSection(
+          title: 'Return photos & condition',
+          icon: Icons.assignment_return_outlined,
+          fields: returned['recordedAt'] == null
+              ? const {}
+              : {
+                  ...evidenceFields(returned),
+                  'Owner inspection': outcome['confirmedAt'] == null
+                      ? 'Awaiting inspection'
+                      : 'Completed',
+                  if (outcome['confirmedAt'] != null) ...{
+                    'Inspected': adminDate(outcome['confirmedAt']),
+                    'Reviewed condition':
+                        outcome['condition'] ?? 'Not recorded',
+                    if ('${outcome['notes'] ?? ''}'.trim().isNotEmpty)
+                      'Inspection notes': outcome['notes'],
+                    'Deposit deduction':
+                        adminMoney(outcome['depositDeduction']),
+                  }
+                },
+          child: returned['recordedAt'] == null
+              ? const Text('Return has not been submitted.')
+              : gallery(returned, 'Return photo')),
+    ]);
+  }
+}
+
 class _AdminPhotoGallery extends StatelessWidget {
   const _AdminPhotoGallery(
       {required this.references,
@@ -1529,7 +1631,9 @@ class _AdminPhotoGallery extends StatelessWidget {
                                         .push<void>(MaterialPageRoute(
                                             builder: (_) => ListingPhotoViewer(
                                                 photos: references,
-                                                title: 'Listing photos',
+                                                title: label == 'Photo'
+                                                    ? 'Listing photos'
+                                                    : label,
                                                 initialIndex: index)))
                                     : null,
                                 label: '$label ${index + 1}',

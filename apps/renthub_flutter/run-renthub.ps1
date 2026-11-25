@@ -491,6 +491,8 @@ function Test-RentHubApiReady {
             $response.data.capabilities -contains 'trust-profile-v1' -and `
             $response.data.capabilities -contains 'user-records-messaging-v2' -and `
             $response.data.capabilities -contains 'renter-handover-ack-v1' -and `
+            $response.data.capabilities -contains 'service-agreement-proof-v1' -and `
+            $response.data.capabilities -contains 'return-appointment-deadline-v1' -and `
             $response.data.capabilities -contains 'review-evidence-appointments-v1' -and `
             $response.data.capabilities -contains 'admin-item-photo-assessment-v3' -and `
             $response.data.capabilities -contains 'conditional-listing-deletion-v1' -and `
@@ -950,6 +952,7 @@ $apiModules = Join-Path $apiDirectory 'node_modules'
 $blockchainModules = Join-Path $blockchainDirectory 'node_modules'
 $ganacheCli = Join-Path $blockchainModules 'ganache\dist\node\cli.js'
 $contractArtifact = Join-Path $blockchainDirectory 'artifacts\contracts\RentalAgreement.sol\RentalAgreement.json'
+$serviceProofArtifact = Join-Path $blockchainDirectory 'artifacts\contracts\ServiceAgreementProof.sol\ServiceAgreementProof.json'
 $logDirectory = Join-Path $apiDirectory '.data\logs'
 $standardLog = Join-Path $logDirectory 'launcher-api.log'
 $errorLog = Join-Path $logDirectory 'launcher-api-error.log'
@@ -1083,6 +1086,13 @@ try {
     # The file contains zero bytes; each child receives EOF instead of the console.
     $serviceInputPath = [IO.Path]::GetTempFileName()
     if (-not $SkipBlockchain -and $blockchainMode -eq 'ganache') {
+        if (-not (Test-Path -LiteralPath $contractArtifact) -or -not (Test-Path -LiteralPath $serviceProofArtifact)) {
+            Write-Host 'Compiling the RentHub agreement contracts...' -ForegroundColor Cyan
+            & npm.cmd run compile --prefix $blockchainDirectory
+            if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $contractArtifact) -or -not (Test-Path -LiteralPath $serviceProofArtifact)) {
+                throw 'The agreement contracts could not be compiled.'
+            }
+        }
         $blockchainHealth = Get-RentHubBlockchainHealth -RpcUrl $ganacheRpcUrl
         if ($null -ne $blockchainHealth) {
             if ($blockchainHealth -ne '0x539') { throw 'The configured blockchain has the wrong chain ID. RentHub requires chain ID 1337; no existing process was stopped.' }

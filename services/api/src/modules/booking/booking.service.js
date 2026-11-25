@@ -37,6 +37,7 @@ import { assertNoOverdueReturn } from '../rental/overdueEligibility.js';
 import { rentalRepository } from '../rental/rental.repository.js';
 import { bookingAppointments, agreementProof } from './appointments.js';
 import { assertBookingTimeAvailable } from './bookingTimePolicy.js';
+import { queueServiceAgreementProof, serviceAgreementProofView } from './serviceAgreementProof.js';
 
 const dayMs = 24 * 60 * 60 * 1000;
 export const bookingAgreementVersion = 'renthub-booking-v1';
@@ -429,7 +430,8 @@ export const bookingService = {
     const valid = saved && saved.termsHash === booking.agreement?.termsHash;
     const rental = await RentalModel.findOne({ bookingId: booking.publicId });
     const blockchain = rental?.blockchain;
-    const recordStatus = booking.listingType === 'service' ? 'booking_record'
+    const serviceRecord = booking.listingType === 'service' ? await serviceAgreementProofView(booking) : null;
+    const recordStatus = booking.listingType === 'service' ? serviceRecord.proofState === 'recorded' ? 'saved' : 'booking_record'
       : !rental ? (booking.status === 'pending' ? 'awaiting_approval' : 'not_created')
       : blockchain?.status === 'confirmed' ? 'saved' : 'unavailable';
     return { booking: presentBooking(booking, identity),
@@ -437,8 +439,22 @@ export const bookingService = {
       history: { renterAcceptedAt: booking.agreement?.acceptedAt ?? null,
         ownerApprovedAt: rental ? booking.decidedAt ?? null : null },
       record: { status: recordStatus, demonstrationNetwork: blockchain?.localPrototype === true,
-        proof: agreementProof(rental),
+        ...(serviceRecord ?? {}), proof: booking.listingType === 'service' ? serviceRecord.proof : agreementProof(rental),
         explanation: booking.listingType === 'physical' ? 'RentHub records rental amounts and status changes to support later review.' : 'RentHub keeps this service booking and its recorded acceptance for review.' } };
+  },
+
+  async requestAgreementProof(id, identity) {
+    await requireActiveUser(identity);
+    const booking = await bookingRepository.findParticipantBooking(id, identity);
+    if (!booking) throw new AppError('Booking not found', 404, 'NOT_FOUND');
+    await withOperationLock('listing-decision', booking.listingId, async ensureOwned => {
+      await recoverListingOperations(booking.listingId, ensureOwned);
+      await requireActiveUser(identity);
+      if (!await bookingRepository.findParticipantBooking(id, identity)) throw new AppError('Booking not found', 404, 'NOT_FOUND');
+      await ensureOwned();
+      await queueServiceAgreementProof(booking.publicId);
+    });
+    return this.agreement(id, identity);
   },
 
   async get(id, identity) {
@@ -603,7 +619,8 @@ export const bookingService = {
       booking.decidedAt = new Date();
       await ensureOwned();
       await commitLifecycle(`booking-decision:${booking._id}`, booking.listingId, [...(newRental ? [newRental] : []), ...(voidedPayment ? [voidedPayment] : []), booking], ensureOwned,
-        booking.status === 'approved' ? { approvedBooking: booking.publicId } : {});
+        booking.status === 'approved' ? { approvedBooking: booking.publicId,
+          ...(booking.listingType === 'service' && { serviceProof: booking.publicId }) } : {});
       await notifyUser({
         userId: booking.renterId,
         category: 'booking',

@@ -51,8 +51,12 @@ export function calendarDateString(value) {
   return `${year}-${month}-${day}`;
 }
 
-/** End of the inclusive physical rental day, at the next midnight in Malaysia. */
-export function physicalRentalReturnDeadline(value) {
+/** Saved Malaysian return appointment; next-midnight fallback without a valid time. */
+export function physicalRentalReturnDeadline(value, returnTime) {
   const day = physicalRentalDate(calendarDateString(value));
+  if (typeof returnTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(returnTime)) {
+    const [hours, minutes] = returnTime.split(':').map(Number);
+    return new Date(day.getTime() + ((hours - 8) * 60 + minutes) * 60000);
+  }
   return new Date(day.getTime() + 16 * 60 * 60 * 1000);
 }

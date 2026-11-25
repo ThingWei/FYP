@@ -78,12 +78,18 @@ class RentalJourney {
 
   factory RentalJourney.forRecord(
       {Booking? booking, Rental? rental, bool owner = false, DateTime? now}) {
-    final status = rental?.status ?? booking?.displayStatus ?? 'pending';
+    final status =
+        rental?.status == 'active' && rental?.hasOverdueReturn == true
+            ? 'overdue'
+            : rental?.status ?? booking?.displayStatus ?? 'pending';
     final service = (rental?.listingType ?? booking?.listingType) == 'service';
     final paid = booking?.paymentStatus == 'authorized' ||
         booking?.paymentStatus == 'captured';
     final start = rental?.start ?? booking?.start;
-    final date = start == null ? 'the booked day' : rentalDay(start);
+    final date = start == null
+        ? 'the booked day'
+        : rentalDay(
+            service ? start.toUtc().add(const Duration(hours: 8)) : start);
     final steps = service
         ? const [
             'Request & payment',

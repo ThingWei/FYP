@@ -13,6 +13,7 @@ import { PaymentModel } from '../src/modules/payment/payment.model.js';
 import { NotificationModel } from '../src/modules/communication/notification.model.js';
 import { paymentAdapter } from '../src/integrations/paymentAdapter.js';
 import { agreementTerms } from '../src/modules/booking/agreementTerms.js';
+import { ServiceAgreementProofModel } from '../src/modules/booking/serviceAgreementProof.js';
 import { bookingAgreementTermsHash } from '../src/modules/booking/booking.service.js';
 
 const renter = { 'x-user-id': 'checkout-renter', 'x-user-roles': 'renter' };
@@ -27,7 +28,7 @@ before(async () => { mongo = await MongoMemoryServer.create(); await connectData
 after(async () => { paymentAdapter.authorize = originalAuthorize; await disconnectDatabase(); await mongo.stop(); });
 beforeEach(async () => {
   paymentAdapter.authorize = originalAuthorize;
-  await Promise.all([UserModel.deleteMany({}), ListingModel.deleteMany({}), BookingModel.deleteMany({}), RentalModel.deleteMany({}), PaymentModel.deleteMany({}), NotificationModel.deleteMany({})]);
+  await Promise.all([UserModel.deleteMany({}), ListingModel.deleteMany({}), BookingModel.deleteMany({}), RentalModel.deleteMany({}), PaymentModel.deleteMany({}), NotificationModel.deleteMany({}), ServiceAgreementProofModel.deleteMany({})]);
   for (const [authId, role, displayName] of [['checkout-renter', 'renter', 'Renter Name'], ['checkout-owner', 'owner', 'Original Owner'], ['checkout-other', 'renter', 'Other'], ['checkout-admin', 'admin', 'Admin']]) {
     await UserModel.create({ authId, roles: role === 'admin' ? ['admin'] : ['renter', 'owner'], activeRole: role, displayName, email: `${authId}@example.my`, verification: { documentType: 'mykad', status: 'approved', documents: [{ documentType: 'mykad', status: 'approved' }] } });
   }
@@ -46,7 +47,7 @@ test('terms are authenticated, versioned, type-specific and retain the original 
   await request(app).get('/api/v1/bookings/agreement-terms?listingType=unknown').set(renter).expect(422);
   const rental = await request(app).get('/api/v1/bookings/agreement-terms?listingType=physical').set(renter).expect(200);
   const service = await request(app).get('/api/v1/bookings/agreement-terms?listingType=service').set(renter).expect(200);
-  assert.equal(rental.body.data.version, 'renthub-rental-v2'); assert.equal(service.body.data.version, 'renthub-service-v2');
+  assert.equal(rental.body.data.version, 'renthub-rental-v3'); assert.equal(service.body.data.version, 'renthub-service-v3');
   assert.ok(!service.body.data.sections.some((section) => section.title === 'Care, return and extensions'));
   assert.equal(agreementTerms('renthub-booking-v1').termsHash, bookingAgreementTermsHash);
   await request(app).post('/api/v1/bookings').set(renter).send({ ...input, idempotencyKey: 'wrong-terms-type', agreementVersion: 'renthub-service-v2' }).expect(422);
@@ -190,6 +191,14 @@ test('service agreement omits physical duties and uses a normal booking record',
   const result = await request(app).get(`/api/v1/bookings/${created.body.data.publicId}/agreement`).set(renter).expect(200);
   assert.equal(result.body.data.record.status, 'booking_record'); assert.equal(result.body.data.booking.pricing.securityDeposit, 0);
   assert.equal(result.body.data.terms.version, 'renthub-service-v2');
+  const serviceId = created.body.data.publicId;
+  await pay('service-proof-approval', { bookingId: serviceId }).expect(201);
+  await request(app).patch(`/api/v1/bookings/${serviceId}/decision`).set(owner).send({ status: 'approved' }).expect(200);
+  const queued = await ServiceAgreementProofModel.findById(serviceId).select('+snapshot');
+  assert.equal(queued.status, 'queued');
+  assert.equal(queued.snapshot.termsVersion, 'renthub-service-v2');
+  assert.ok(queued.snapshot.ownerApprovedAt);
+  assert.equal(await PaymentModel.countDocuments({ bookingId: serviceId, type: 'capture' }), 0);
 });
 
 test('rejection voids the simulated hold and preserves accepted agreement history', async () => {

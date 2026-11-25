@@ -47,6 +47,26 @@ String appointmentDate(DateTime? value) {
   return '${value.day} ${months[value.month - 1]} ${value.year}';
 }
 
+String serviceAppointmentText(DateTime instant) {
+  final value = instant.toUtc().add(const Duration(hours: 8));
+  return '${appointmentDate(value)}, ${appointmentTime('${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}')}';
+}
+
+class ServiceSchedule extends StatelessWidget {
+  const ServiceSchedule({super.key, required this.start, required this.end});
+  final DateTime start, end;
+  @override
+  Widget build(BuildContext context) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('Service schedule', style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        Text('Starts: ${serviceAppointmentText(start)}'),
+        const SizedBox(height: 8),
+        Text('Ends: ${serviceAppointmentText(end)}'),
+      ]));
+}
+
 class RentalAppointments extends StatelessWidget {
   const RentalAppointments(
       {super.key,

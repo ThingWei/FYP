@@ -4,8 +4,8 @@ import { AppError } from '../../core/errors.js';
 import { BookingModel } from '../booking/booking.model.js';
 
 export async function assertNoOverdueReturn(renterId, now = new Date()) {
-  // Inclusive UTC-stored rental days become overdue after Malaysia midnight
-  // plus grace. Filter before limiting, including legacy non-midnight values.
+  // Saved Malaysian return time plus grace, with end-of-day fallback when no
+  // valid time exists. Filter before limiting, including legacy stored values.
   const rows = await RentalModel.aggregate([
     { $match: { renterId, ...overdueCandidateFilter(now) } },
     { $lookup: { from: BookingModel.collection.name, localField: 'bookingId', foreignField: 'publicId', as: 'closedBooking',

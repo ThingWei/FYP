@@ -19,6 +19,14 @@ class UserFacingError {
       final known = <String, String>{
         'CASE_CHANGED':
             'This case changed. Review the latest details before confirming.',
+        'CLAIM_NOT_COVERED':
+            'Damage waiver was not selected for this booking. Check the case for damage or deposit decisions.',
+        'CLAIM_EXISTS':
+            'A damage-waiver claim already exists for this rental. Open the case to see its status.',
+        'CLAIM_NOT_AVAILABLE':
+            'Damage-waiver claims apply only to physical-item rentals.',
+        'CLAIM_CLOSED':
+            'This claim already has a decision. Refresh the case to see the outcome.',
         'LISTING_HAS_OPEN_BOOKINGS':
             'Finish open bookings and resolve outstanding rentals or cases before deleting this listing.',
         'LISTING_DELETED':

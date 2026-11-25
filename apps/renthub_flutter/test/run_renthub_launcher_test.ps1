@@ -163,6 +163,10 @@ Assert-Launcher (-not (Test-RentHubApiReady)) 'API without appointment and priva
 $script:apiHealthFixture.data.capabilities += 'review-evidence-appointments-v1'
 Assert-Launcher (-not (Test-RentHubApiReady)) 'Old photo-review API cannot pass readiness'
 $script:apiHealthFixture.data.capabilities += @('admin-item-photo-assessment-v3', 'conditional-listing-deletion-v1', 'admin-case-workspace-v1')
+Assert-Launcher (-not (Test-RentHubApiReady)) 'API without service agreement proof cannot be reused.'
+$script:apiHealthFixture.data.capabilities += 'service-agreement-proof-v1'
+Assert-Launcher (-not (Test-RentHubApiReady)) 'API without saved return-time deadlines cannot be reused.'
+$script:apiHealthFixture.data.capabilities += 'return-appointment-deadline-v1'
 Assert-Launcher (Test-RentHubApiReady) 'Current API must pass'
 Assert-Launcher (Test-RentHubApiReady -Port 4321) 'Current API can run on a custom port'
 Assert-Launcher ($script:lastReadyUri -eq 'http://localhost:4321/api/v1/ready') 'Readiness uses the selected port'

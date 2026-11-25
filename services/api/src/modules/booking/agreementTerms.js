@@ -31,7 +31,11 @@ const registry = new Map([
   ['renthub-booking-v1', terms('renthub-booking-v1', 'legacy', legacyDetails.map((detail, i) => ({ title: ['Booking details', 'Care and return', 'Approval and payment', 'RentHub protection'][i], detail })), legacyDetails.join('\n'))],
   ['renthub-rental-v2', terms('renthub-rental-v2', 'physical', [...common, ...physical])],
   ['renthub-service-v2', terms('renthub-service-v2', 'service', [...common, ...service])],
+  ['renthub-rental-v3', terms('renthub-rental-v3', 'physical', [...common, ...physical.map(section => section.title === 'Care, return and extensions'
+    ? { ...section, detail: 'Return the item by the booked return date and time. The configured grace period applies before overdue checks. If no return time is recorded, the deadline is the end of the return day. Daily charges and full-day reservations remain unchanged. Request and obtain approval for any extra days through RentHub.' } : section)])],
+  ['renthub-service-v3', terms('renthub-service-v3', 'service', [...common, ...service.map(section => section.title === 'Booking record'
+    ? { ...section, detail: 'RentHub keeps the service agreement and recorded acceptance. A hash can be recorded on the configured blockchain as supporting proof. This does not create a separate service payment or escrow, certify service quality, or replace the agreed completion and dispute process.' } : section)])],
 ]);
 export const agreementVersions = [...registry.keys()];
 export const agreementTerms = (version) => registry.get(version);
-export const currentAgreementTerms = (listingType) => registry.get(listingType === 'service' ? 'renthub-service-v2' : 'renthub-rental-v2');
+export const currentAgreementTerms = (listingType) => registry.get(listingType === 'service' ? 'renthub-service-v3' : 'renthub-rental-v3');

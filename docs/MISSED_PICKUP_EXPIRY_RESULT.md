@@ -1,5 +1,7 @@
 # Missed pickup expiry
 
+Update, 25 November 2026: submitted handovers now also support an explicit **Item not handed over** Owner confirmation after the pickup day, which expires the booking and releases the eligible unused hold. They still do not expire automatically. See [the current action, safeguards and results](INLINE_NOTIFICATION_AND_CONFIRMED_EXPIRY_RESULT.md).
+
 23 November 2026
 
 Physical rentals with no submitted handover now expire when the **pickup calendar day ends**, rather than waiting until the return day. For pickup on 22 November 2026, expiry becomes due at 00:00 on 23 November in Malaysia. The pickup time itself is not an automatic cancellation deadline.

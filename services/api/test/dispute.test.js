@@ -426,6 +426,49 @@ test('renter returns an overdue disputed item without closing the case or moving
   await finish(rentalId, 'physical').expect(200);
 });
 
+test('an uncovered booking explains missing waiver without inventing an existing claim', async () => {
+  const { rentalId, bookingId } = await seedRental();
+  await BookingModel.updateOne({ publicId: bookingId }, { $set: { damageWaiverSelected: false } });
+  const opened = await raise(rentalId).expect(201);
+  const before = await PaymentModel.find({ bookingId }).lean();
+  const response = await request(app).post(`/api/v1/disputes/${opened.body.data.id}/claims`).set(owner).send({
+    description: 'The returned item needs inspection and a repair quotation.', amountRequested: 10, evidence: ['evidence://repair-quotation'],
+  }).expect(409);
+  assert.equal(response.body.error.code, 'CLAIM_NOT_COVERED');
+  const read = await request(app).get(`/api/v1/disputes/${opened.body.data.id}`).set(owner).expect(200);
+  assert.equal(read.body.data.damageWaiverCovered, false);
+  assert.equal(read.body.data.claim, undefined);
+  assert.equal(await ClaimModel.countDocuments(), 0);
+  assert.deepEqual(await PaymentModel.find({ bookingId }).lean(), before);
+});
+
+test('concurrent covered claims create one record and return a specific existing-claim error', async () => {
+  const { rentalId } = await seedRental();
+  const opened = await raise(rentalId).expect(201);
+  const send = () => request(app).post(`/api/v1/disputes/${opened.body.data.id}/claims`).set(owner).send({
+    description: 'The returned item needs inspection and a repair quotation.', amountRequested: 10, evidence: ['evidence://repair-quotation'],
+  });
+  const responses = await Promise.all([send(), send()]);
+  assert.deepEqual(responses.map(row => row.status).sort(), [201,409]);
+  assert.equal(responses.find(row => row.status === 409).body.error.code, 'CLAIM_EXISTS');
+  assert.equal(await ClaimModel.countDocuments(), 1);
+  const read = await request(app).get(`/api/v1/disputes/${opened.body.data.id}`).set(owner).expect(200);
+  assert.equal(read.body.data.damageWaiverCovered, true);
+  assert.equal(read.body.data.claim.rentalId, rentalId);
+});
+
+test('case detail retrieves an existing claim by its unique rental even with a historical case reference', async () => {
+  const { rentalId } = await seedRental();
+  const opened = await raise(rentalId).expect(201);
+  const response = await request(app).post(`/api/v1/disputes/${opened.body.data.id}/claims`).set(owner).send({
+    description: 'The returned item needs inspection and a repair quotation.', amountRequested: 10, evidence: ['evidence://repair-quotation'],
+  }).expect(201);
+  await ClaimModel.updateOne({ publicId: response.body.data.id }, { $set: { disputeId: 'RH-DSP-HISTORICAL' } });
+  const read = await request(app).get(`/api/v1/disputes/${opened.body.data.id}`).set(owner).expect(200);
+  assert.equal(read.body.data.claim.publicId, response.body.data.id);
+  await request(app).get(`/api/v1/disputes/${opened.body.data.id}`).set(outsider).expect(404);
+});
+
 for (const invalid of ['scheduled', 'unpaid', 'unacknowledged', 'service']) {
   test(`disputed return rejects ${invalid} without saving evidence`, async () => {
     const { rentalId, bookingId } = await seedRental(invalid === 'service' ? 'service' : 'physical');
@@ -437,7 +480,9 @@ for (const invalid of ['scheduled', 'unpaid', 'unacknowledged', 'service']) {
     if (invalid === 'unacknowledged') await RentalModel.updateOne({ publicId: rentalId }, { $set: {
       handover: { version: 2, handoverId: 'pending-receipt', receiptStatus: 'pending', recordedAt: new Date() },
     } });
-    await raise(rentalId, invalid === 'service' ? 'service' : 'physical', owner).expect(201);
+    // Service-quality complaints belong to the renter; this case tests the
+    // separate prohibition on physical returns for a disputed service.
+    await raise(rentalId, invalid === 'service' ? 'service' : 'physical', invalid === 'service' ? renter : owner).expect(201);
     const read = await request(app).get(`/api/v1/rentals/${rentalId}`).set(renter).expect(200);
     assert.equal(read.body.data.returnAllowed, false);
     await submitReturn(rentalId).expect(409);

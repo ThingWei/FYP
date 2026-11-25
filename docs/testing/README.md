@@ -6,12 +6,22 @@ It includes all 22 physical subcategories, peripherals and the separate service
 lifecycle. It does not add another business module or introduce Toys & Entertainment.
 
 - [Full priority-ordered cases and expected results](RENTHUB_FULL_PLATFORM_TEST_PLAN.md)
+- [Offline rental walkthrough with saved results](RENTHUB_RENTAL_CHECKLIST.html)
+- [Service agreement proof, appointment deadlines and claim recovery](../SERVICE_AGREEMENT_AND_RETURN_DEADLINES_RESULT.md)
+- [Inline notifications and Owner-confirmed missed-pickup expiry](../INLINE_NOTIFICATION_AND_CONFIRMED_EXPIRY_RESULT.md)
+- [Rental status, admin evidence and email verification results](../RENTAL_READINESS_AND_ADMIN_EVIDENCE_RESULT.md)
 - [Latest execution and remaining manual work](PLATFORM_TEST_EXECUTION_RESULT.md)
 - [Normal startup and supervisor operating guide](../../README.md)
 - [Overdue reminder and Owner-protection walkthrough](../OVERDUE_REMINDERS_AND_OWNER_PROTECTION_RESULT.md#verification-and-demonstration)
 - [Current trust, comparison, appointment and private-document walkthrough](../TRUST_COMPARISON_AND_REVIEW_EVIDENCE_RESULT.md#short-walkthrough)
 
 For new executions after 14 November 2026, include both physical appointment times in P0-09/P0-11/P0-16/P0-17, a private registration photo for Cars/Motorcycles in P0-08, and the separate MyKad holder photo/manual review in P0-05/P0-06. Check extension reserved-range blocking in P0-20 and collapsed saved proof in P0-26. Existing completed result sheets remain unchanged; these additions do not pass their earlier variants automatically.
+
+For executions after 25 November 2026, use the saved return **time plus grace**
+for P1-B03 overdue reminders, with end-of-day fallback when no valid time exists.
+In P0-18/P0-26 check overnight service dates and the separate agreement-hash proof.
+In P0-23 verify uncovered bookings show the missing-waiver explanation and existing
+claims load in their case. Historical sheets and recorded results are unchanged.
 
 ## What to do first
 

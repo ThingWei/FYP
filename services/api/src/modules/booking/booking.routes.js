@@ -14,6 +14,7 @@ import {
 export const bookingRouter = Router();
 bookingRouter.get('/agreement-terms', authenticate, query('listingType').isIn(['physical', 'service']), validate, bookingController.terms);
 bookingRouter.get('/:id/agreement', authenticate, bookingIdValidation, validate, bookingController.agreement);
+bookingRouter.post('/:id/agreement/proof', authenticate, bookingIdValidation, validate, bookingController.requestAgreementProof);
 
 bookingRouter.post(
   '/',

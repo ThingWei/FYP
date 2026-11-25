@@ -12,6 +12,8 @@ import { sendUnpaidPaymentReminders } from '../modules/booking/bookingPaymentRem
 import { expireDuePendingBookings } from '../modules/booking/bookingExpiry.js';
 import { expireUncollectedRentals } from '../modules/rental/uncollectedExpiry.js';
 import { runOverdueReminders } from '../modules/rental/overdueReminders.js';
+import { overdueCandidateFilter } from '../modules/rental/overduePolicy.js';
+import { runServiceAgreementProofJobs } from '../modules/booking/serviceAgreementProof.js';
 
 const state = {
   enabled: env.lifecycleJobsEnabled,
@@ -25,6 +27,8 @@ const state = {
 
 let interval;
 let paymentInterval;
+let overdueInterval;
+let overdueJobsRunning = false;
 let paymentJobsRunning = false;
 const paymentIntervalMs = 30_000;
 
@@ -108,7 +112,7 @@ async function sendPhysicalDueReminders(now, reminderHours) {
   });
   let sent = 0;
   for (const rental of rentals) {
-    const deadline = physicalRentalReturnDeadline(rental.endDate);
+    const deadline = physicalRentalReturnDeadline(rental.endDate, rental.returnTime);
     if (deadline < now || deadline > windowEnd) continue;
     const title = await bookingTitle(rental);
     await Promise.all([
@@ -137,19 +141,14 @@ async function sendPhysicalDueReminders(now, reminderHours) {
 }
 
 async function markOverdueRentals(now, graceHours) {
-  // endDate stores an inclusive calendar day, not its return-time instant.
-  // Only days before the current Malaysia day (after grace) have ended.
-  const cutoff = physicalRentalDate(new Date(now.getTime() - graceHours * 60 * 60 * 1000));
-  const rentals = await RentalModel.find({
-    listingType: 'physical',
-    status: 'active',
-    endDate: { $lt: cutoff },
-  });
+  const filter = { ...overdueCandidateFilter(now, graceHours), status: 'active' };
+  const rentals = await RentalModel.find(filter);
   let marked = 0;
   for (const rental of rentals) {
     await withOperationLock('listing-decision', rental.listingId, async (ensureOwned) => {
       await recoverListingOperations(rental.listingId, ensureOwned);
-      const claimed = await RentalModel.findOneAndUpdate({ _id: rental._id, status: 'active', endDate: { $lt: cutoff } }, {
+      if (await BookingModel.exists({ publicId: rental.bookingId, status: { $in: ['completed', 'cancelled', 'expired'] } })) return;
+      const claimed = await RentalModel.findOneAndUpdate({ ...filter, _id: rental._id }, {
         $set: { status: 'overdue', 'automation.overdueNotifiedAt': now, 'automation.lastProcessedAt': now },
       }, { new: true });
       if (!claimed) return;
@@ -242,8 +241,10 @@ export async function runLifecycleJobs({
     // Delivery failure must never roll back overdue status or prevent unrelated jobs.
     const overdueReminders = await runOverdueReminders({ now, graceHours })
       .catch(() => ({ unavailable: true }));
+    const serviceProofs = await runServiceAgreementProofJobs().catch(() => ({ unavailable: true }));
     state.lastResult = {
       overdueReminders,
+      serviceProofs,
       recoveredListings,
       expiredExtensions,
       voidedTerminalHolds,
@@ -265,6 +266,16 @@ export async function runLifecycleJobs({
   }
 }
 
+export async function runReturnDeadlineJobs({ now = new Date(), graceHours = env.overdueGraceHours } = {}) {
+  if (overdueJobsRunning) return { skipped: true };
+  overdueJobsRunning = true;
+  try {
+    const overdueRentals = await markOverdueRentals(now, graceHours);
+    const overdueReminders = await runOverdueReminders({ now, graceHours }).catch(() => ({ unavailable: true }));
+    return { overdueRentals, overdueReminders };
+  } finally { overdueJobsRunning = false; }
+}
+
 export function startLifecycleScheduler() {
   if (!env.lifecycleJobsEnabled || interval) return;
   state.enabled = true;
@@ -278,6 +289,11 @@ export function startLifecycleScheduler() {
     runPaymentDeadlineJobs().catch(() => console.error('Payment deadline check failed; it will be retried.'));
   }, paymentIntervalMs);
   paymentInterval.unref();
+  overdueInterval = setInterval(() => {
+    runReturnDeadlineJobs().catch(() => console.error('Return deadline check failed; it will be retried.'));
+    runServiceAgreementProofJobs().catch(() => console.error('Service agreement proof check will be retried.'));
+  }, 30_000);
+  overdueInterval.unref();
   interval = setInterval(() => {
     runLifecycleJobs().catch((error) =>
       console.error(`Lifecycle automation failed: ${error.message}`),
@@ -289,6 +305,8 @@ export function startLifecycleScheduler() {
 export function stopLifecycleScheduler() {
   if (interval) clearInterval(interval);
   if (paymentInterval) clearInterval(paymentInterval);
+  if (overdueInterval) clearInterval(overdueInterval);
+  overdueInterval = undefined;
   paymentInterval = undefined;
   interval = undefined;
   state.running = false;
@@ -299,6 +317,7 @@ export function lifecycleSchedulerStatus() {
     ...state,
     intervalMs: env.lifecycleJobIntervalMs,
     paymentIntervalMs,
+    returnDeadlineIntervalMs: 30_000,
     expiryMinutes: env.pendingBookingExpiryMinutes,
     reminderHours: env.lifecycleReminderHours,
     overdueGraceHours: env.overdueGraceHours,

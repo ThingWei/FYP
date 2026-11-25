@@ -427,7 +427,9 @@ class _LiveCheckoutPageState extends State<LiveCheckoutPage>
                                           const SizedBox(height: 8),
                                           Text('Booking ${booking!.id}'),
                                           Text(formatDateRange(
-                                              booking!.start, booking!.end)),
+                                              booking!.start, booking!.end,
+                                              service: booking!.listingType ==
+                                                  'service')),
                                           const SizedBox(height: 16),
                                           LiveBookingCharges(booking: booking!),
                                           if (changedTotal) ...[

@@ -183,6 +183,55 @@ class _HandoverPhotosSectionState extends State<HandoverPhotosSection> {
     }
   }
 
+  Future<void> confirmNotCollected({bool statusOnly = false}) async {
+    if (busy || !widget.owner) return;
+    final c = context.read<LiveRentHubController>();
+    final account = c.accountGeneration, ownerId = c.profile?.id;
+    final handoverId = latest(c).handover?.handoverId;
+    if (ownerId != widget.rental.ownerId) return;
+    bool current() =>
+        mounted && c.accountGeneration == account && c.profile?.id == ownerId;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      await c.refreshFocusedBooking(widget.rental.bookingId, widget.rental.id);
+      if (!current()) return;
+      setState(() => needsStatusCheck = false);
+      final rental = latest(c);
+      if (statusOnly || rental.status == 'expired') return;
+      if (rental.handover?.handoverId != handoverId ||
+          !rental.canConfirmNotCollected ||
+          c.disputeForRental(rental.id) != null) {
+        setState(() => error =
+            'This booking changed. Check its latest status or report an issue.');
+        return;
+      }
+      if (!mounted) return;
+      final confirmed = await confirmAction(context,
+          title: 'Item was not handed over?',
+          message:
+              'Confirm the item is still with you. This booking will expire and the unused payment hold, including the deposit, will be released.',
+          action: 'Expire booking',
+          actionFlex: const [1, 2]);
+      if (!current() || !confirmed) return;
+      await c.runRentalAction(rental, 'handover-not-completed',
+          owner: true,
+          body: {'handoverId': handoverId, 'confirmedNotHandedOver': true});
+    } catch (e) {
+      if (current() && latest(c).status != 'expired') {
+        setState(() {
+          needsStatusCheck = true;
+          error =
+              '${friendlyError(e)} Check the latest status before trying again.';
+        });
+      }
+    } finally {
+      if (current()) setState(() => busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.watch<LiveRentHubController>();
@@ -200,17 +249,19 @@ class _HandoverPhotosSectionState extends State<HandoverPhotosSection> {
         handoverDayReached(rental) &&
         record?.receiptStatus != 'processing';
     final issue = c.disputeForRental(rental.id);
-    final status = record == null
-        ? 'Not submitted yet'
-        : rental.awaitingReceipt
-            ? windowClosed(rental)
-                ? 'Handover needs review'
-                : record.receiptStatus == 'processing'
-                    ? 'Receipt confirmation processing'
-                    : 'Awaiting renter confirmation'
-            : record.receiptStatus == 'acknowledged'
-                ? 'Renter confirmed receipt'
-                : 'Renter confirmation was not recorded';
+    final status = ['expired', 'cancelled'].contains(rental.status)
+        ? rentalStatusLabel(rental.status)
+        : record == null
+            ? 'Not submitted yet'
+            : rental.awaitingReceipt
+                ? windowClosed(rental)
+                    ? 'Handover needs review'
+                    : record.receiptStatus == 'processing'
+                        ? 'Receipt confirmation processing'
+                        : 'Awaiting renter confirmation'
+                : record.receiptStatus == 'acknowledged'
+                    ? 'Renter confirmed receipt'
+                    : 'Renter confirmation was not recorded';
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.symmetric(vertical: 8),
@@ -235,6 +286,11 @@ class _HandoverPhotosSectionState extends State<HandoverPhotosSection> {
             if (rental.awaitingReceipt ||
                 record?.receiptStatus == 'acknowledged')
               Text(status, style: const TextStyle(fontWeight: FontWeight.w600)),
+            if (rental.nonCollectionConfirmedAt != null)
+              Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                      'Owner confirmed item not handed over · ${rentalEventTime(rental.nonCollectionConfirmedAt)}')),
             if (record == null)
               const Padding(
                   padding: EdgeInsets.only(top: 8),
@@ -344,7 +400,31 @@ class _HandoverPhotosSectionState extends State<HandoverPhotosSection> {
               const Text(
                   'Acknowledging receipt does not remove your right to report a problem.'),
             ],
-            if (!widget.owner && rental.awaitingReceipt)
+            if (widget.owner &&
+                c.profile!.id == rental.ownerId &&
+                rental.canConfirmNotCollected &&
+                issue == null)
+              Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: OutlinedButton.icon(
+                      onPressed: busy
+                          ? null
+                          : () =>
+                              confirmNotCollected(statusOnly: needsStatusCheck),
+                      icon: busy && (ModalRoute.of(context)?.isCurrent ?? true)
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2))
+                          : Icon(needsStatusCheck
+                              ? Icons.refresh
+                              : Icons.event_busy_outlined),
+                      label: Text(needsStatusCheck
+                          ? 'Check latest status'
+                          : 'Item not handed over'))),
+            if (!widget.owner &&
+                rental.awaitingReceipt &&
+                rental.status == 'scheduled')
               Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: Wrap(spacing: 12, runSpacing: 12, children: [

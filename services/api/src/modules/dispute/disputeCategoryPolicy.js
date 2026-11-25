@@ -1,7 +1,9 @@
 import { AppError } from '../../core/errors.js';
 import { overdueSummary } from '../rental/overduePolicy.js';
 export function availableDisputeCategories(rental, role, now = new Date()) {
-  if (rental.listingType !== 'physical') return ['service_quality', 'non_delivery', 'scope_mismatch', 'cancellation', 'communication', 'other'];
+  if (rental.listingType !== 'physical') return [
+    ...(role === 'renter' ? ['service_quality', 'non_delivery', 'scope_mismatch'] : []),
+    'cancellation', 'communication', 'other'];
   const started = rental.handover?.receiptStatus === 'acknowledged' || ['active', 'overdue', 'return_submitted', 'completion_pending'].includes(rental.status);
   const reviewingReceipt = rental.status === 'scheduled' && rental.handover?.receiptStatus === 'pending';
   return [...(started || role === 'renter' && reviewingReceipt ? ['damaged_item', 'missing_item'] : []),

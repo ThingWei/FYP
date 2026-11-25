@@ -44,6 +44,7 @@ class _LiveDisputePageState extends State<LiveDisputePage> {
   late String category;
   final List<String> evidenceRefs = [];
   bool refreshing = true, checked = false, closedByServer = false;
+  bool claimBusy = false;
   String? refreshError;
   int refreshGeneration = 0;
 
@@ -192,6 +193,16 @@ class _LiveDisputePageState extends State<LiveDisputePage> {
   }
 
   Future<void> submitClaim(Dispute dispute) async {
+    if (claimBusy) return;
+    setState(() => claimBusy = true);
+    try {
+      await _submitClaim(dispute);
+    } finally {
+      if (mounted) setState(() => claimBusy = false);
+    }
+  }
+
+  Future<void> _submitClaim(Dispute dispute) async {
     final amount = claimAmount;
     final details = claimDetails;
     final accepted = await InputValidation.showFormDialog<bool>(
@@ -264,6 +275,17 @@ class _LiveDisputePageState extends State<LiveDisputePage> {
         mounted) {
       try {
         final controller = context.read<LiveRentHubController>();
+        final account = controller.accountGeneration;
+        final row = await controller.loadDisputeCase(dispute.id);
+        if (!mounted || account != controller.accountGeneration) return;
+        if (controller.claimForRental(dispute.rentalId) != null) {
+          throw ApiException(409, 'A claim already exists',
+              code: 'CLAIM_EXISTS');
+        }
+        if (row['damageWaiverCovered'] == false) {
+          throw ApiException(409, 'Damage waiver was not selected',
+              code: 'CLAIM_NOT_COVERED');
+        }
         final evidence = await pickAndPreviewUpload(
           context,
           purpose: 'claim_evidence',
@@ -553,17 +575,28 @@ class _LiveDisputePageState extends State<LiveDisputePage> {
               icon: const Icon(Icons.forum_outlined),
               label: const Text('Open conversation')),
           if (widget.rental.listingType == 'physical' &&
-              (widget.owner || claim != null)) ...[
+              (claim != null ||
+                  widget.owner &&
+                      (!dispute.closed ||
+                          dispute.damageWaiverCovered == false))) ...[
             const SizedBox(height: 20),
             Text('Damage-waiver claim',
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
-            if (widget.owner && claim == null && !dispute.closed)
+            if (widget.owner &&
+                claim == null &&
+                !dispute.closed &&
+                dispute.damageWaiverCovered != false)
               FilledButton.tonalIcon(
-                onPressed: loading ? null : () => submitClaim(dispute),
+                onPressed:
+                    loading || claimBusy ? null : () => submitClaim(dispute),
                 icon: const Icon(Icons.health_and_safety_outlined),
                 label: const Text('Request damage-waiver review'),
               )
+            else if (widget.owner &&
+                claim == null &&
+                dispute.damageWaiverCovered == false)
+              const Text('Damage waiver was not selected for this booking.')
             else if (claim != null)
               Card(
                 child: ListTile(

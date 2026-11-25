@@ -72,13 +72,17 @@ class BookingAgreementDocument {
       this.ownerApprovedAt,
       this.recordStatus,
       this.demonstrationNetwork,
-      {this.proof});
+      {this.proof,
+      this.proofState = '',
+      this.canRecordProof = false});
   final Booking booking;
   final AgreementTerms? terms;
   final DateTime? renterAcceptedAt, ownerApprovedAt;
   final String recordStatus;
   final bool demonstrationNetwork;
   final BlockchainProof? proof;
+  final String proofState;
+  final bool canRecordProof;
   factory BookingAgreementDocument.fromJson(Map<String, dynamic> row) {
     if (row['booking'] is! Map ||
         row['history'] is! Map ||
@@ -97,6 +101,8 @@ class BookingAgreementDocument {
         date(history['ownerApprovedAt']),
         record['status'] as String? ?? 'unavailable',
         record['demonstrationNetwork'] == true,
+        proofState: record['proofState'] as String? ?? '',
+        canRecordProof: record['canRecordProof'] == true,
         proof: record['proof'] is Map
             ? BlockchainProof.fromJson(
                 Map<String, dynamic>.from(record['proof']))
@@ -116,7 +122,8 @@ class BlockchainProof {
     for (final entry in {
       'contractAddress': 'Contract address',
       'deploymentTransactionHash': 'Deployment transaction',
-      'lastTransactionHash': 'Latest recorded transaction'
+      'lastTransactionHash': 'Latest recorded transaction',
+      'digest': 'Agreement hash'
     }.entries) {
       final value = row[entry.key];
       if (value is String &&
@@ -167,20 +174,75 @@ class _LiveAgreementPageState extends State<LiveAgreementPage> {
   bool loading = true;
   String? error;
   int generation = 0;
+  bool proofBusy = false;
+  String? proofError;
+  Timer? proofRefresh;
+  int proofChecks = 0;
   @override
   void initState() {
     super.initState();
     _load();
   }
 
-  Future<void> _load() async {
+  @override
+  void dispose() {
+    proofRefresh?.cancel();
+    super.dispose();
+  }
+
+  Future<void> recordProof() async {
+    if (proofBusy || widget.bookingId == null) return;
+    final controller = context.read<LiveRentHubController>();
+    final account = controller.accountGeneration;
+    setState(() {
+      proofBusy = true;
+      proofError = null;
+    });
+    try {
+      final value = await controller.api
+          .request('POST', '/bookings/${widget.bookingId}/agreement/proof');
+      if (!mounted || account != controller.accountGeneration) return;
+      final saved = BookingAgreementDocument.fromJson(
+          Map<String, dynamic>.from(value as Map));
+      setState(() {
+        document = saved;
+        terms = saved.terms;
+        proofChecks = 0;
+      });
+      scheduleProofRefresh();
+    } catch (e) {
+      if (mounted && account == controller.accountGeneration) {
+        setState(() =>
+            proofError = 'Check the latest proof status before trying again.');
+        await _load(silent: true);
+      }
+    } finally {
+      if (mounted && account == controller.accountGeneration) {
+        setState(() => proofBusy = false);
+      }
+    }
+  }
+
+  void scheduleProofRefresh() {
+    proofRefresh?.cancel();
+    if (document?.proofState == 'pending' && proofChecks++ < 12) {
+      proofRefresh =
+          Timer(const Duration(seconds: 5), () => _load(silent: true));
+    }
+  }
+
+  Future<void> _load({bool silent = false}) async {
     final request = ++generation,
         c = context.read<LiveRentHubController>(),
-        account = c.profile?.id;
+        account = c.profile?.id,
+        accountGeneration = c.accountGeneration;
     bool current() =>
-        mounted && request == generation && c.profile?.id == account;
+        mounted &&
+        request == generation &&
+        c.profile?.id == account &&
+        c.accountGeneration == accountGeneration;
     setState(() {
-      loading = true;
+      if (!silent) loading = true;
       error = null;
     });
     try {
@@ -199,11 +261,21 @@ class _LiveAgreementPageState extends State<LiveAgreementPage> {
           setState(() {
             document = value;
             terms = value.terms;
+            proofError = null;
           });
+          scheduleProofRefresh();
         }
       }
     } catch (exception) {
-      if (current()) setState(() => error = friendlyError(exception));
+      if (current()) {
+        setState(() {
+          if (silent && document != null) {
+            proofError = 'Could not refresh proof. Try again.';
+          } else {
+            error = friendlyError(exception);
+          }
+        });
+      }
     } finally {
       if (current()) setState(() => loading = false);
     }
@@ -211,8 +283,7 @@ class _LiveAgreementPageState extends State<LiveAgreementPage> {
 
   String date(DateTime? value, String missing) {
     if (value == null) return missing;
-    final local = value.toLocal();
-    return '${local.day}/${local.month}/${local.year} at ${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}';
+    return rentalEventTime(value);
   }
 
   Widget section(String title, List<Widget> children) => Padding(
@@ -245,7 +316,9 @@ class _LiveAgreementPageState extends State<LiveAgreementPage> {
     final service = (booking?.listingType ?? widget.listingType) == 'service';
     final status = document?.recordStatus;
     final recordLabel = switch (status) {
-      'saved' => 'Rental record saved',
+      'saved' => document?.booking.listingType == 'service'
+          ? 'Service agreement proof saved'
+          : 'Rental record saved',
       'awaiting_approval' => 'Record available after Owner approval',
       'booking_record' => 'Service booking record',
       'not_created' => 'No supporting rental record was created',
@@ -310,10 +383,12 @@ class _LiveAgreementPageState extends State<LiveAgreementPage> {
                                       Text(booking == null
                                           ? widget.previewDates
                                           : formatDateRange(
-                                              booking.start, booking.end)),
+                                              booking.start, booking.end,
+                                              service: service)),
                                       if (service && booking != null)
-                                        Text(
-                                            'Scheduled: ${date(booking.start, '')} to ${date(booking.end, '')}'),
+                                        ServiceSchedule(
+                                            start: booking.start,
+                                            end: booking.end),
                                       if (booking == null)
                                         Text(widget.previewTotal),
                                       if (booking != null) ...[
@@ -393,7 +468,7 @@ class _LiveAgreementPageState extends State<LiveAgreementPage> {
                                                   Navigator.pop(context, terms),
                                           child: const Text(
                                               'I have reviewed these terms')),
-                                    if (document != null && !service)
+                                    if (document != null)
                                       Padding(
                                           padding:
                                               const EdgeInsets.only(top: 12),
@@ -407,16 +482,29 @@ class _LiveAgreementPageState extends State<LiveAgreementPage> {
                                               childrenPadding:
                                                   const EdgeInsets.all(16),
                                               children: [
-                                                const Text(
-                                                    'Saved rental record. The full agreement text is not stored here.'),
+                                                Text(service
+                                                    ? 'Proof of the saved service agreement.'
+                                                    : 'Saved rental record. The full agreement text is not stored here.'),
                                                 if (document!.proof == null)
-                                                  const Text(
-                                                      'Blockchain proof is not available for this record.')
+                                                  Text(service
+                                                      ? const {
+                                                            'pending':
+                                                                'Recording agreement proof…',
+                                                            'retry':
+                                                                'Proof could not be recorded yet. Try again.',
+                                                            'changed':
+                                                                'The agreement differs from the recorded proof.',
+                                                            'not_recorded':
+                                                                'No blockchain proof recorded yet.',
+                                                          }[document!
+                                                              .proofState] ??
+                                                          'Blockchain proof is unavailable on this connection.'
+                                                      : 'Blockchain proof is not available for this record.')
                                                 else ...[
                                                   Text(
                                                       document!.proof!.network),
                                                   Text(
-                                                      'Recorded state: ${document!.proof!.state ?? 'Not available'}'),
+                                                      'Recorded state: ${document!.proof!.state == 'agreement_recorded' ? 'Agreement recorded' : document!.proof!.state ?? 'Not available'}'),
                                                   Text(
                                                       'Recorded: ${rentalEventTime(document!.proof!.recordedAt)}'),
                                                   for (final entry in document!
@@ -442,6 +530,31 @@ class _LiveAgreementPageState extends State<LiveAgreementPage> {
                                                     const Text(
                                                         'No transaction references were recorded.'),
                                                 ],
+                                                if (proofError != null)
+                                                  Text(proofError!),
+                                                if (service)
+                                                  Wrap(
+                                                      spacing: 8,
+                                                      runSpacing: 8,
+                                                      children: [
+                                                        if (document!
+                                                            .canRecordProof)
+                                                          OutlinedButton(
+                                                              onPressed: proofBusy
+                                                                  ? null
+                                                                  : recordProof,
+                                                              child: Text(proofBusy
+                                                                  ? 'Please wait…'
+                                                                  : 'Record proof')),
+                                                        TextButton(
+                                                            onPressed: proofBusy
+                                                                ? null
+                                                                : () => _load(
+                                                                    silent:
+                                                                        true),
+                                                            child: const Text(
+                                                                'Refresh proof')),
+                                                      ]),
                                               ])),
                                     if (widget.bookingId != null)
                                       OutlinedButton(

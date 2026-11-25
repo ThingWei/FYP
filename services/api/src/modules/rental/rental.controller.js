@@ -6,6 +6,8 @@ import { rentalService } from './rental.service.js';
 const bodyData = (req) => matchedData(req, { locations: ['body'] });
 
 export const rentalController = {
+  confirmNotCollected: asyncHandler(async (req, res) => ok(res,
+    await rentalService.confirmNotCollected(req.params.id, bodyData(req), req.user))),
   acknowledgeHandover: asyncHandler(async (req, res) => ok(res,
     await rentalService.acknowledgeHandover(req.params.id, bodyData(req), req.user))),
   payExtension: asyncHandler(async (req, res) => ok(res, await rentalService.payExtension(req.params.id, bodyData(req), req.user))),

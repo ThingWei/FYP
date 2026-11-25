@@ -1,6 +1,10 @@
 # Renter-confirmed handover
 
-14 November 2026 follow-up: new physical bookings include pickup/delivery and return appointments, displayed during handover/return review. These do not change daily charges, booked-day eligibility or overdue deadlines. Legacy times remain unspecified. See [the appointment and private-evidence handoff](TRUST_COMPARISON_AND_REVIEW_EVIDENCE_RESULT.md).
+Update, 25 November 2026: an Owner can explicitly confirm **Item not handed over** after the pickup day for an eligible pending handover. This expires the linked records without deleting evidence. Automatic expiry of submitted handovers remains disabled. See [Owner-confirmed expiry](INLINE_NOTIFICATION_AND_CONFIRMED_EXPIRY_RESULT.md).
+
+25 November 2026 deadline update: saved return appointments now determine overdue checks, plus the configured grace period. Records without a valid saved time use the end of the return day. Daily charges and full-day reservations stay unchanged. See [service agreements and return deadlines](SERVICE_AGREEMENT_AND_RETURN_DEADLINES_RESULT.md).
+
+14 November 2026 follow-up: physical bookings gained pickup/delivery and return appointments displayed during handover/return review. See [the appointment and private-evidence handoff](TRUST_COMPARISON_AND_REVIEW_EVIDENCE_RESULT.md) for that earlier implementation.
 
 Implemented 12 November 2026 for physical rentals. Service bookings retain their
 existing start/delivery/completion flow. No live bookings, payments or protected

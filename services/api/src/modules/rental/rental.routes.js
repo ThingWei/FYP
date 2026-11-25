@@ -8,6 +8,7 @@ import {
   extensionRequestValidation,
   handoverValidation,
   handoverAcknowledgementValidation,
+  nonCollectionValidation,
   listRentalsValidation,
   rentalIdValidation,
   returnConfirmationValidation,
@@ -42,6 +43,8 @@ rentalRouter.get(
 );
 rentalRouter.post('/:id/handover/acknowledge', authenticate, authorize('renter'),
   handoverAcknowledgementValidation, validate, rentalController.acknowledgeHandover);
+rentalRouter.post('/:id/handover/not-completed', authenticate, authorize('owner'),
+  nonCollectionValidation, validate, rentalController.confirmNotCollected);
 rentalRouter.post(
   '/:id/handover',
   authenticate,

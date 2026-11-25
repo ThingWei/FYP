@@ -217,7 +217,7 @@ Rental-price references show advertised prices from approved sources. They are s
 | Feature | What to explain to the supervisor |
 | --- | --- |
 | Payments | Test payment outcomes are simulated. No real money is collected. |
-| Rental records | The blockchain runs locally on a demonstration network. It records supported physical-rental events; it does not certify an entire agreement or prove a user's identity. |
+| Rental records | The local blockchain records supported physical-rental events and optional service agreement-hash proofs. Service proof does not hold payments or certify quality or identity. |
 | Price suggestions | Estimates depend on available rental comparisons and the trained model. Some products have limited independent price evidence. Owners choose the final price. |
 | Photo/KYC checks | Automated checks assist administrator review. Passing a photo check does not prove authenticity or rightful ownership. |
 | Recommendations | Results use available browsing, saving and booking activity. Sparse history limits personalisation. |
