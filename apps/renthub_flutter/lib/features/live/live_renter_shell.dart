@@ -1754,6 +1754,8 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
                                   context, listing.ownerId),
                               icon: const Icon(Icons.account_circle_outlined),
                               label: Text(listing.ownerName)),
+                          if (!ownListing)
+                            BookingChatButton.forListing(listing: listing),
                         ]),
                   ],
                 ),
@@ -2071,6 +2073,7 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
                             padding: const EdgeInsets.only(bottom: 20),
                             child: DropdownButtonFormField<String>(
                               key: ValueKey('fulfilment-$fulfilmentMethod'),
+                              isExpanded: true,
                               initialValue: fulfilmentMethod,
                               decoration: const InputDecoration(
                                   labelText: 'Fulfilment'),

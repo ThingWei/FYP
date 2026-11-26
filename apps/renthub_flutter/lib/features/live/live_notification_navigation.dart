@@ -32,8 +32,8 @@ class NotificationTarget {
           'verification',
           'unavailable'
         ].contains(kind) ||
-        (const ['booking', 'chat', 'dispute'].contains(kind) &&
-            !_id(bookingId)) ||
+        (const ['booking', 'dispute'].contains(kind) && !_id(bookingId)) ||
+        (bookingId != null && !_id(bookingId)) ||
         (kind == 'chat' && !_id(threadId)) ||
         (kind == 'dispute' && (!_id(disputeId) || !_id(rentalId))) ||
         (['case_chat', 'admin_case'].contains(kind) && !_id(disputeId)) ||
@@ -133,6 +133,10 @@ class _LiveNotificationDestinationState
         destination = LiveChatPage.forCase(disputeId: target.disputeId!);
       } else if (target.kind == 'admin_case') {
         destination = AdminCaseWorkspace(disputeId: target.disputeId!);
+      } else if (target.kind == 'chat' && target.bookingId == null) {
+        final conversation = await c.getConversation(target.threadId!);
+        if (!current()) return;
+        destination = LiveChatPage(conversation: conversation);
       } else if (target.kind != 'unavailable') {
         await c.refreshFocusedBooking(target.bookingId!, target.rentalId);
         if (!current()) return;

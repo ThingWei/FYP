@@ -4,6 +4,13 @@ import { NotificationModel } from './notification.model.js';
 import { ThreadModel } from './thread.model.js';
 
 export const communicationRepository = {
+  ensureListingEnquiry: (listing, renterId, publicId) =>
+    ThreadModel.findOneAndUpdate(
+      { renterId, listingId: listing.publicId, kind: 'listing_enquiry' },
+      { $setOnInsert: { publicId, listingTitle: listing.title,
+        listingType: listing.listingType, ownerId: listing.ownerId,
+        participantIds: [renterId, listing.ownerId] } },
+      { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }),
   ensureThread: (booking, publicId) =>
     ThreadModel.findOneAndUpdate(
       { bookingId: booking.publicId },
@@ -30,7 +37,9 @@ export const communicationRepository = {
       { $match: { participantIds: userId } },
       { $sort: { createdAt: 1, _id: 1 } },
       { $set: { peer: { $arrayElemAt: [{ $filter: { input: '$participantIds', as: 'p', cond: { $ne: ['$$p', userId] } } }, 0] } } },
-      { $group: { _id: '$peer', thread: { $first: '$$ROOT' }, threadIds: { $push: '$publicId' }, bookingCount: { $sum: 1 }, lastCreated: { $max: '$createdAt' } } },
+      { $group: { _id: '$peer', thread: { $first: '$$ROOT' }, threadIds: { $push: '$publicId' },
+        bookingCount: { $sum: { $cond: [{ $ne: [{ $ifNull: ['$bookingId', null] }, null] }, 1, 0] } },
+        lastCreated: { $max: '$createdAt' } } },
       { $lookup: { from: MessageModel.collection.name, let: { ids: '$threadIds' }, pipeline: [
         { $match: { $expr: { $in: ['$threadId', '$$ids'] }, deletedFor: { $ne: userId } } },
         { $sort: { createdAt: -1, _id: -1 } }, { $limit: 1 },

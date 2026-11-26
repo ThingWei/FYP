@@ -74,6 +74,11 @@ class UserFacingError {
             'You already have a request for this listing at overlapping dates or times. Open it in Bookings to continue.',
         'BOOKING_REQUEST_IN_PROGRESS':
             'Your request is still processing. Check Bookings before trying again.',
+        'COMMUNICATION_BLOCKED':
+            'Messaging is unavailable between these accounts.',
+        'RECIPIENT_UNAVAILABLE':
+            'This user is currently unavailable for messages.',
+        'THREAD_CLOSED': 'This conversation is closed.',
         'MAPS_UNAVAILABLE':
             'Location search is unavailable. Try again or enter your listing location manually.',
         'MAPS_BUSY':

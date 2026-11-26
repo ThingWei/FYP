@@ -34,7 +34,8 @@ export async function notificationTarget(id, identity) {
   if (['thread', 'message'].includes(note.entityType)) {
     const message = note.entityType === 'message' ? await MessageModel.findOne({ publicId: note.entityId }).select('threadId').lean() : null;
     if (note.entityType === 'message' && !message) return unavailable;
-    const thread = await ThreadModel.findOne({ publicId: message?.threadId ?? note.entityId, participantIds: identity.authId }).select('bookingId publicId').lean();
+    const thread = await ThreadModel.findOne({ publicId: message?.threadId ?? note.entityId, participantIds: identity.authId }).select('bookingId publicId kind').lean();
+    if (thread?.kind === 'listing_enquiry') return { kind: 'chat', threadId: thread.publicId };
     return thread ? bookingTarget(thread.bookingId, 'chat', { threadId: thread.publicId }) : unavailable;
   }
   if (['dispute', 'claim'].includes(note.entityType)) {

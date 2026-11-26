@@ -511,6 +511,18 @@ class _LiveChatPageState extends State<LiveChatPage> {
       ),
       body: Column(
         children: [
+          if (widget.conversation!.isListingEnquiry)
+            Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.chat_bubble_outline, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                          child: Text(
+                              'Enquiry about ${widget.conversation!.listingTitle}')),
+                    ])),
           if (error != null && messages.isNotEmpty)
             MaterialBanner(content: Text(error!), actions: [
               TextButton(onPressed: () => _load(), child: const Text('Retry'))
@@ -530,7 +542,8 @@ class _LiveChatPageState extends State<LiveChatPage> {
                         ? const RentHubFeedbackState(
                             kind: FeedbackKind.empty,
                             title: 'Start the conversation',
-                            message: 'Say hello or ask about the booking.',
+                            message:
+                                'Say hello or ask about the listing or booking.',
                           )
                         : ListView.builder(
                             padding: const EdgeInsets.all(16),
@@ -567,6 +580,16 @@ class _LiveChatPageState extends State<LiveChatPage> {
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
                                       children: [
+                                        if (message.listingTitle.isNotEmpty &&
+                                            message.recalledAt == null)
+                                          Padding(
+                                              padding: const EdgeInsets.only(
+                                                  bottom: 6),
+                                              child: Text(
+                                                  'About: ${message.listingTitle}',
+                                                  style: Theme.of(context)
+                                                      .textTheme
+                                                      .labelMedium)),
                                         if (message.recalledAt != null)
                                           const Text('Message recalled',
                                               style: TextStyle(

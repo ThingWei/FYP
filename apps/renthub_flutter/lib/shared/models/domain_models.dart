@@ -1123,8 +1123,11 @@ class Message {
     this.recalledAt,
     this.revision = 0,
     this.deletedForMe = false,
+    this.listingTitle = '',
+    this.listingId = '',
   });
   final String id, threadId, text, senderId, recipientId;
+  final String listingId, listingTitle;
   final DateTime? readAt, createdAt;
   final MessageAttachment? attachment;
   final MessageLocation? location;
@@ -1161,6 +1164,12 @@ class Message {
         recalledAt: DateTime.tryParse('${json['recalledAt'] ?? ''}'),
         revision: (json['revision'] as num?)?.toInt() ?? 0,
         deletedForMe: json['deletedForMe'] == true,
+        listingId: json['listingContext'] is Map
+            ? json['listingContext']['listingId'] as String? ?? ''
+            : '',
+        listingTitle: json['listingContext'] is Map
+            ? displayCopy(json['listingContext']['title'] as String? ?? '')
+            : '',
       );
 }
 
@@ -1197,6 +1206,7 @@ class Conversation {
     this.otherParticipantId = '',
     this.threadIds = const [],
     this.bookingCount = 1,
+    this.kind = 'booking',
   });
 
   final String id, bookingId, listingTitle, otherParticipantName;
@@ -1206,12 +1216,14 @@ class Conversation {
   final String otherParticipantId;
   final List<String> threadIds;
   final int bookingCount;
+  final String kind;
+  bool get isListingEnquiry => kind == 'listing_enquiry';
 
   factory Conversation.fromJson(Map<String, dynamic> json) {
     final other = json['otherParticipant'] as Map<String, dynamic>? ?? const {};
     return Conversation(
       id: (json['publicId'] ?? json['id'] ?? json['_id']) as String,
-      bookingId: json['bookingId'] as String,
+      bookingId: json['bookingId'] as String? ?? '',
       listingTitle: displayCopy(json['listingTitle'] as String),
       otherParticipantName: other['displayName'] as String? ?? 'RentHub user',
       unreadCount: (json['unreadCount'] as num?)?.toInt() ?? 0,
@@ -1221,7 +1233,9 @@ class Conversation {
           ((json['threadIds'] as List?) ?? [json['publicId'] ?? json['id']])
               .whereType<String>()
               .toList(),
-      bookingCount: (json['bookingCount'] as num?)?.toInt() ?? 1,
+      bookingCount: (json['bookingCount'] as num?)?.toInt() ??
+          (json['bookingId'] == null ? 0 : 1),
+      kind: json['kind'] as String? ?? 'booking',
       lastMessageAt: json['lastMessageAt'] == null
           ? null
           : DateTime.parse(json['lastMessageAt'] as String),

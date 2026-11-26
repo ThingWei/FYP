@@ -4,6 +4,10 @@ import { created, ok } from '../../core/respond.js';
 import { communicationService } from './communication.service.js';
 
 export const communicationController = {
+  fromListing: asyncHandler(async (req, res) =>
+    ok(res, await communicationService.fromListing(req.params.listingId, req.user))),
+  getThread: asyncHandler(async (req, res) =>
+    ok(res, await communicationService.getThread(req.params.threadId, req.user))),
   participantProfile: asyncHandler(async (req, res) => ok(res, await communicationService.participantProfile(req.params.threadId, req.user))),
   changeMessage: asyncHandler(async (req, res) => ok(res, await communicationService.changeMessage(req.params.messageId, matchedData(req, { locations: ['body'] }), req.user))),
   notificationTarget: asyncHandler(async (req, res) =>

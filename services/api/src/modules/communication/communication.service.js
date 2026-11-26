@@ -8,6 +8,7 @@ import { MessageModel } from './message.model.js';
 import { ThreadModel } from './thread.model.js';
 import { availableTrustProfile } from '../user/trust.service.js';
 import { BookingModel } from '../booking/booking.model.js';
+import { ListingModel } from '../listing/listing.model.js';
 import { UserModel } from '../user/user.model.js';
 import { communicationRepository } from './communication.repository.js';
 import { ensureBookingThread, notifyUser } from './notification.service.js';
@@ -116,6 +117,37 @@ export const communicationService = {
     return { ...thread.toJSON(), otherParticipant: { id: peerId, displayName: peer?.displayName ?? 'RentHub user' } };
   },
 
+  async fromListing(listingId, identity) {
+    const renter = await requireActiveUser(identity);
+    if (!renter.roles.includes('renter')) throw new AppError('Renter role is required', 403, 'FORBIDDEN');
+    const listing = await ListingModel.findOne({ publicId: listingId, status: 'active', deletedAt: null });
+    if (!listing) throw new AppError('Listing is unavailable', 404, 'NOT_FOUND');
+    if (listing.ownerId === renter.authId) throw new AppError('You cannot enquire about your own listing', 400, 'OWN_LISTING');
+    const owner = await UserModel.findOne({ authId: listing.ownerId });
+    if (!owner || owner.accountStatus !== 'active' || !owner.roles.includes('owner')) {
+      throw new AppError('Owner is unavailable', 409, 'RECIPIENT_UNAVAILABLE');
+    }
+    if (renter.blockedUserIds.includes(owner.authId) || owner.blockedUserIds.includes(renter.authId)) {
+      throw new AppError('Messaging is unavailable between these accounts', 403, 'COMMUNICATION_BLOCKED');
+    }
+    let thread;
+    try { thread = await communicationRepository.ensureListingEnquiry(listing, renter.authId, publicId('THR')); }
+    catch (error) {
+      if (error.code !== 11000) throw error;
+      thread = await ThreadModel.findOne({ renterId: renter.authId, listingId, kind: 'listing_enquiry' });
+      if (!thread) throw error;
+    }
+    if (thread.status !== 'open') throw new AppError('Conversation is closed', 409, 'THREAD_CLOSED');
+    return { ...thread.toJSON(), otherParticipant: { id: owner.authId, displayName: owner.displayName } };
+  },
+
+  async getThread(threadId, identity) {
+    const thread = await participantThread(threadId, identity);
+    const peerId = thread.participantIds.find(id => id !== identity.authId);
+    const peer = await UserModel.findOne({ authId: peerId }).select('displayName').lean();
+    return { ...thread.toJSON(), otherParticipant: { id: peerId, displayName: peer?.displayName ?? 'RentHub user' } };
+  },
+
   async listThreads(identity, query) {
     await requireActiveUser(identity);
     const { page, limit } = pages(query);
@@ -208,7 +240,8 @@ export const communicationService = {
         size: uploaded.size,
       };
     }
-    const fingerprint=createHash('sha256').update(JSON.stringify([recipientId,input.text?.trim()??'',input.attachmentRef??null,input.location?[input.location.latitude,input.location.longitude,input.location.label.trim()]:null])).digest('hex');
+    const fingerprint=createHash('sha256').update(JSON.stringify([recipientId,input.text?.trim()??'',input.attachmentRef??null,input.location?[input.location.latitude,input.location.longitude,input.location.label.trim()]:null,
+      ...(thread.kind === 'listing_enquiry' ? ['listing_enquiry', thread.listingId] : [])])).digest('hex');
     const replay=async()=>{
       const previous=await MessageModel.findOne({senderId:sender.authId,clientMessageId:input.clientMessageId}).select('+sendFingerprint');
       if(!previous || previous.sendFingerprint!==fingerprint || previous.deletedFor.includes(sender.authId))throw new AppError('This message attempt changed. Start a new message.',409,'MESSAGE_SEND_CONFLICT');
@@ -223,6 +256,9 @@ export const communicationService = {
       senderId: sender.authId,
       recipientId,
       text: input.text?.trim() ?? '',
+      ...(thread.kind === 'listing_enquiry' && { listingContext: {
+        listingId: thread.listingId, title: thread.listingTitle, listingType: thread.listingType,
+      } }),
       ...(attachment && { attachment }),
       ...(input.location && { location: input.location }),
       ...(input.clientMessageId && {clientMessageId:input.clientMessageId,sendFingerprint:fingerprint}),

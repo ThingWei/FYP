@@ -27,6 +27,11 @@ const messageSchema = new mongoose.Schema(
     senderId: { type: String, required: true, index: true },
     recipientId: { type: String, required: true, index: true },
     text: { type: String, trim: true, maxlength: 2000, default: '' },
+    listingContext: { type: new mongoose.Schema({
+      listingId: { type: String, required: true },
+      title: { type: String, required: true },
+      listingType: { type: String, enum: ['physical', 'service'], required: true },
+    }, { _id: false }), default: undefined },
     attachment: { type: attachmentSchema, default: undefined },
     location: { type: new mongoose.Schema({
       latitude: { type: Number, required: true, min: -90, max: 90 },

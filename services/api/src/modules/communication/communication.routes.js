@@ -11,6 +11,8 @@ import { disputeChat } from '../dispute/disputeChat.service.js';
 import { caseMessagesValidation, caseMessageSendValidation } from '../dispute/dispute.validation.js';
 import {
   bookingThreadValidation,
+  listingThreadValidation,
+  threadValidation,
   deviceIdValidation,
   deviceRegistrationValidation,
   markReadValidation,
@@ -74,6 +76,10 @@ communicationRouter.post(
   validate,
   communicationController.fromBooking,
 );
+communicationRouter.post('/threads/from-listing/:listingId',
+  listingThreadValidation, validate, communicationController.fromListing);
+communicationRouter.get('/threads/:threadId',
+  threadValidation, validate, communicationController.getThread);
 communicationRouter.get(
   '/threads/:threadId/messages',
   threadMessagesValidation,

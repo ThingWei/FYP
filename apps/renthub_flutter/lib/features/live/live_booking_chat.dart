@@ -7,8 +7,13 @@ import 'live_renthub_controller.dart';
 
 class BookingChatButton extends StatefulWidget {
   const BookingChatButton(
-      {super.key, required this.booking, this.owner = false});
-  final Booking booking;
+      {super.key, required Booking this.booking, this.owner = false})
+      : listing = null;
+  const BookingChatButton.forListing({super.key, required Listing this.listing})
+      : booking = null,
+        owner = false;
+  final Booking? booking;
+  final Listing? listing;
   final bool owner;
 
   @override
@@ -19,8 +24,15 @@ class _BookingChatButtonState extends State<BookingChatButton> {
   bool loading = false;
 
   bool canOpen(LiveRentHubController controller) {
+    final listing = widget.listing;
+    if (listing != null) {
+      return controller.profile?.roles.contains(UserRole.renter) == true &&
+          listing.ownerId.isNotEmpty &&
+          controller.profile?.id != listing.ownerId &&
+          listing.status == 'active';
+    }
     final participant =
-        widget.owner ? widget.booking.ownerId : widget.booking.renterId;
+        widget.owner ? widget.booking!.ownerId : widget.booking!.renterId;
     return participant.isNotEmpty && controller.profile?.id == participant;
   }
 
@@ -29,16 +41,18 @@ class _BookingChatButtonState extends State<BookingChatButton> {
     if (loading || !canOpen(controller)) return;
     final generation = controller.accountGeneration;
     final account = controller.profile?.id;
-    final bookingId = widget.booking.id;
+    final sourceId = widget.booking?.id ?? widget.listing!.id;
     bool current() =>
         mounted &&
         controller.accountGeneration == generation &&
         controller.profile?.id == account &&
-        widget.booking.id == bookingId &&
+        (widget.booking?.id ?? widget.listing?.id) == sourceId &&
         canOpen(controller);
     setState(() => loading = true);
     try {
-      final conversation = await controller.bookingConversation(bookingId);
+      final conversation = widget.listing == null
+          ? await controller.bookingConversation(sourceId)
+          : await controller.listingConversation(sourceId);
       if (!mounted || !current()) return;
       await Navigator.push<void>(
           context,

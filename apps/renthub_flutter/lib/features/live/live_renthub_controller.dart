@@ -2644,6 +2644,26 @@ class LiveRentHubController extends ChangeNotifier {
     return Conversation.fromJson(Map<String, dynamic>.from(data as Map));
   }
 
+  Future<Conversation> listingConversation(String listingId) async {
+    final account = _accountGeneration;
+    final data = await api.request('POST',
+        '/messages/threads/from-listing/${Uri.encodeComponent(listingId)}');
+    if (!_sameAccount(account)) {
+      throw ApiException(401, 'Your session changed.');
+    }
+    return Conversation.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
+  Future<Conversation> getConversation(String threadId) async {
+    final account = _accountGeneration;
+    final data = await api.request(
+        'GET', '/messages/threads/${Uri.encodeComponent(threadId)}');
+    if (!_sameAccount(account)) {
+      throw ApiException(401, 'Your session changed.');
+    }
+    return Conversation.fromJson(Map<String, dynamic>.from(data as Map));
+  }
+
   Future<List<Message>> loadMessages(String threadId) async => _models(
         await api.request('GET', '/messages/threads/$threadId/messages'),
         Message.fromJson,

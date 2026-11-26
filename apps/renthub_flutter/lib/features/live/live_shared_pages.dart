@@ -163,7 +163,7 @@ class _LiveMessagesPageState extends State<LiveMessagesPage> {
                               ? 'No conversations yet'
                               : 'Messages unavailable',
                       message: page?.error == null
-                          ? 'A conversation is created automatically when you request a booking.'
+                          ? 'Chat with an Owner from a listing, or open a conversation from your booking details.'
                           : friendlyError(page!.error!),
                       actionLabel: 'Refresh',
                       onAction: _refresh,
@@ -200,7 +200,9 @@ class _LiveMessagesPageState extends State<LiveMessagesPage> {
                         ),
                         Text(
                           conversation.lastMessageText.isEmpty
-                              ? 'Booking conversation ready'
+                              ? conversation.bookingCount == 0
+                                  ? 'Listing enquiry ready'
+                                  : 'Booking conversation ready'
                               : conversation.lastMessageText,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

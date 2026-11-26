@@ -3,7 +3,8 @@ import mongoose from 'mongoose';
 const threadSchema = new mongoose.Schema(
   {
     publicId: { type: String, required: true, unique: true, index: true },
-    bookingId: { type: String, required: true, unique: true, index: true },
+    kind: { type: String, enum: ['booking', 'listing_enquiry'], default: 'booking' },
+    bookingId: { type: String, required() { return this.kind !== 'listing_enquiry'; } },
     listingId: { type: String, required: true, index: true },
     listingTitle: { type: String, required: true, trim: true },
     listingType: { type: String, enum: ['physical', 'service'], required: true },
@@ -37,6 +38,12 @@ const threadSchema = new mongoose.Schema(
 );
 
 threadSchema.index({ participantIds: 1, lastMessageAt: -1 });
+threadSchema.index({ bookingId: 1 }, { name: 'bookingId_present_unique', unique: true,
+  partialFilterExpression: { bookingId: { $type: 'string' } } });
+threadSchema.index({ renterId: 1, listingId: 1, kind: 1 }, {
+  name: 'listing_enquiry_unique', unique: true,
+  partialFilterExpression: { kind: 'listing_enquiry' },
+});
 
 export const ThreadModel =
   mongoose.models.CommunicationThread ??

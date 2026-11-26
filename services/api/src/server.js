@@ -8,6 +8,7 @@ import { registerSocket } from './socket/registerSocket.js';
 import { startPriceSyncScheduler, stopPriceSyncScheduler } from './operations/priceSyncJobs.js';
 import { drainPriceSyncJobs } from './modules/listing/priceSync.service.js';
 import { MessageModel } from './modules/communication/message.model.js';
+import { ensureThreadIndexes } from './modules/communication/threadIndexes.js';
 import {
   startLifecycleScheduler,
   stopLifecycleScheduler,
@@ -16,6 +17,7 @@ import {
 validateEnv();
 await connectDatabase();
 await MessageModel.init();
+await ensureThreadIndexes();
 const server = http.createServer(app);
 registerSocket(new Server(server, { cors: { origin: env.corsOrigins } }));
 startLifecycleScheduler();

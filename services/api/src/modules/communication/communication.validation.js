@@ -17,6 +17,14 @@ export const paginationValidation = [
 export const bookingThreadValidation = [
   param('bookingId').matches(/^RH-(?:BKG|SVC)-\d{4}-[A-Z0-9]+$/i),
 ];
+export const listingThreadValidation = [
+  param('listingId').matches(/^l-[a-z\d-]+$/i),
+  body().custom(value => {
+    if (Object.keys(value ?? {}).length) throw new Error('Listing enquiries do not accept extra fields');
+    return true;
+  }),
+];
+export const threadValidation = [threadId];
 
 export const threadMessagesValidation = [threadId, ...paginationValidation];
 threadMessagesValidation.push(query('before').optional().matches(/^MSG-[A-Z0-9-]+$/i));
