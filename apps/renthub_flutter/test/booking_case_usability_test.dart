@@ -226,14 +226,18 @@ void main() {
       await t.tap(find.text('Save times'));
       await t.pumpAndSettle();
       expect(find.text('Choose both times.'), findsOneWidget);
-      fillTimes(t, 9, 8);
+      fillTimes(t, 21, 20);
       await t.pumpAndSettle();
+      final returnHours =
+          t.widget<DropdownButton<int>>(find.byType(DropdownButton<int>).at(2));
+      expect(returnHours.items!.firstWhere((row) => row.value == 20).enabled,
+          isFalse);
       await t.tap(find.text('Save times'));
       await t.pumpAndSettle();
-      expect(find.textContaining('Return must be later'), findsOneWidget);
+      expect(find.text('Choose both times.'), findsOneWidget);
       t
           .widget<DropdownButton<int>>(find.byType(DropdownButton<int>).at(2))
-          .onChanged!(10);
+          .onChanged!(22);
       await t.pumpAndSettle();
       t
           .widget<DropdownButton<int>>(find.byType(DropdownButton<int>).at(3))

@@ -57,6 +57,8 @@ class UserFacingError {
             'This reason is unavailable at the current rental stage. Choose another reason.',
         'APPOINTMENT_TIME_PASSED':
             'This time has passed. Choose a later appointment time.',
+        'SERVICE_START_TOO_EARLY':
+            'Wait until the booked start time before starting this service.',
         'DUPLICATE_SAVED_PLACE': 'This place is already saved.',
         'PAYMENT_WINDOW_EXPIRED':
             'Your 10-minute payment window has expired. No payment was taken. Choose dates again to start a new checkout.',
@@ -69,7 +71,7 @@ class UserFacingError {
         'LISTING_PHOTO_TOO_LARGE':
             'Choose listing photos that are 10 MB or smaller.',
         'DUPLICATE_PENDING_BOOKING':
-            'You already have a request for this item on overlapping dates. Open it in Bookings to continue.',
+            'You already have a request for this listing at overlapping dates or times. Open it in Bookings to continue.',
         'BOOKING_REQUEST_IN_PROGRESS':
             'Your request is still processing. Check Bookings before trying again.',
         'MAPS_UNAVAILABLE':

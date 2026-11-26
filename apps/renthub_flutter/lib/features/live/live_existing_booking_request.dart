@@ -15,7 +15,8 @@ class ExistingBookingRequest {
       return null;
     }
     final id = (error.details as Map)['bookingId'];
-    if (id is! String || !RegExp(r'^RH-BKG-\d{4}-[A-Z0-9]+$').hasMatch(id)) {
+    if (id is! String ||
+        !RegExp(r'^RH-(?:BKG|SVC)-\d{4}-[A-Z0-9]+$').hasMatch(id)) {
       return null;
     }
     return ExistingBookingRequest(id);
@@ -30,8 +31,8 @@ Future<bool> offerExistingBookingRequest(BuildContext context, Object error,
       context: context,
       builder: (context) => rentHubDialog(
             title: const Text('You already have a request'),
-            content: const Text(
-                'You have a pending request for this item on overlapping dates. '
+            content: Text(
+                '${existing.bookingId.startsWith('RH-SVC-') ? 'You have a pending request for this service at overlapping times.' : 'You have a pending request for this item on overlapping dates.'} '
                 'Open it to continue payment or check its progress. To change dates, cancel that request first.'),
             actions: [
               TextButton(

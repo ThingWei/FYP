@@ -6,6 +6,7 @@ import 'live_delivery_advice.dart';
 import 'live_contact_profile.dart';
 import 'live_listing_gallery.dart';
 import 'live_booking_summary.dart';
+import 'live_booking_chat.dart';
 import 'live_notification_icon.dart';
 import 'live_booking_filters.dart';
 import '../../shared/widgets/renthub_dialog.dart';
@@ -2468,6 +2469,7 @@ class _LiveRenterBookingsPageState extends State<LiveRenterBookingsPage> {
                             BookingListingLink(booking: booking),
                             const SizedBox(height: 6),
                             BookingDetailLinks(children: [
+                              BookingChatButton(booking: booking),
                               BookingLocationsButton(bookingId: booking.id),
                               if (booking.ownerId.isNotEmpty)
                                 TextButton.icon(

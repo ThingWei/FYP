@@ -155,6 +155,98 @@ async function authorizeBooking(bookingId, headers = renter) {
   return response;
 }
 
+function createServiceBooking(idempotencyKey, startDate = '2026-10-03T14:00:00.000Z') {
+  return request(app).post('/api/v1/bookings').set(renter).send({
+    listingId: 'l-photo', idempotencyKey, startDate, endDate: startDate,
+    serviceVenue: 'Glasshouse Seputeh, Kuala Lumpur',
+    serviceLocation: { displayAddress: 'Glasshouse Seputeh, Kuala Lumpur',
+      coordinates: { latitude: 3.11, longitude: 101.68 } },
+    agreementAccepted: true, agreementVersion: 'renthub-booking-v1',
+  });
+}
+
+test('service requests reject overlapping unpaid and paid duplicates while preserving retry and separate appointments', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-02T00:00:00Z') });
+  const first = await createServiceBooking('service:first');
+  assert.equal(first.status, 201, JSON.stringify(first.body));
+  const id = first.body.data.id;
+  const duplicate = await createServiceBooking('service:duplicate');
+  assert.equal(duplicate.status, 409);
+  assert.equal(duplicate.body.error.code, 'DUPLICATE_PENDING_BOOKING');
+  assert.equal(duplicate.body.error.details.bookingId, id);
+  const retry = await createServiceBooking('service:first');
+  assert.equal(retry.status, 201);
+  assert.equal(retry.body.data.id, id);
+  await authorizeBooking(id);
+  const paidDuplicate = await createServiceBooking('service:paid-duplicate', '2026-10-03T15:00:00Z');
+  assert.equal(paidDuplicate.status, 409);
+  assert.equal(paidDuplicate.body.error.details.bookingId, id);
+  assert.equal(await BookingModel.countDocuments(), 1);
+  assert.equal(await PaymentModel.countDocuments(), 1);
+  // A distinct session starting exactly when the first ends remains bookable.
+  const next = await createServiceBooking('service:next-session', '2026-10-03T17:00:00Z');
+  assert.equal(next.status, 201, JSON.stringify(next.body));
+  const otherDay = await createServiceBooking('service:another-day', '2026-10-04T14:00:00Z');
+  assert.equal(otherDay.status, 201, JSON.stringify(otherDay.body));
+});
+
+test('concurrent service checkouts with different keys create one overlapping request', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-02T00:00:00Z') });
+  const responses = await Promise.all([
+    createServiceBooking('service:concurrent-a'),
+    createServiceBooking('service:concurrent-b', '2026-10-03T15:00:00Z'),
+  ]);
+  assert.deepEqual(responses.map(row => row.status).sort(), [201, 409]);
+  const saved = responses.find(row => row.status === 201).body.data;
+  const conflict = responses.find(row => row.status === 409).body.error;
+  assert.equal(conflict.code, 'DUPLICATE_PENDING_BOOKING');
+  assert.equal(conflict.details.bookingId, saved.id);
+  assert.equal(await BookingModel.countDocuments(), 1);
+  assert.equal(await ThreadModel.countDocuments(), 1);
+  assert.equal(await PaymentModel.countDocuments(), 0);
+});
+
+test('cancelled and expired service requests do not prevent a new appointment', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-02T00:00:00Z') });
+  for (const status of ['cancelled', 'expired', 'rejected']) {
+    const created = await createServiceBooking(`service:old-${status}`);
+    assert.equal(created.status, 201, JSON.stringify(created.body));
+    await BookingModel.updateOne({ publicId: created.body.data.id }, { $set: { status } });
+  }
+  const fresh = await createServiceBooking('service:fresh-request');
+  assert.equal(fresh.status, 201, JSON.stringify(fresh.body));
+});
+
+test('service cannot start on a future day or before its time, and captures payment once at the start boundary', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-02T14:00:00Z') });
+  const created = await createServiceBooking('service:start-boundary');
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const bookingId = created.body.data.id;
+  await authorizeBooking(bookingId);
+  await request(app).patch(`/api/v1/bookings/${bookingId}/decision`)
+    .set(serviceOwner).send({ status: 'approved' }).expect(200);
+  const rental = await RentalModel.findOne({ bookingId }).lean();
+  const url = `/api/v1/rentals/${rental.publicId}/start-service`;
+  for (const elapsed of [0, 86400000 - 1]) {
+    t.mock.timers.tick(elapsed);
+    const early = await request(app).post(url).set(serviceOwner);
+    assert.equal(early.status, 409, JSON.stringify(early.body));
+    assert.equal(early.body.error.code, 'SERVICE_START_TOO_EARLY');
+    assert.equal((await RentalModel.findById(rental._id)).status, 'scheduled');
+    assert.equal((await BookingModel.findOne({ publicId: bookingId })).status, 'approved');
+    assert.equal((await BookingModel.findOne({ publicId: bookingId })).paymentStatus, 'authorized');
+    assert.equal(await PaymentModel.countDocuments({ bookingId, type: 'capture' }), 0);
+    assert.equal(await NotificationModel.countDocuments({ type: 'service_started' }), 0);
+  }
+  t.mock.timers.tick(1);
+  const started = await request(app).post(url).set(serviceOwner);
+  assert.equal(started.status, 200, JSON.stringify(started.body));
+  assert.equal(started.body.data.status, 'active');
+  await request(app).post(url).set(serviceOwner).expect(409);
+  assert.equal(await PaymentModel.countDocuments({ bookingId, type: 'capture' }), 1);
+  assert.equal(await NotificationModel.countDocuments({ type: 'service_started' }), 1);
+});
+
 async function acknowledgeHandover(rentalId) {
   const saved = await RentalModel.findOne({ publicId: rentalId });
   return request(app).post(`/api/v1/rentals/${rentalId}/handover/acknowledge`).set(renter)

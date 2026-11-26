@@ -337,6 +337,10 @@ export const rentalService = {
       if (rental.listingType !== 'service' || rental.status !== 'scheduled') {
         throw new AppError('Service cannot be started', 409, 'INVALID_RENTAL_STATE');
       }
+      if (!rental.startDate || rental.startDate > new Date()) {
+        throw new AppError('Wait until the booked start time before starting this service.',
+          409, 'SERVICE_START_TOO_EARLY');
+      }
       rental.status = 'active';
       const booking = await linkedBooking(rental);
       await captureBookingPayment(booking);

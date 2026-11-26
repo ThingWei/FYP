@@ -9,14 +9,19 @@ bool appointmentTimeAvailable(DateTime day, TimeOfDay time, {DateTime? now}) =>
         .isAfter((now ?? DateTime.now()).toUtc());
 
 Future<TimeOfDay?> chooseAvailableServiceTime(
-    BuildContext context, DateTime day, TimeOfDay time) async {
+    BuildContext context, DateTime day, TimeOfDay time,
+    {DateTime Function()? clock}) async {
   final result = await showModalBottomSheet<RentalAppointmentSelection>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       constraints: const BoxConstraints(maxWidth: 560),
       builder: (_) => _AppointmentSheet(
-          pickupDate: day, returnDate: day, pickup: time, serviceOnly: true));
+          pickupDate: day,
+          returnDate: day,
+          pickup: time,
+          serviceOnly: true,
+          clock: clock));
   return result?.pickup;
 }
 
@@ -235,21 +240,17 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
                       child: DropdownButton<T>(
                     value: value,
                     isExpanded: true,
+                    menuMaxHeight: 320,
                     hint: Text(label),
                     items: items,
                     onChanged: change,
                   )),
                 )));
-    final hour = time == null
-        ? null
-        : time.hourOfPeriod == 0
-            ? 12
-            : time.hourOfPeriod;
-    final period = time?.period ?? DayPeriod.pm;
-    bool allowed(int h, int m, DayPeriod p) {
-      final value =
-          TimeOfDay(hour: h % 12 + (p == DayPeriod.pm ? 12 : 0), minute: m);
-      if (!appointmentTimeAvailable(date, value, now: widget.clock?.call())) {
+    final hour = time?.hour;
+    final now = widget.clock?.call() ?? DateTime.now();
+    bool allowed(int h, int m) {
+      final value = TimeOfDay(hour: h, minute: m);
+      if (!appointmentTimeAvailable(date, value, now: now)) {
         return false;
       }
       return title != 'Return' ||
@@ -258,11 +259,16 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
               .isAfter(malaysiaAppointmentInstant(widget.pickupDate, pickup!));
     }
 
-    void update({int? nextHour, int? minute, DayPeriod? nextPeriod}) {
-      final h = (nextHour ?? hour ?? 12) % 12;
+    void updateHour(int h) {
+      final minutes = [
+        for (var m = 0; m < 60; m++)
+          if (allowed(h, m)) m
+      ];
+      if (minutes.isEmpty) return;
+      // Changing the hour must not leave a passed minute selected.
+      final minute = time?.minute ?? 0;
       changed(TimeOfDay(
-          hour: h + ((nextPeriod ?? period) == DayPeriod.pm ? 12 : 0),
-          minute: minute ?? time?.minute ?? 0));
+          hour: h, minute: minutes.contains(minute) ? minute : minutes.first));
     }
 
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -271,37 +277,26 @@ class _AppointmentSheetState extends State<_AppointmentSheet> {
       const SizedBox(height: 12),
       Row(children: [
         select<int>('Hour', hour, [
-          for (var i = 1; i <= 12; i++)
+          for (var i = 0; i < 24; i++)
             DropdownMenuItem(
                 value: i,
-                enabled: List.generate(60, (m) => allowed(i, m, period))
-                    .any((v) => v),
-                child: Text('$i'))
+                enabled: List.generate(60, (m) => allowed(i, m)).any((v) => v),
+                child: Text(
+                    '${i % 12 == 0 ? 12 : i % 12} ${i < 12 ? 'am' : 'pm'}'))
         ], (v) {
-          if (v != null) update(nextHour: v);
+          if (v != null) updateHour(v);
         }),
         const SizedBox(width: 8),
-        select<int>('Minute', time?.minute ?? 0, [
+        select<int>('Minute', time?.minute, [
           for (var i = 0; i < 60; i++)
             DropdownMenuItem(
                 value: i,
-                enabled: allowed(hour ?? 12, i, period),
+                enabled: hour != null && allowed(hour, i),
                 child: Text(i.toString().padLeft(2, '0')))
         ], (v) {
-          if (v != null) update(minute: v);
-        }),
-        const SizedBox(width: 8),
-        select<DayPeriod>('am/pm', period, [
-          for (final p in DayPeriod.values)
-            DropdownMenuItem(
-                value: p,
-                enabled: List.generate(
-                    12,
-                    (h) => List.generate(60, (m) => allowed(h + 1, m, p))
-                        .any((v) => v)).any((v) => v),
-                child: Text(p == DayPeriod.am ? 'am' : 'pm')),
-        ], (v) {
-          if (v != null) update(nextPeriod: v);
+          if (v != null && hour != null && allowed(hour, v)) {
+            changed(TimeOfDay(hour: hour, minute: v));
+          }
         }),
       ]),
     ]);

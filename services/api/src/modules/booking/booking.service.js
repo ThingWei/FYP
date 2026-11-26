@@ -292,14 +292,15 @@ async function createBooking(input, identity, ensureLockOwned) {
       return replay;
     }
     await assertNoOverdueReturn(renter.authId);
-    if (listing.listingType === 'physical') {
-      const existing = await bookingRepository.findOwnPendingOverlap({
-        renterId: renter.authId, listingId: listing.publicId, startDate, endDate,
-      });
-      if (existing) {
-        throw new AppError('You already have a pending request for this item on overlapping dates.',
-          409, 'DUPLICATE_PENDING_BOOKING', { bookingId: existing.publicId });
-      }
+    const existing = await bookingRepository.findOwnPendingOverlap({
+      renterId: renter.authId, listingId: listing.publicId,
+      listingType: listing.listingType, startDate, endDate,
+    });
+    if (existing) {
+      throw new AppError(listing.listingType === 'service'
+        ? 'You already have a pending request for this service at overlapping times.'
+        : 'You already have a pending request for this item on overlapping dates.',
+      409, 'DUPLICATE_PENDING_BOOKING', { bookingId: existing.publicId });
     }
     await assertAvailable(listing, startDate, endDate);
     if (

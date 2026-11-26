@@ -212,11 +212,14 @@ void main() {
                     child: const Text('Choose'))))));
     await t.tap(find.text('Choose'));
     await t.pumpAndSettle();
-    final periods = t.widget<DropdownButton<DayPeriod>>(
-        find.byType(DropdownButton<DayPeriod>).first);
+    final hours =
+        t.widget<DropdownButton<int>>(find.byType(DropdownButton<int>).first);
     expect(
-        periods.items!.firstWhere((row) => row.value == DayPeriod.am).enabled,
-        false);
+        hours.items!
+            .where((row) => row.value! < 12)
+            .every((row) => !row.enabled),
+        isTrue);
+    expect(hours.items!.firstWhere((row) => row.value == 13).enabled, isTrue);
     await t.ensureVisible(find.text('Save times'));
     await t.tap(find.text('Save times'));
     await t.pumpAndSettle();

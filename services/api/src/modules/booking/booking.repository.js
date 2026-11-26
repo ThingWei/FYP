@@ -18,18 +18,19 @@ export const bookingRepository = {
       '+idempotencyKey +idempotencyFingerprint',
     ),
   findById: (id) => BookingModel.findOne({ $or: identifiers(id) }),
-  findOwnPendingOverlap: ({ renterId, listingId, startDate, endDate }) =>
+  findOwnPendingOverlap: ({ renterId, listingId, listingType = 'physical', startDate, endDate }) =>
     BookingModel.findOne({
       renterId,
       listingId,
-      listingType: 'physical',
+      listingType,
       status: 'pending',
       $and: [
         { $or: [{ expiresAt: { $gt: new Date() } }, { expiresAt: null }] },
         { $or: [{ paymentStatus: { $ne: 'unpaid' } }, { $expr: { $gt: [paymentDeadlineExpression, new Date()] } }] },
       ],
-      startDate: { $lte: endDate },
-      endDate: { $gte: startDate },
+      // Service appointments can be back-to-back; physical dates are inclusive.
+      startDate: { [listingType === 'service' ? '$lt' : '$lte']: endDate },
+      endDate: { [listingType === 'service' ? '$gt' : '$gte']: startDate },
     // Prefer the paid request when legacy duplicates coexist (authorized sorts
     // before unpaid), so recovery does not invite another payment.
     }).sort({ paymentStatus: 1, createdAt: -1 }).select('publicId').lean(),

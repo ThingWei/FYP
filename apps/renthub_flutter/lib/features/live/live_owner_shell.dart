@@ -10,10 +10,12 @@ import 'live_rental_reviews.dart';
 import 'live_value_pickers.dart';
 import 'live_contact_profile.dart';
 import 'live_appointments.dart';
+import 'live_service_start.dart';
 import 'live_owner_attention.dart';
 import '../../shared/widgets/renthub_action_group.dart';
 import '../../shared/widgets/section_help.dart';
 import 'live_booking_summary.dart';
+import 'live_booking_chat.dart';
 import 'live_notification_icon.dart';
 import 'live_booking_filters.dart';
 import '../../shared/widgets/renthub_dialog.dart';
@@ -2749,6 +2751,7 @@ class _LiveOwnerRequestsPageState extends State<LiveOwnerRequestsPage> {
                             const SizedBox(height: 6),
                             Text('${booking.renterName} · ${booking.id}'),
                             BookingDetailLinks(children: [
+                              BookingChatButton(booking: booking, owner: true),
                               BookingLocationsButton(bookingId: booking.id),
                               TextButton.icon(
                                   onPressed: () => openMarketplaceProfile(
@@ -2924,20 +2927,18 @@ class _OwnerRentalCard extends StatelessWidget {
       actionNote =
           const Text('Pickup day passed. Refresh to check the booking status.');
     } else if (rental.status == 'scheduled') {
-      action = FilledButton(
-        onPressed: () async {
-          if (rental.listingType == 'service') {
-            await _run(context, 'start-service');
-            return;
-          }
-          await openConditionRecord(context, rental, handover: true);
-        },
-        child: Text(rental.listingType == 'service'
-            ? 'Start Service'
-            : handoverDayReached(rental)
-                ? 'Record handover'
-                : 'Prepare handover'),
-      );
+      action = rental.listingType == 'service'
+          ? ServiceStartButton(
+              start: rental.start,
+              onStart: () => _run(context, 'start-service'))
+          : FilledButton(
+              onPressed: () async {
+                await openConditionRecord(context, rental, handover: true);
+              },
+              child: Text(handoverDayReached(rental)
+                  ? 'Record handover'
+                  : 'Prepare handover'),
+            );
     } else if (rental.listingType == 'service' && rental.status == 'active') {
       action = FilledButton(
         onPressed: () => _run(context, 'service-delivered'),
