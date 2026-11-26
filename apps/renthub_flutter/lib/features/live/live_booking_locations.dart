@@ -1,4 +1,5 @@
 import '../../shared/widgets/renthub_dialog.dart';
+import '../../shared/widgets/renthub_quick_action_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:provider/provider.dart';
@@ -6,10 +7,31 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/network/user_facing_error.dart';
 import 'live_renthub_controller.dart';
 import 'live_location_picker.dart';
+import '../../shared/models/domain_models.dart';
+
+Future<void> openListingArea(BuildContext context, Listing listing) async {
+  if (listing.latitude == null || listing.longitude == null) return;
+  await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+          builder: (_) => LiveLocationView(
+              api:
+                  ListingLocationApi(context.read<LiveRentHubController>().api),
+              approximate: listing.locationPrecision == 'approximate',
+              location: ListingLocationSelection.fromJson({
+                'label': listing.location,
+                'coordinates': {
+                  'latitude': listing.latitude,
+                  'longitude': listing.longitude
+                }
+              }))));
+}
 
 class BookingLocationsButton extends StatefulWidget {
-  const BookingLocationsButton({super.key, required this.bookingId});
+  const BookingLocationsButton(
+      {super.key, required this.bookingId, this.compact = false});
   final String bookingId;
+  final bool compact;
   @override
   State<BookingLocationsButton> createState() => _BookingLocationsButtonState();
 }
@@ -100,29 +122,25 @@ class _BookingLocationsButtonState extends State<BookingLocationsButton> {
   }
 
   @override
-  Widget build(BuildContext context) => TextButton.icon(
-      style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-      onPressed: loading ? null : _open,
-      icon: const Icon(Icons.map_outlined),
-      label: Text(loading ? 'Loading…' : 'Location'));
+  Widget build(BuildContext context) => widget.compact
+      ? RentHubQuickAction(
+          label: 'Location',
+          icon: Icons.map_outlined,
+          busy: loading,
+          onPressed: _open)
+      : TextButton.icon(
+          style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+          onPressed: loading ? null : _open,
+          icon: const Icon(Icons.map_outlined),
+          label: Text(loading ? 'Loading…' : 'Location'));
 }
 
 class BookingDetailLinks extends StatelessWidget {
   const BookingDetailLinks({super.key, required this.children});
   final List<Widget> children;
   @override
-  Widget build(BuildContext context) => TextButtonTheme(
-      data: TextButtonThemeData(
-          style: TextButton.styleFrom(
-              minimumSize: const Size(48, 48),
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              iconSize: 18,
-              textStyle: Theme.of(context).textTheme.labelLarge)),
-      child: Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 4,
-          runSpacing: 4,
-          children: children));
+  Widget build(BuildContext context) =>
+      RentHubQuickActionBar(children: children);
 }
 
 class LiveLocationView extends StatelessWidget {

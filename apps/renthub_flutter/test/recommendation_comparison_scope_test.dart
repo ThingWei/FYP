@@ -145,7 +145,7 @@ Future<void> reveal(WidgetTester tester, Finder finder) async {
 
 void main() {
   testWidgets(
-      'listing hides past blocked days and shows delivery fee only when selected',
+      'listing hides past blocked days and waits for an address before quoting delivery',
       (tester) async {
     final api = FeedApi()
       ..unavailableRanges = [
@@ -174,7 +174,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Owner delivery').last);
     await tester.pumpAndSettle();
-    expect(find.text('Delivery fee: RM 25.00'), findsOneWidget);
+    expect(find.text('Choose a delivery address to check the fee.'),
+        findsOneWidget);
     expect(tester.takeException(), isNull);
   });
   for (final width in [360.0, 390.0, 1200.0]) {

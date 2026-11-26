@@ -124,7 +124,7 @@ async function createCatalog() {
   });
 }
 
-async function createCameraBooking({ idempotencyKey, headers = renter, listingId = 'l-camera',
+async function createCameraBooking({ idempotencyKey, headers = renter, listingId = 'l-camera', damageWaiverSelected = true,
   startDate = '2026-09-20T00:00:00.000Z', endDate = '2026-09-22T00:00:00.000Z' } = {}) {
   bookingSequence += 1;
   return request(app)
@@ -136,7 +136,7 @@ async function createCameraBooking({ idempotencyKey, headers = renter, listingId
       startDate,
       endDate,
       fulfilmentMethod: 'pickup', pickupTime: '09:00', returnTime: '18:00',
-      damageWaiverSelected: true,
+      damageWaiverSelected,
       agreementAccepted: true,
       agreementVersion: 'renthub-booking-v1',
     });
@@ -356,6 +356,32 @@ test('overdue unreturned item blocks direct new bookings and unpaid authorizatio
   await authorizeBooking(pending.body.data.id);
   assert.equal(await PaymentModel.countDocuments({ type: 'authorization', status: 'authorized' }), 1);
   assert.equal((await UserModel.findOne({ authId: 'u-renter' })).accountStatus, 'active');
+});
+
+test('damage waiver is optional, charged once per booking and retained after listing changes', async () => {
+  const skipped = await createCameraBooking({damageWaiverSelected:false});
+  assert.equal(skipped.status,201);
+  assert.equal(skipped.body.data.damageWaiverSelected,false);
+  assert.equal(skipped.body.data.pricing.damageWaiverFee,0);
+  assert.equal(skipped.body.data.pricing.total,555);
+  // Separate non-overlapping request so duplicate-request rules remain intact.
+  const selected = await createCameraBooking({startDate:'2026-10-01',endDate:'2026-10-03'});
+  assert.equal(selected.status,201);
+  assert.equal(selected.body.data.damageWaiverSelected,true);
+  assert.equal(selected.body.data.pricing.damageWaiverFee,15);
+  await ListingModel.updateOne({publicId:'l-camera'},{$set:{damageWaiverAvailable:false,damageWaiverFee:0}});
+  const saved=await BookingModel.findOne({publicId:selected.body.data.id});
+  assert.equal(saved.damageWaiverSelected,true);assert.equal(saved.pricing.damageWaiverFee,15);
+  assert.equal(await PaymentModel.countDocuments(),0);
+});
+
+test('a stale waiver opt-in cannot silently become an uncovered booking', async () => {
+  await ListingModel.updateOne({publicId:'l-camera'},{$set:{damageWaiverAvailable:false,damageWaiverFee:0}});
+  const blocked=await createCameraBooking();
+  assert.equal(blocked.status,409);
+  assert.equal(blocked.body.error.code,'DAMAGE_WAIVER_UNAVAILABLE');
+  assert.equal(await BookingModel.countDocuments(),0);assert.equal(await PaymentModel.countDocuments(),0);
+  assert.equal((await createCameraBooking({damageWaiverSelected:false})).status,201);
 });
 
 test('calculates the authoritative camera total and exposes both participant views', async () => {

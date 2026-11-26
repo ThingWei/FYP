@@ -89,6 +89,9 @@ update; the earlier user-confirmed inbox test is separate evidence.
 
 ## Damage-waiver recovery
 
+26 November follow-up: the missing Owner setting and renter opt-in have been
+restored. See [damage-waiver selection](DAMAGE_WAIVER_SELECTION_RESULT.md).
+
 `GET /api/v1/disputes/:id` returns additive `damageWaiverCovered` metadata and the
 existing claim by its unique rental identity. Flutter hydrates both together,
 including when navigating directly into a case instead of loading the first page

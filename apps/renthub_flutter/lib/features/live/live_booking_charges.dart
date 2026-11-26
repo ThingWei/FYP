@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'live_delivery_quote.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/network/user_facing_error.dart';
@@ -266,6 +267,8 @@ class LiveBookingCharges extends StatelessWidget {
         const Text(
             'The detailed charge breakdown is unavailable for this record.'),
       const Divider(),
+      if (booking.deliveryPricingSnapshot != null)
+        DeliveryFeeBreakdown(value: booking.deliveryPricingSnapshot!),
       row(
           booking.extensionCharges.isEmpty
               ? 'Total (MYR)'

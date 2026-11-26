@@ -34,6 +34,7 @@ apiCapabilities.push('trust-profile-v1');
 apiCapabilities.push('user-records-messaging-v2');
 apiCapabilities.push('renter-handover-ack-v1');
 apiCapabilities.push('service-agreement-proof-v1', 'return-appointment-deadline-v1');
+apiCapabilities.push('distance-delivery-quotes-v1');
 apiCapabilities.push('review-evidence-appointments-v1');
 apiCapabilities.push('admin-item-photo-assessment-v3', 'conditional-listing-deletion-v1', 'admin-case-workspace-v1');
 app.use(

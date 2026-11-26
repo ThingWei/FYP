@@ -136,6 +136,7 @@ function listingInput(input) {
       securityDeposit: input.securityDeposit,
     }),
     ...(input.deliveryFee !== undefined && { deliveryFee: input.deliveryFee }),
+    ...(input.deliveryPricing !== undefined && { deliveryPricing: input.deliveryPricing }),
     ...(input.damageWaiverAvailable !== undefined && {
       damageWaiverAvailable: input.damageWaiverAvailable,
     }),

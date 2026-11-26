@@ -19,8 +19,23 @@ class UserFacingError {
       final known = <String, String>{
         'CASE_CHANGED':
             'This case changed. Review the latest details before confirming.',
+        'DELIVERY_OUT_OF_RANGE':
+            'This address is outside the Owner’s delivery range. Choose another address or pickup.',
+        'DELIVERY_ROUTING_UNAVAILABLE':
+            'The delivery route could not be checked. Try again or choose pickup.',
+        'DELIVERY_ROUTE_UNAVAILABLE':
+            'No suitable driving route was found. Choose another address or pickup.',
+        'DELIVERY_PICKUP_UNAVAILABLE':
+            'The Owner needs to confirm the pickup location before delivery can be priced.',
+        'DELIVERY_QUOTE_CHANGED':
+            'Delivery details changed or the quote expired. Check the fee again.',
+        'DELIVERY_NOT_AVAILABLE': 'Delivery is not offered for this item.',
+        'DELIVERY_ROUTING_BUSY':
+            'Delivery lookup is busy. Please try again shortly.',
         'CLAIM_NOT_COVERED':
             'Damage waiver was not selected for this booking. Check the case for damage or deposit decisions.',
+        'DAMAGE_WAIVER_UNAVAILABLE':
+            'Damage waiver is no longer offered for this item. Reopen the listing and review the charges.',
         'CLAIM_EXISTS':
             'A damage-waiver claim already exists for this rental. Open the case to see its status.',
         'CLAIM_NOT_AVAILABLE':

@@ -76,6 +76,7 @@ const bookingSchema = new mongoose.Schema(
     serviceVenueMode: { type: String, enum: ['owner_location', 'renter_location', 'online', 'flexible'], immutable: true },
     serviceLocation: { type: locationSchema, immutable: true },
     deliveryLocation: { type: locationSchema, immutable: true },
+    deliveryPricingSnapshot: {type:mongoose.Schema.Types.Mixed,immutable:true,default:undefined},
     pickupLocationSnapshot: { type: locationSchema, immutable: true },
     damageWaiverSelected: { type: Boolean, default: false },
     pricing: { type: pricingSchema, required: true },

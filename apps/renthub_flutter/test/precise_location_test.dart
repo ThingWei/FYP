@@ -325,7 +325,8 @@ void main() {
           controller));
       await tester.pumpAndSettle();
       if (!service) {
-        final fee = field('Delivery fee (RM)');
+        await tap(tester, 'Offer delivery');
+        final fee = field('Base delivery fee (RM)');
         await tester.scrollUntilVisible(fee, 250,
             scrollable: find.byType(Scrollable).first);
         expect(

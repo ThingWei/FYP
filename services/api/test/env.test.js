@@ -12,6 +12,16 @@ test('accepts valid mock-auth environment configuration', () => {
   assert.equal(validateEnv(valid), valid);
 });
 
+test('road routing stays optional and requires a safe OSRM base URL when enabled', () => {
+  assert.equal(validateEnv({...valid,routingMode:'disabled'}).routingMode,'disabled');
+  for(const osrmBaseUrl of ['', 'https://user:secret@example.test', 'https://route.example.test?key=secret', 'http://remote.example.test', 'file:///tmp/route']) {
+    assert.throws(()=>validateEnv({...valid,routingMode:'osrm',osrmBaseUrl}),/OSRM_BASE_URL/);
+  }
+  for(const osrmBaseUrl of ['https://route.example.test/routed-car','http://127.0.0.1:5000']) {
+    assert.equal(validateEnv({...valid,routingMode:'osrm',osrmBaseUrl}).osrmBaseUrl,osrmBaseUrl);
+  }
+});
+
 test('requires Auth0 settings when Auth0 mode is enabled', () => {
   assert.throws(
     () => validateEnv({ ...valid, authMode: 'auth0' }),

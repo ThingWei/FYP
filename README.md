@@ -319,10 +319,17 @@ The important groups of settings are:
 | Supabase settings | Uploaded photos and protected documents |
 | AI settings and local model paths | Pricing, recommendations and image checks |
 | `BLOCKCHAIN_MODE` / `GANACHE_RPC_URL` | The configured local rental-record network |
+| `ROUTING_MODE` / `OSRM_BASE_URL` / `ROUTING_USER_AGENT` | Optional driving-distance delivery quotes; separate from map search |
 | Firebase server credentials and Android configuration | Optional Android push notifications |
 | Email delivery settings | Password-reset email |
 
 After changing configuration, close the original launcher normally and restart it. A service reused from an older session keeps its previous settings until that service is restarted.
+
+Owners can offer a fixed delivery fee or a fee based on road distance. Distance
+pricing needs an OSRM-compatible driving server configured in the API; using
+OpenStreetMap maps alone does not enable it. Until routing is configured, pickup
+and existing fixed fees still work. See the [delivery setup and verification
+guide](docs/COMPACT_ACTIONS_AND_DISTANCE_DELIVERY_RESULT.md) before enabling it.
 
 The launcher reads the API configuration and supplies the client startup values. You do not need to type the long Auth0/API `--dart-define` command manually. Normal sign-in and **Continue with Auth0** retain their configured behaviour.
 

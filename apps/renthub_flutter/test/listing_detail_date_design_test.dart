@@ -59,6 +59,8 @@ Future<LiveRentHubController> mountDetail(WidgetTester tester, DetailApi api,
     {bool own = false,
     bool service = false,
     bool chooseDates = false,
+    bool damageWaiverAvailable = false,
+    double damageWaiverFee = 0,
     double width = 390,
     double scale = 1}) async {
   await tester.binding.setSurfaceSize(Size(width, 844));
@@ -90,6 +92,8 @@ Future<LiveRentHubController> mountDetail(WidgetTester tester, DetailApi api,
                   dailyPrice: 75,
                   securityDeposit: 100,
                   deliveryFee: 20,
+                  damageWaiverAvailable: damageWaiverAvailable,
+                  damageWaiverFee: damageWaiverFee,
                   fulfilmentMethods: const ['pickup', 'owner_delivery']),
               chooseDatesInitially: chooseDates,
               onSubmitted: () {}))));

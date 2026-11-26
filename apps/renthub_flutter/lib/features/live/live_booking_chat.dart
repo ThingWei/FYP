@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../shared/widgets/renthub_quick_action_bar.dart';
 import '../../core/network/user_facing_error.dart';
 import '../../shared/models/domain_models.dart';
 import 'live_chat_page.dart';
@@ -7,14 +8,19 @@ import 'live_renthub_controller.dart';
 
 class BookingChatButton extends StatefulWidget {
   const BookingChatButton(
-      {super.key, required Booking this.booking, this.owner = false})
+      {super.key,
+      required Booking this.booking,
+      this.owner = false,
+      this.compact = false})
       : listing = null;
-  const BookingChatButton.forListing({super.key, required Listing this.listing})
+  const BookingChatButton.forListing(
+      {super.key, required Listing this.listing, this.compact = false})
       : booking = null,
         owner = false;
   final Booking? booking;
   final Listing? listing;
   final bool owner;
+  final bool compact;
 
   @override
   State<BookingChatButton> createState() => _BookingChatButtonState();
@@ -72,6 +78,13 @@ class _BookingChatButtonState extends State<BookingChatButton> {
   Widget build(BuildContext context) {
     if (!canOpen(context.watch<LiveRentHubController>())) {
       return const SizedBox.shrink();
+    }
+    if (widget.compact) {
+      return RentHubQuickAction(
+          label: 'Chat',
+          icon: Icons.chat_bubble_outline,
+          onPressed: open,
+          busy: loading);
     }
     return TextButton.icon(
         onPressed: loading ? null : open,

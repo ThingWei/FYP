@@ -97,7 +97,8 @@ void main() {
           host(const LiveChatPage(conversation: conversation), c, scale: 1.5));
       await t.pumpAndSettle();
       expect(find.text('Start the conversation'), findsOneWidget);
-      expect(find.text('Say hello or ask about the booking.'), findsOneWidget);
+      expect(find.text('Say hello or ask about the listing or booking.'),
+          findsOneWidget);
       expect(find.textContaining('MongoDB'), findsNothing);
       expect(t.takeException(), isNull);
     });

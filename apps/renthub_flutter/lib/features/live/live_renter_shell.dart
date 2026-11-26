@@ -3,6 +3,7 @@ import 'live_booking_listing_link.dart';
 import 'live_rental_reviews.dart';
 import 'live_saved_place_selector.dart';
 import 'live_delivery_advice.dart';
+import 'live_delivery_quote.dart';
 import 'live_contact_profile.dart';
 import 'live_listing_gallery.dart';
 import 'live_booking_summary.dart';
@@ -11,6 +12,7 @@ import 'live_notification_icon.dart';
 import 'live_booking_filters.dart';
 import '../../shared/widgets/renthub_dialog.dart';
 import '../../shared/widgets/renthub_action_group.dart';
+import '../../shared/widgets/renthub_quick_action_bar.dart';
 import 'live_condition_record_page.dart';
 import 'live_rental_progress.dart';
 import 'live_handover_receipt.dart';
@@ -1082,6 +1084,14 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
   String paymentMethod = 'card';
   String fulfilmentMethod = 'pickup';
   bool waiver = false;
+  Map<String, dynamic>? deliveryQuote;
+  int deliveryQuoteRevision = 0;
+  double get quotedDeliveryFee =>
+      (deliveryQuote?['total'] as num?)?.toDouble() ?? 0;
+  bool get awaitingDeliveryQuote =>
+      !widget.listing.isService &&
+      fulfilmentMethod == 'owner_delivery' &&
+      deliveryQuote == null;
   bool agreementAccepted = false;
   String? reviewedAgreementVersion;
   final venue = TextEditingController(text: '');
@@ -1109,7 +1119,6 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
     super.initState();
     final methods = widget.listing.fulfilmentMethods;
     if (methods.isNotEmpty) fulfilmentMethod = methods.first;
-    waiver = widget.listing.damageWaiverAvailable;
   }
 
   @override
@@ -1376,6 +1385,11 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
 
   Future<void> _submit() async {
     if (isOwnListing) return;
+    if (awaitingDeliveryQuote) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Choose a delivery address and check its fee first.')));
+      return;
+    }
     if (!InputValidation.validate(context)) return;
     if (submitting || checkingIdentity || end.isBefore(start)) return;
     if (!widget.listing.isService &&
@@ -1493,6 +1507,9 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
                     .toJson()
                 : null,
             damageWaiverSelected: waiver,
+            deliveryQuoteId: fulfilmentMethod == 'owner_delivery'
+                ? (deliveryQuote?['quoteId'] as String?)
+                : null,
             renterNote: note.text,
             agreementAccepted: agreementAccepted,
             idempotencyKey: checkoutIdempotencyKey,
@@ -1503,9 +1520,7 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
           ? widget.listing.displayPrice * 1.05
           : widget.listing.displayPrice * days +
               widget.listing.securityDeposit +
-              (fulfilmentMethod == 'owner_delivery'
-                  ? widget.listing.deliveryFee
-                  : 0) +
+              (fulfilmentMethod == 'owner_delivery' ? quotedDeliveryFee : 0) +
               (waiver ? widget.listing.damageWaiverFee : 0);
       await showLiveCheckout(context, booking.id,
           estimatedTotal: estimate, initialMethod: paymentMethod);
@@ -1519,7 +1534,15 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
     } catch (exception) {
       if (mounted) {
         if (bookingAccount != controller.profile?.id) return;
-        setState(() => submitting = false);
+        setState(() {
+          submitting = false;
+          if (exception is ApiException &&
+              exception.code == 'DELIVERY_QUOTE_CHANGED') {
+            deliveryQuote = null;
+            agreementAccepted = false;
+            deliveryQuoteRevision++;
+          }
+        });
         final handled = await offerExistingBookingRequest(context, exception,
             onOpen: (id) async {
           try {
@@ -1590,7 +1613,7 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
         ? listing.displayPrice * 1.05
         : listing.displayPrice * days +
             listing.securityDeposit +
-            (fulfilmentMethod == 'owner_delivery' ? listing.deliveryFee : 0) +
+            (fulfilmentMethod == 'owner_delivery' ? quotedDeliveryFee : 0) +
             (waiver ? listing.damageWaiverFee : 0);
     return Scaffold(
       appBar: AppBar(
@@ -1683,9 +1706,11 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
                             'Deposit: ${formatMoney(listing.securityDeposit)}'),
                       if (!listing.isService &&
                           listing.fulfilmentMethods.contains('owner_delivery'))
-                        Text(listing.deliveryFee == 0
-                            ? 'Owner delivery: Free'
-                            : 'Owner delivery: ${formatMoney(listing.deliveryFee)}'),
+                        Text(listing.deliveryPricing?['mode'] == 'distance'
+                            ? 'Owner delivery: By road distance'
+                            : listing.deliveryFee == 0
+                                ? 'Owner delivery: Free'
+                                : 'Owner delivery: ${formatMoney(listing.deliveryFee)}'),
                     ],
                   ),
                 ),
@@ -1712,51 +1737,30 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
                     Text(listing.title,
                         style: Theme.of(context).textTheme.titleLarge),
                     const SizedBox(height: 4),
-                    Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          if (listing.location.trim().isNotEmpty)
-                            TextButton.icon(
-                              icon: const Icon(Icons.place_outlined),
-                              label: Text(listing.location,
-                                  maxLines: 2, overflow: TextOverflow.ellipsis),
-                              onPressed: listing.latitude == null ||
-                                      listing.longitude == null
-                                  ? null
-                                  : () => Navigator.push<void>(
-                                      context,
-                                      MaterialPageRoute(
-                                          builder: (_) => LiveLocationView(
-                                                api: ListingLocationApi(context
-                                                    .read<
-                                                        LiveRentHubController>()
-                                                    .api),
-                                                approximate:
-                                                    listing.locationPrecision ==
-                                                        'approximate',
-                                                location:
-                                                    ListingLocationSelection
-                                                        .fromJson({
-                                                  'label': listing.location,
-                                                  'coordinates': {
-                                                    'latitude':
-                                                        listing.latitude,
-                                                    'longitude':
-                                                        listing.longitude
-                                                  },
-                                                }),
-                                              ))),
-                            ),
-                          TextButton.icon(
-                              onPressed: () => openMarketplaceProfile(
-                                  context, listing.ownerId),
-                              icon: const Icon(Icons.account_circle_outlined),
-                              label: Text(listing.ownerName)),
-                          if (!ownListing)
-                            BookingChatButton.forListing(listing: listing),
-                        ]),
+                    if (listing.location.trim().isNotEmpty)
+                      Text(listing.location),
+                    const SizedBox(height: 4),
+                    Text('Owner: ${listing.ownerName}'),
+                    const SizedBox(height: 8),
+                    RentHubQuickActionBar(children: [
+                      if (!ownListing)
+                        BookingChatButton.forListing(
+                            listing: listing, compact: true),
+                      RentHubQuickAction(
+                          label: 'Owner',
+                          icon: Icons.account_circle_outlined,
+                          onPressed: listing.ownerId.isEmpty
+                              ? null
+                              : () => openMarketplaceProfile(
+                                  context, listing.ownerId)),
+                      RentHubQuickAction(
+                          label: 'Location',
+                          icon: Icons.place_outlined,
+                          onPressed: listing.latitude == null ||
+                                  listing.longitude == null
+                              ? null
+                              : () => openListingArea(context, listing)),
+                    ]),
                   ],
                 ),
               ),
@@ -2094,18 +2098,13 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
                                   : (value) => setState(() {
                                         fulfilmentMethod =
                                             value ?? fulfilmentMethod;
+                                        deliveryQuote = null;
+                                        agreementAccepted = false;
                                       }),
                             )),
                       ],
                       if (!listing.isService &&
                           fulfilmentMethod == 'owner_delivery') ...[
-                        Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 8),
-                            child: Text(
-                                listing.deliveryFee == 0
-                                    ? 'Delivery: Free'
-                                    : 'Delivery fee: ${formatMoney(listing.deliveryFee)}',
-                                style: Theme.of(context).textTheme.titleSmall)),
                         if (context
                                 .read<LiveRentHubController>()
                                 .profile
@@ -2133,6 +2132,8 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
                                       deliveryLocation = null;
                                     }
                                     selectedSavedPlace = null;
+                                    deliveryQuote = null;
+                                    agreementAccepted = false;
                                   });
                                 },
                                 onSelected: (address) {
@@ -2140,6 +2141,8 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
                                     selectedSavedPlace = address;
                                     delivery.text = address.line1;
                                     deliveryLocation = address.mapLocation;
+                                    deliveryQuote = null;
+                                    agreementAccepted = false;
                                   });
                                 }),
                           ),
@@ -2151,17 +2154,26 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
                             value: deliveryLocation,
                             label: 'Delivery address',
                             enabled: !submitting,
-                            onChanged: (value) =>
-                                setState(() => deliveryLocation = value)),
+                            onChanged: (value) => setState(() {
+                                  deliveryLocation = value;
+                                  deliveryQuote = null;
+                                  agreementAccepted = false;
+                                })),
+                        DeliveryQuotePanel(
+                            key: ValueKey('delivery-$deliveryQuoteRevision'),
+                            listingId: listing.id,
+                            destination: deliveryLocation
+                                ?.copyWith(label: delivery.text.trim())
+                                .toJson(),
+                            onChanged: (value) {
+                              if (mounted) {
+                                setState(() {
+                                  deliveryQuote = value;
+                                  agreementAccepted = false;
+                                });
+                              }
+                            }),
                       ],
-                      if (!listing.isService && listing.damageWaiverAvailable)
-                        SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          value: waiver,
-                          title: const Text('Damage waiver'),
-                          subtitle: Text(formatMoney(listing.damageWaiverFee)),
-                          onChanged: (value) => setState(() => waiver = value),
-                        ),
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: note,
@@ -2189,9 +2201,28 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
                     children: [
                       Text('Payment',
                           style: Theme.of(context).textTheme.titleMedium),
+                      if (!listing.isService) ...[
+                        const SizedBox(height: 8),
+                        if (listing.damageWaiverAvailable)
+                          CheckboxListTile(
+                              key: const ValueKey('renter-damage-waiver'),
+                              contentPadding: EdgeInsets.zero,
+                              controlAffinity: ListTileControlAffinity.leading,
+                              value: waiver,
+                              title: const Text('Add damage waiver (optional)'),
+                              subtitle: Text(
+                                  '${formatMoney(listing.damageWaiverFee)} per booking. Claims need administrator review.'),
+                              onChanged: submitting
+                                  ? null
+                                  : (value) =>
+                                      setState(() => waiver = value == true))
+                        else
+                          const Text(
+                              'Damage waiver is not offered for this item.'),
+                      ],
                       const SizedBox(height: 8),
                       Text(
-                        'Estimated total: ${formatMoney(estimate)}',
+                        '${awaitingDeliveryQuote ? 'Subtotal' : 'Estimated total'}: ${formatMoney(estimate)}',
                         style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
                       if (!listing.isService && listing.securityDeposit > 0)
@@ -2215,24 +2246,28 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
                       leading: const Icon(Icons.gavel_outlined),
                       title: const Text('Booking agreement'),
                       trailing: TextButton(
-                        onPressed: () async {
-                          final terms = await showAgreementTerms(context,
-                              listingType:
-                                  listing.isService ? 'service' : 'physical',
-                              listingTitle: listing.title,
-                              dateRange: listing.isService &&
-                                      listing.serviceDurationMinutes != null
-                                  ? '${serviceAppointmentText(malaysiaAppointmentInstant(start, serviceTime))} – ${serviceAppointmentText(malaysiaAppointmentInstant(start, serviceTime).add(Duration(minutes: listing.serviceDurationMinutes!)))}'
-                                  : formatDateRange(start, end),
-                              total:
-                                  'Estimated total: ${formatMoney(estimate)}');
-                          if (mounted && terms != null) {
-                            setState(() {
-                              reviewedAgreementVersion = terms.version;
-                              agreementAccepted = false;
-                            });
-                          }
-                        },
+                        onPressed: awaitingDeliveryQuote
+                            ? null
+                            : () async {
+                                final terms = await showAgreementTerms(context,
+                                    listingType: listing.isService
+                                        ? 'service'
+                                        : 'physical',
+                                    listingTitle: listing.title,
+                                    dateRange: listing.isService &&
+                                            listing.serviceDurationMinutes !=
+                                                null
+                                        ? '${serviceAppointmentText(malaysiaAppointmentInstant(start, serviceTime))} – ${serviceAppointmentText(malaysiaAppointmentInstant(start, serviceTime).add(Duration(minutes: listing.serviceDurationMinutes!)))}'
+                                        : formatDateRange(start, end),
+                                    total:
+                                        'Estimated total: ${formatMoney(estimate)}');
+                                if (mounted && terms != null) {
+                                  setState(() {
+                                    reviewedAgreementVersion = terms.version;
+                                    agreementAccepted = false;
+                                  });
+                                }
+                              },
                         child: const Text('Review'),
                       ),
                     ),
@@ -2249,7 +2284,9 @@ class _LiveBookingPageState extends State<LiveBookingPage> {
                       subtitle: reviewedAgreementVersion == null
                           ? const Text('Review the agreement first.')
                           : null,
-                      onChanged: submitting || reviewedAgreementVersion == null
+                      onChanged: submitting ||
+                              awaitingDeliveryQuote ||
+                              reviewedAgreementVersion == null
                           ? null
                           : (value) => setState(
                                 () => agreementAccepted = value ?? false,
@@ -2472,23 +2509,25 @@ class _LiveRenterBookingsPageState extends State<LiveRenterBookingsPage> {
                             BookingListingLink(booking: booking),
                             const SizedBox(height: 6),
                             BookingDetailLinks(children: [
-                              BookingChatButton(booking: booking),
-                              BookingLocationsButton(bookingId: booking.id),
+                              BookingChatButton(
+                                  booking: booking, compact: true),
+                              BookingLocationsButton(
+                                  bookingId: booking.id, compact: true),
                               if (booking.ownerId.isNotEmpty)
-                                TextButton.icon(
+                                RentHubQuickAction(
                                     onPressed: () => Navigator.push<void>(
                                         context,
                                         MaterialPageRoute(
                                             builder: (_) =>
                                                 LiveContactProfilePage(
                                                     userId: booking.ownerId))),
-                                    icon: const Icon(Icons.person_outline),
-                                    label: const Text('Owner')),
-                              TextButton.icon(
+                                    icon: Icons.person_outline,
+                                    label: 'Owner'),
+                              RentHubQuickAction(
                                   onPressed: () =>
                                       showBookingAgreement(context, booking.id),
-                                  icon: const Icon(Icons.description_outlined),
-                                  label: const Text('Agreement')),
+                                  icon: Icons.description_outlined,
+                                  label: 'Agreement'),
                             ]),
                             if (booking.canContinuePayment)
                               FilledButton.tonal(

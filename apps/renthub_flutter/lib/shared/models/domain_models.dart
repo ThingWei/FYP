@@ -325,6 +325,7 @@ class Listing {
     this.priceUnit = 'day',
     this.securityDeposit = 0,
     this.deliveryFee = 0,
+    this.deliveryPricing,
     this.damageWaiverAvailable = false,
     this.damageWaiverFee = 0,
     this.fulfilmentMethods = const [],
@@ -379,6 +380,7 @@ class Listing {
   final double dailyPrice, rating, ownerTrustScore;
   final TrustRoleSummary ownerTrustProfile;
   final double securityDeposit, damageWaiverFee;
+  final Map<String, dynamic>? deliveryPricing;
   final double deliveryFee;
   final bool verified, isService;
   final bool damageWaiverAvailable;
@@ -476,6 +478,9 @@ class Listing {
       securityDeposit: (j['securityDeposit'] as num?)?.toDouble() ?? 0,
       deliveryFee: (j['deliveryFee'] as num?)?.toDouble() ?? 0,
       damageWaiverAvailable: j['damageWaiverAvailable'] as bool? ?? false,
+      deliveryPricing: j['deliveryPricing'] is Map
+          ? Map<String, dynamic>.from(j['deliveryPricing'])
+          : null,
       damageWaiverFee: (j['damageWaiverFee'] as num?)?.toDouble() ?? 0,
       fulfilmentMethods: ((j['fulfilmentMethods'] as List?) ?? const [])
           .map((item) => item as String)
@@ -652,6 +657,7 @@ class Booking {
     this.ownerName = '',
     this.renterId = '',
     this.charges,
+    this.deliveryPricingSnapshot,
     this.extensionCharges = const [],
     this.expiresAt,
     this.paymentDueAt,
@@ -671,6 +677,7 @@ class Booking {
   final String listingTitle, listingType, renterName, ownerId, paymentStatus;
   final String ownerName, renterId;
   final BookingCharges? charges;
+  final Map<String, dynamic>? deliveryPricingSnapshot;
   final List<RentalExtension> extensionCharges;
   final DateTime? expiresAt, paymentDueAt;
   final Duration serverClockOffset;
@@ -725,6 +732,9 @@ class Booking {
       charges: json['pricing'] is Map &&
               (json['pricing'] as Map).containsKey('baseAmount')
           ? BookingCharges.fromJson(Map<String, dynamic>.from(json['pricing']))
+          : null,
+      deliveryPricingSnapshot: json['deliveryPricingSnapshot'] is Map
+          ? Map<String, dynamic>.from(json['deliveryPricingSnapshot'])
           : null,
       extensionCharges: (json['extensionCharges'] as List? ?? const [])
           .map((entry) =>
@@ -785,6 +795,7 @@ class Booking {
         ownerName: ownerName,
         renterId: renterId,
         charges: charges,
+        deliveryPricingSnapshot: deliveryPricingSnapshot,
         extensionCharges: extensionCharges,
         expiresAt: expiresAt,
         paymentDueAt: paymentDueAt,

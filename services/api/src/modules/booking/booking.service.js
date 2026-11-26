@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import mongoose from 'mongoose';
+import { deliveryQuoteService } from './deliveryQuote.service.js';
 import { rememberLocationAfterSave } from '../user/recentLocations.js';
 import { bookingLocations, validateLocation } from '../../core/location.js';
 import { env } from '../../config/env.js';
@@ -181,7 +182,7 @@ function effectiveDailyPrice(listing) {
   return listing.dailyPrice;
 }
 
-function pricing(listing, startDate, endDate, waiverSelected, fulfilmentMethod) {
+function pricing(listing, startDate, endDate, waiverSelected, fulfilmentMethod, deliverySnapshot) {
   const dailyPrice = effectiveDailyPrice(listing);
   if (listing.listingType === 'service') {
     const baseAmount = money(dailyPrice);
@@ -197,7 +198,7 @@ function pricing(listing, startDate, endDate, waiverSelected, fulfilmentMethod) 
   }
   const rentalDays = Math.floor((endDate - startDate) / dayMs) + 1;
   const baseAmount = money(dailyPrice * rentalDays);
-  const deliveryFee = fulfilmentMethod === 'owner_delivery' ? money(listing.deliveryFee ?? 0) : 0;
+  const deliveryFee = fulfilmentMethod === 'owner_delivery' ? money(deliverySnapshot?.total ?? listing.deliveryFee ?? 0) : 0;
   const damageWaiverFee =
     waiverSelected && listing.damageWaiverAvailable
       ? money(listing.damageWaiverFee)
@@ -327,6 +328,9 @@ async function createBooking(input, identity, ensureLockOwned) {
     }
     if (input.serviceLocation) validateLocation(input.serviceLocation);
     if (input.deliveryLocation) validateLocation(input.deliveryLocation);
+    if (listing.listingType === 'physical' && input.damageWaiverSelected && !listing.damageWaiverAvailable) {
+      throw new AppError('Damage waiver is no longer offered for this item. Reopen the listing and review the charges.', 409, 'DAMAGE_WAIVER_UNAVAILABLE');
+    }
     const waiverSelected =
       Boolean(input.damageWaiverSelected) && listing.damageWaiverAvailable;
     const ownerNameSnapshot = (await UserModel.findOne({ authId: listing.ownerId })
@@ -339,6 +343,10 @@ async function createBooking(input, identity, ensureLockOwned) {
         await assertNoOverdueReturn(renter.authId);
         await assertAvailable(listing, startDate, endDate);
         assertBookingTimeAvailable(listing, input);
+        const freshDeliveryListing = await ListingModel.findOne({publicId:listing.publicId,status:'active'});
+        if (!freshDeliveryListing) throw new AppError('This item is no longer available.',409,'LISTING_CHANGED');
+        if(listing.listingType==='physical'&&!freshDeliveryListing.fulfilmentMethods.includes(input.fulfilmentMethod)) throw new AppError('This delivery arrangement changed. Reopen the listing.',409,'DELIVERY_NOT_AVAILABLE');
+        const deliverySnapshot = await deliveryQuoteService.confirm(freshDeliveryListing,input,renter.authId);
         await ensureLockOwned();
         await ensureListingOwned();
         return bookingRepository.create({
@@ -363,6 +371,7 @@ async function createBooking(input, identity, ensureLockOwned) {
           serviceVenue: listing.listingType === 'service' ? venueMode === 'online' ? (input.serviceVenue || 'Online') : venueMode === 'owner_location' ? (pickup?.displayAddress ?? listing.location) : input.serviceLocation.displayAddress : undefined,
           serviceLocation: venueMode === 'online' ? undefined : input.serviceLocation,
           deliveryLocation: input.deliveryLocation,
+          deliveryPricingSnapshot: deliverySnapshot,
           pickupLocationSnapshot: pickup,
           damageWaiverSelected: waiverSelected,
           renterNote: input.renterNote ?? '',
@@ -371,7 +380,7 @@ async function createBooking(input, identity, ensureLockOwned) {
             termsHash: acceptedTerms.termsHash,
             acceptedAt: new Date(),
           },
-          pricing: pricing(listing, startDate, endDate, waiverSelected, input.fulfilmentMethod),
+          pricing: pricing(listing, startDate, endDate, waiverSelected, input.fulfilmentMethod, deliverySnapshot),
           ...(listing.listingType === 'physical' && { pricingEvidenceSnapshot: {
             ...pricingSnapshot(listing), productType: await catalogItemType(listing),
           } }),

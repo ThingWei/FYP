@@ -134,6 +134,13 @@ Keep the laptop awake, online and the terminal open. An APK does not host the ba
 
 ## Sign-in, photos and push configuration
 
+For distance-priced delivery, configure `ROUTING_MODE`, `OSRM_BASE_URL` and
+`ROUTING_USER_AGENT` in the private API configuration and restart the API.
+OpenStreetMap address search is separate from road routing. The Owner chooses
+the base fee, rate per kilometre and maximum range. Existing fixed fees stay
+fixed. Follow the [delivery setup guide](../../docs/COMPACT_ACTIONS_AND_DISTANCE_DELIVERY_RESULT.md)
+for provider checks and the manual walkthrough.
+
 The application's private server configuration is in `services/api/.env`. Keep the existing working settings when preparing another laptop; do not overwrite them with an example file.
 
 - **Sign-in:** the launcher selects the configured Windows, Android or Web Auth0 client. Normal email/password and the separate Continue with Auth0 button follow the API's configured authentication mode.

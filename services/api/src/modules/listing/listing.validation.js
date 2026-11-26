@@ -1,4 +1,5 @@
 import { validateLocation, validateNearby } from '../../core/location.js';
+import { validateDeliveryPricing } from '../booking/deliveryPolicy.js';
 import { textInput } from '../../core/inputValidation.js';
 import { numericInput, wholeInput, moneyInput } from '../../core/inputValidation.js';
 import { body, param, query } from 'express-validator';
@@ -34,6 +35,7 @@ const editableFields = new Set([
   'condition',
   'securityDeposit',
   'deliveryFee',
+  'deliveryPricing',
   'damageWaiverAvailable',
   'damageWaiverFee',
   'fulfilmentMethods',
@@ -108,6 +110,7 @@ const listingFields = [
     .custom(moneyInput).bail().isFloat({ min: 0, max: 1_000_000 })
     .toFloat(),
   body('damageWaiverAvailable').optional().isBoolean().toBoolean(),
+  body('deliveryPricing').optional().custom(value=>validateDeliveryPricing(value,{complete:false})),
   body('deliveryFee').optional().custom(moneyInput).bail().isFloat({ min: 0, max: 100_000 }).toFloat(),
   body('damageWaiverFee')
     .optional()

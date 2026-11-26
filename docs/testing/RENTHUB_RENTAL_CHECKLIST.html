@@ -97,6 +97,13 @@ const groups=[
 'Inspect status and money history; do not reuse the completed main-flow booking.'
 ],['Correct cancellation result and reason.','Cancellation is reflected after refresh.','Release/refund follows current eligibility; no double payout. After handover submission, ordinary cancellation is blocked.']]
 ]],
+['Delivery pricing',[
+['DL01','Check a delivery quote','Owner A / Renter B','P1-B02',[
+'Owner: offer delivery by road distance. Choose your base fee, rate per kilometre and maximum range; submit through the normal approval process.',
+'Renter: choose delivery and a confirmed saved address or new pin. Check road distance, fee breakdown and total; change the address and check the fee again.',
+'Make a separate pickup booking, then a delivery booking. Compare checkout, agreement and history with their saved charges.'
+],['Pickup has zero delivery fee. Delivery uses the confirmed road quote.','Owner sees the same saved charge. Later rate edits do not change that booking.','Requires a configured routing server. Out-of-range addresses, expired quotes and route failures block delivery confirmation, with pickup/retry still available. No real-route result is presumed from an automated mock.']]
+]],
 ['Future dates and missed handover',[
 ['D01','Future handover is blocked','Owner A','P0-15',[
 'Approve a paid request whose pickup day is in the future.',
@@ -158,7 +165,7 @@ const groups=[
 'Refresh both accounts and transaction history.'
 ],['Saved outcome and allowed next step are clear.','Same outcome, with item-return obligations handled by the decision.','Allocate only still-held money. Prior refunds/Owner payments are not paid again.']],
 ['C03','Reviewed deduction / damage waiver','Owner A and Admin','P0-17, P0-23',[
-'Use a separate damage case whose booking included damage waiver; attach evidence and a reason.',
+'First enable Offer damage waiver on a physical listing, then select Add damage waiver under Payment in a separate renter booking. Use its eligible damage case and attach evidence and a reason.',
 'Check any allowed deposit deduction, then submit/review a waiver claim.',
 'Inspect the saved amounts and claim status. On an uncovered booking, check that the app explains that waiver was not selected instead of claiming a duplicate request.'
 ],['Amounts and case decision agree.','Claim appears once with its decision.','No invented compensation. An approved claim without a funded protection pool remains pending funding.']],

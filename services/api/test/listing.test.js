@@ -59,6 +59,19 @@ const cameraInput = {
   ],
 };
 
+test('Owner can offer a damage waiver; unrelated draft edits preserve its settings', async () => {
+  await startOwner();
+  const created=await request(app).post('/api/v1/listings').set(ownerHeaders)
+    .send({category:'Devices',damageWaiverAvailable:true,damageWaiverFee:5}).expect(201);
+  const id=created.body.data.id;
+  assert.equal(created.body.data.damageWaiverAvailable,true);assert.equal(created.body.data.damageWaiverFee,5);
+  const edited=await request(app).patch(`/api/v1/listings/${id}`).set(ownerHeaders).send({title:'Camera draft'}).expect(200);
+  assert.equal(edited.body.data.damageWaiverAvailable,true);assert.equal(edited.body.data.damageWaiverFee,5);
+  await request(app).patch(`/api/v1/listings/${id}`).set(ownerHeaders).send({damageWaiverFee:-1}).expect(422);
+  const off=await request(app).patch(`/api/v1/listings/${id}`).set(ownerHeaders).send({damageWaiverAvailable:false,damageWaiverFee:0}).expect(200);
+  assert.equal(off.body.data.damageWaiverAvailable,false);assert.equal(off.body.data.damageWaiverFee,0);
+});
+
 test('incomplete drafts persist privately, reject malformed supplied values and cannot enter review', async () => {
   await startOwner();
   const created = await request(app).post('/api/v1/listings').set(ownerHeaders).send({ category: 'Devices' }).expect(201);

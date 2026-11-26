@@ -139,7 +139,7 @@ void main() {
   });
 
   testWidgets(
-      'location name opens approximate map, trust and long pickup sentence are absent',
+      'compact location action opens approximate map, trust and long pickup sentence are absent',
       (t) async {
     final c = LiveRentHubController(PolishApi())..profile = user;
     addTearDown(c.dispose);
@@ -149,7 +149,8 @@ void main() {
     expect(find.byType(TrustSummaryButton), findsNothing);
     expect(find.text('View approximate area'), findsNothing);
     expect(find.textContaining('exact pickup point shared'), findsNothing);
-    await t.tap(find.widgetWithText(TextButton, 'George Town, Penang'));
+    expect(find.text('George Town, Penang'), findsOneWidget);
+    await t.tap(find.widgetWithText(TextButton, 'Location'));
     await t.pumpAndSettle();
     final map = t.widget<LiveLocationView>(find.byType(LiveLocationView));
     expect(map.approximate, isTrue);

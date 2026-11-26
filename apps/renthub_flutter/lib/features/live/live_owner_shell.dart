@@ -45,6 +45,7 @@ import '../../core/validation/input_rules.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../shared/widgets/renthub_quick_action_bar.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/renthub_categories.dart';
@@ -694,7 +695,25 @@ class _LiveListingFormState extends State<LiveListingForm> {
     text: widget.listing?.securityDeposit.toStringAsFixed(2) ?? '0',
   );
   late final deliveryFee = TextEditingController(
-      text: widget.listing?.deliveryFee.toStringAsFixed(2) ?? '0');
+      text:
+          ((widget.listing?.deliveryPricing?['baseFee'] as num?)?.toDouble() ??
+                  widget.listing?.deliveryFee ??
+                  0)
+              .toStringAsFixed(2));
+  late bool offerDelivery =
+      widget.listing?.fulfilmentMethods.contains('owner_delivery') ?? false;
+  late String deliveryMode =
+      widget.listing?.deliveryPricing?['mode'] as String? ??
+          (widget.listing == null ? 'distance' : 'fixed');
+  late final deliveryPerKm = TextEditingController(
+      text: ((widget.listing?.deliveryPricing?['perKm'] as num?) ?? 0)
+          .toStringAsFixed(2));
+  late double? deliveryMaxKm =
+      (widget.listing?.deliveryPricing?['maxDistanceKm'] as num?)?.toDouble();
+  late bool damageWaiverAvailable =
+      widget.listing?.damageWaiverAvailable ?? false;
+  late final damageWaiverFee = TextEditingController(
+      text: widget.listing?.damageWaiverFee.toStringAsFixed(2) ?? '0');
   late final duration = TextEditingController(
     text: widget.listing?.serviceDurationMinutes?.toString() ??
         (widget.listing?.status == 'draft' ? '' : '60'),
@@ -1349,6 +1368,8 @@ class _LiveListingFormState extends State<LiveListingForm> {
     location.dispose();
     deposit.dispose();
     deliveryFee.dispose();
+    deliveryPerKm.dispose();
+    damageWaiverFee.dispose();
     duration.dispose();
     brand.dispose();
     productModel.dispose();
@@ -1389,11 +1410,19 @@ class _LiveListingFormState extends State<LiveListingForm> {
         (itemAge, InputRules.itemAgeYears),
         (expectedRentalDays, InputRules.typicalRentalDays),
         (deposit, InputRules.securityDepositRm),
+        if (damageWaiverAvailable)
+          (damageWaiverFee, InputRules.damageWaiverFeeRm),
         (
           deliveryFee,
           const InputRule('Delivery fee',
               kind: InputKind.money, max: 100000, maxLength: 30)
         ),
+        if (offerDelivery && deliveryMode == 'distance')
+          (
+            deliveryPerKm,
+            const InputRule('Fee per kilometre',
+                kind: InputKind.money, max: 100000, maxLength: 30)
+          ),
         (edition, const InputRule('Edition', optional: true, maxLength: 80)),
         (
           variant,
@@ -1519,11 +1548,28 @@ class _LiveListingFormState extends State<LiveListingForm> {
         if (condition.isNotEmpty) 'condition': condition,
         if (deposit.text.trim().isNotEmpty)
           'securityDeposit': double.parse(deposit.text),
-        if (deliveryFee.text.trim().isNotEmpty)
-          'deliveryFee': double.parse(deliveryFee.text),
-        'damageWaiverAvailable': false,
-        'damageWaiverFee': 0,
-        'fulfilmentMethods': ['pickup', 'owner_delivery'],
+        'deliveryFee': offerDelivery &&
+                deliveryMode == 'fixed' &&
+                deliveryFee.text.trim().isNotEmpty
+            ? double.parse(deliveryFee.text)
+            : 0,
+        'deliveryPricing': offerDelivery && deliveryMode == 'distance'
+            ? {
+                'mode': 'distance',
+                'scope': 'dropoff_only',
+                if (deliveryFee.text.trim().isNotEmpty)
+                  'baseFee': double.parse(deliveryFee.text),
+                if (deliveryPerKm.text.trim().isNotEmpty)
+                  'perKm': double.parse(deliveryPerKm.text),
+                if (deliveryMaxKm != null) 'maxDistanceKm': deliveryMaxKm,
+              }
+            : null,
+        'damageWaiverAvailable': damageWaiverAvailable,
+        'damageWaiverFee':
+            damageWaiverAvailable && damageWaiverFee.text.trim().isNotEmpty
+                ? double.parse(damageWaiverFee.text)
+                : 0,
+        'fulfilmentMethods': ['pickup', if (offerDelivery) 'owner_delivery'],
       },
     };
     try {
@@ -2031,12 +2077,116 @@ class _LiveListingFormState extends State<LiveListingForm> {
                       ],
                       if (!widget.isService) ...[
                         const SizedBox(height: 12),
-                        ListingValuePicker(
-                            controller: deliveryFee,
-                            label: 'Delivery fee (RM)',
-                            rule: const InputRule('Delivery fee',
-                                kind: InputKind.money, max: 100000),
-                            enabled: !saving),
+                        SwitchListTile.adaptive(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Offer delivery'),
+                            value: offerDelivery,
+                            onChanged: saving
+                                ? null
+                                : (value) =>
+                                    setState(() => offerDelivery = value)),
+                        if (offerDelivery) ...[
+                          DropdownButtonFormField<String>(
+                              initialValue: deliveryMode,
+                              isExpanded: true,
+                              decoration: const InputDecoration(
+                                  labelText: 'Delivery pricing'),
+                              items: const [
+                                DropdownMenuItem(
+                                    value: 'fixed', child: Text('Fixed fee')),
+                                DropdownMenuItem(
+                                    value: 'distance',
+                                    child: Text('By road distance'))
+                              ],
+                              onChanged: saving
+                                  ? null
+                                  : (value) =>
+                                      setState(() => deliveryMode = value!)),
+                          const SizedBox(height: 12),
+                          ListingValuePicker(
+                              controller: deliveryFee,
+                              label: deliveryMode == 'fixed'
+                                  ? 'Delivery fee (RM)'
+                                  : 'Base delivery fee (RM)',
+                              rule: const InputRule('Delivery fee',
+                                  kind: InputKind.money, max: 100000),
+                              enabled: !saving),
+                          if (deliveryMode == 'distance') ...[
+                            const SizedBox(height: 12),
+                            ListingValuePicker(
+                                controller: deliveryPerKm,
+                                label: 'Additional fee (RM/km)',
+                                rule: const InputRule('Fee per kilometre',
+                                    kind: InputKind.money, max: 100000),
+                                enabled: !saving),
+                            const SizedBox(height: 12),
+                            DropdownButtonFormField<double>(
+                                initialValue: deliveryMaxKm,
+                                isExpanded: true,
+                                decoration: const InputDecoration(
+                                    labelText:
+                                        'Maximum delivery distance (km)'),
+                                items: ({
+                                  ...<double>[
+                                    1,
+                                    2,
+                                    5,
+                                    10,
+                                    15,
+                                    20,
+                                    25,
+                                    30,
+                                    50,
+                                    75,
+                                    100,
+                                    150,
+                                    200,
+                                    300,
+                                    500,
+                                    1000
+                                  ],
+                                  if (deliveryMaxKm != null) deliveryMaxKm!
+                                }.toList()
+                                      ..sort())
+                                    .map((value) => DropdownMenuItem(
+                                        value: value, child: Text('$value km')))
+                                    .toList(),
+                                validator: (value) => value == null
+                                    ? 'Choose a delivery range.'
+                                    : null,
+                                onChanged: saving
+                                    ? null
+                                    : (value) =>
+                                        setState(() => deliveryMaxKm = value)),
+                            const SizedBox(height: 8),
+                            const Text(
+                                'Delivery to renter only. Return arranged separately.'),
+                          ],
+                        ],
+                      ],
+                      if (!widget.isService) ...[
+                        const SizedBox(height: 12),
+                        SwitchListTile.adaptive(
+                            contentPadding: EdgeInsets.zero,
+                            title: const Text('Offer damage waiver'),
+                            subtitle: const Text(
+                                'Renters can choose it before payment.'),
+                            value: damageWaiverAvailable,
+                            onChanged: saving
+                                ? null
+                                : (value) => setState(
+                                    () => damageWaiverAvailable = value)),
+                        if (damageWaiverAvailable) ...[
+                          const SizedBox(height: 12),
+                          ListingValuePicker(
+                              controller: damageWaiverFee,
+                              label: 'Damage-waiver fee (RM)',
+                              rule: InputRules.damageWaiverFeeRm,
+                              enabled: !saving),
+                          const SizedBox(height: 8),
+                          const Text(
+                              'One fee per booking. Claims need administrator review.'),
+                        ],
                       ],
                       const ListingSectionHeading('Location and availability'),
                       if (widget.isService)
@@ -2751,18 +2901,20 @@ class _LiveOwnerRequestsPageState extends State<LiveOwnerRequestsPage> {
                             const SizedBox(height: 6),
                             Text('${booking.renterName} · ${booking.id}'),
                             BookingDetailLinks(children: [
-                              BookingChatButton(booking: booking, owner: true),
-                              BookingLocationsButton(bookingId: booking.id),
-                              TextButton.icon(
+                              BookingChatButton(
+                                  booking: booking, owner: true, compact: true),
+                              BookingLocationsButton(
+                                  bookingId: booking.id, compact: true),
+                              RentHubQuickAction(
                                   onPressed: () => openMarketplaceProfile(
                                       context, booking.renterId),
-                                  icon: const Icon(Icons.person_outline),
-                                  label: const Text('Renter')),
-                              TextButton.icon(
+                                  icon: Icons.person_outline,
+                                  label: 'Renter'),
+                              RentHubQuickAction(
                                   onPressed: () =>
                                       showBookingAgreement(context, booking.id),
-                                  icon: const Icon(Icons.description_outlined),
-                                  label: const Text('Agreement')),
+                                  icon: Icons.description_outlined,
+                                  label: 'Agreement'),
                             ]),
                             for (final rental in controller.ownerRentals.where(
                                 (rental) => rental.bookingId == booking.id))

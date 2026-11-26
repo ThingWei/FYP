@@ -110,7 +110,7 @@ void main() {
                   ? LiveOwnerRequestsPage(focusBookingId: api.bookingId)
                   : LiveRenterBookingsPage(focusBookingId: api.bookingId)));
           await tester.pumpAndSettle();
-          final label = owner ? 'Chat with renter' : 'Chat with Owner';
+          const label = 'Chat';
           expect(find.text(label), findsOneWidget);
           await tapChat(tester, label);
           await tester.pumpAndSettle();

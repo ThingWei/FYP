@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { validateDeliveryPricing } from '../booking/deliveryPolicy.js';
 import { AppError } from '../../core/errors.js';
 import { applicationTrust, realTrustScore } from '../user/trustPolicy.js';
 import { validRentalPrice, validPricePrecision } from './priceLimits.js';
@@ -135,6 +136,8 @@ const listingSchema = new mongoose.Schema(
     },
     securityDeposit: { type: Number, min: 0, max: 1_000_000, default: 0 },
     deliveryFee: { type: Number, min: 0, max: 100_000, default: 0 },
+    deliveryPricing: {type:new mongoose.Schema({mode:{type:String,enum:['distance']},baseFee:Number,perKm:Number,
+      maxDistanceKm:Number,scope:{type:String,enum:['dropoff_only']}},{_id:false,strict:'throw'}),default:undefined},
     damageWaiverAvailable: { type: Boolean, default: false },
     damageWaiverFee: { type: Number, min: 0, max: 100_000, default: 0 },
     fulfilmentMethods: {
@@ -223,6 +226,8 @@ listingSchema.pre('validate', function validateListingType() {
     this.invalidate('listingType', 'Only the Services category can be a service');
   }
   if (this.listingType === 'physical') {
+    try {validateDeliveryPricing(this.deliveryPricing?.toObject?.()??this.deliveryPricing,{complete:complete&&this.fulfilmentMethods.includes('owner_delivery')});}
+    catch(error){this.invalidate('deliveryPricing',error.message);}
     if (complete && !this.condition) this.invalidate('condition', 'Condition is required');
     if (complete && !this.fulfilmentMethods.length) {
       this.invalidate('fulfilmentMethods', 'A fulfilment method is required');
@@ -241,6 +246,7 @@ listingSchema.pre('validate', function validateListingType() {
     this.condition = undefined;
     this.securityDeposit = 0;
     this.deliveryFee = 0;
+    this.deliveryPricing = undefined;
     this.damageWaiverAvailable = false;
     this.damageWaiverFee = 0;
     this.fulfilmentMethods = [];

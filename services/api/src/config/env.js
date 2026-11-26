@@ -57,6 +57,9 @@ export const env = {
   maxUploadBytes: integer(process.env.MAX_UPLOAD_BYTES, 10 * 1024 * 1024),
   maxVerificationUploadBytes: integer(process.env.MAX_VERIFICATION_UPLOAD_BYTES, 20 * 1024 * 1024),
   mapsMode: process.env.MAPS_MODE ?? 'openstreetmap',
+  routingMode: process.env.ROUTING_MODE ?? 'disabled',
+  osrmBaseUrl: process.env.OSRM_BASE_URL ?? '',
+  routingUserAgent: process.env.ROUTING_USER_AGENT ?? 'RentHub/1.0',
   mapTileUrl: process.env.MAP_TILE_URL ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   openStreetMapNominatimUrl:
     process.env.OPENSTREETMAP_NOMINATIM_URL ??
@@ -275,6 +278,12 @@ export function validateEnv(config = env) {
   }
   if (!['disabled', 'openstreetmap'].includes(mapsMode)) {
     errors.push('MAPS_MODE must be disabled or openstreetmap');
+  }
+  if (!['disabled','osrm'].includes(config.routingMode ?? 'disabled')) errors.push('ROUTING_MODE must be disabled or osrm');
+  if (config.routingMode === 'osrm') {
+    try { const url=new URL(config.osrmBaseUrl);
+      if(url.username||url.password||url.search||url.hash||!(url.protocol==='https:'||url.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(url.hostname))) throw Error();
+    } catch { errors.push('OSRM_BASE_URL must be an HTTPS server URL or local HTTP routing server'); }
   }
   if (mapsMode === 'openstreetmap') {
     if (!openStreetMapNominatimUrl) {

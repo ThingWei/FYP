@@ -1,4 +1,7 @@
 import { Router } from 'express';
+import { validateLocation } from '../../core/location.js';
+import { deliveryQuoteService } from './deliveryQuote.service.js';
+import { asyncHandler } from '../../core/asyncHandler.js';
 import { query, body } from 'express-validator';
 import { authenticate, authorize } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
@@ -12,6 +15,10 @@ import {
 } from './booking.validation.js';
 
 export const bookingRouter = Router();
+bookingRouter.post('/delivery-quote',authenticate,authorize('renter'),
+  body().custom(value=>Object.keys(value).every(key=>['listingId','deliveryLocation'].includes(key))),
+  body('listingId').matches(/^l-[a-z\d-]+$/i),body('deliveryLocation').custom(validateLocation),validate,
+  asyncHandler(async(req,res)=>res.json({success:true,data:await deliveryQuoteService.create(req.body,req.user)})));
 bookingRouter.get('/agreement-terms', authenticate, query('listingType').isIn(['physical', 'service']), validate, bookingController.terms);
 bookingRouter.get('/:id/agreement', authenticate, bookingIdValidation, validate, bookingController.agreement);
 bookingRouter.post('/:id/agreement/proof', authenticate, bookingIdValidation, validate, bookingController.requestAgreementProof);

@@ -90,10 +90,10 @@ void main() {
         final c = await detail.mountDetail(tester, api,
             service: service, width: width, scale: 1.5);
         expect(tester.takeException(), isNull, reason: 'Listing layout');
-        expect(find.text('Chat with Owner'), findsOneWidget);
-        await tester.ensureVisible(find.text('Chat with Owner'));
+        expect(find.text('Chat'), findsOneWidget);
+        await tester.ensureVisible(find.text('Chat'));
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Chat with Owner'));
+        await tester.tap(find.text('Chat'));
         await tester.pumpAndSettle();
         expect(find.byType(LiveChatPage), findsOneWidget);
         expect(tester.takeException(), isNull, reason: 'Chat layout');
@@ -111,7 +111,7 @@ void main() {
         expect(find.text('Can you confirm availability?'), findsOneWidget);
         await tester.pageBack();
         await tester.pumpAndSettle();
-        expect(find.text('Chat with Owner'), findsOneWidget);
+        expect(find.text('Chat'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
     }
@@ -120,7 +120,7 @@ void main() {
   testWidgets('Owner own listing has no self-chat action', (tester) async {
     final api = EnquiryApi();
     await detail.mountDetail(tester, api, own: true);
-    expect(find.text('Chat with Owner'), findsNothing);
+    expect(find.text('Chat'), findsNothing);
     expect(api.opens, 0);
   });
 
@@ -129,11 +129,11 @@ void main() {
       (tester) async {
     final api = EnquiryApi()..gate = Completer<dynamic>();
     final c = await detail.mountDetail(tester, api);
-    await tester.ensureVisible(find.text('Chat with Owner'));
-    await tester.tap(find.text('Chat with Owner'));
+    await tester.ensureVisible(find.text('Chat'));
+    await tester.tap(find.text('Chat'));
     await tester.pump();
-    expect(find.text('Opening chat…'), findsOneWidget);
-    await tester.tap(find.text('Opening chat…'));
+    expect(find.text('Chat'), findsOneWidget);
+    await tester.tap(find.text('Chat'));
     expect(api.opens, 1);
     c.profile = viewer('different-account');
     api.gate!.complete(api.conversation);
@@ -146,14 +146,14 @@ void main() {
       (tester) async {
     final api = EnquiryApi()..fail = true;
     await detail.mountDetail(tester, api);
-    await tester.ensureVisible(find.text('Chat with Owner'));
-    await tester.tap(find.text('Chat with Owner'));
+    await tester.ensureVisible(find.text('Chat'));
+    await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Could not open chat.'), findsOneWidget);
     expect(find.textContaining('PRIVATE'), findsNothing);
     expect(find.text('Demo camera'), findsWidgets);
     api.fail = false;
-    await tester.tap(find.text('Chat with Owner'));
+    await tester.tap(find.text('Chat'));
     await tester.pumpAndSettle();
     expect(find.byType(LiveChatPage), findsOneWidget);
     expect(api.opens, 2);

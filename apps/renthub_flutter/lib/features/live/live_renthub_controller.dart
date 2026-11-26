@@ -2123,6 +2123,7 @@ class LiveRentHubController extends ChangeNotifier {
     String serviceVenue = 'To be confirmed',
     Map<String, dynamic>? serviceLocation,
     Map<String, dynamic>? deliveryLocation,
+    String? deliveryQuoteId,
     bool damageWaiverSelected = false,
     String renterNote = '',
     required bool agreementAccepted,
@@ -2146,6 +2147,7 @@ class LiveRentHubController extends ChangeNotifier {
             if (listing.isService) 'serviceVenue': serviceVenue,
             if (serviceLocation != null) 'serviceLocation': serviceLocation,
             if (deliveryLocation != null) 'deliveryLocation': deliveryLocation,
+            if (deliveryQuoteId != null) 'deliveryQuoteId': deliveryQuoteId,
             if (!listing.isService) 'fulfilmentMethod': fulfilmentMethod,
             if (!listing.isService) ...{
               'pickupTime': pickupTime,

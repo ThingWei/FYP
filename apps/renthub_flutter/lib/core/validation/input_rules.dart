@@ -63,6 +63,8 @@ class InputRules {
       kind: InputKind.integer, maxLength: 30, min: 15, max: 10080);
   static const securityDepositRm = InputRule('Security deposit (RM)',
       kind: InputKind.money, maxLength: 30, max: 1000000);
+  static const damageWaiverFeeRm = InputRule('Damage-waiver fee (RM)',
+      kind: InputKind.money, maxLength: 30, max: 100000);
   static const reasonOptional = InputRule('Reason (optional)',
       optional: true, minLength: 0, maxLength: 120);
   static const minimumNoticeHours = InputRule('Minimum notice (hours)',
