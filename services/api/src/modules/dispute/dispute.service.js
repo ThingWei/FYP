@@ -18,6 +18,7 @@ import { prepareVoidBookingPayment } from '../payment/payment.service.js';
 import { PaymentModel } from '../payment/payment.model.js';
 import { emitCaseUpdate } from '../../socket/eventBus.js';
 import { assertDisputeCategory } from './disputeCategoryPolicy.js';
+import { bookedClaimLimit, effectiveClaimLimit } from './claimLimits.js';
 
 async function mutateDispute(id, operation) {
   const context = await disputeRepository.findById(id);
@@ -182,10 +183,11 @@ export const disputeService = {
     if (!dispute) throw new AppError('Dispute not found', 404, 'NOT_FOUND');
     ensureParticipant(dispute, identity);
     if (identity.roles.includes('admin')) {
-      const [booking, rental, thread] = await Promise.all([
+      const [booking, rental, thread, claim] = await Promise.all([
         BookingModel.findOne({ publicId: dispute.bookingId }).lean(),
         RentalModel.findOne({ publicId: dispute.rentalId }).lean(),
         ThreadModel.findOne({ bookingId: dispute.bookingId }).lean(),
+        disputeRepository.findClaimByRental(dispute.rentalId),
       ]);
       const messages = thread
         ? await MessageModel.find({ threadId: thread.publicId })
@@ -195,6 +197,9 @@ export const disputeService = {
         : [];
       return {
         ...dispute.toJSON(),
+        damageWaiverCovered: booking?.damageWaiverSelected === true,
+        damageWaiverClaimLimit: dispute.listingType === 'physical' ? effectiveClaimLimit(claim, booking) : 0,
+        ...(claim && { claim: claim.toJSON() }),
         caseContext: {
           agreement: booking,
           inspection: rental,
@@ -204,9 +209,10 @@ export const disputeService = {
     }
     const [claim, booking] = await Promise.all([
       disputeRepository.findClaimByRental(dispute.rentalId),
-      BookingModel.findOne({ publicId: dispute.bookingId }).select('damageWaiverSelected').lean(),
+      BookingModel.findOne({ publicId: dispute.bookingId }).select('damageWaiverSelected pricing.securityDeposit').lean(),
     ]);
     return { ...dispute.toJSON(), damageWaiverCovered: booking?.damageWaiverSelected === true,
+      damageWaiverClaimLimit: dispute.listingType === 'physical' ? effectiveClaimLimit(claim, booking) : 0,
       ...(claim && { claim: claim.toJSON() }) };
   },
 
@@ -294,8 +300,14 @@ export const disputeService = {
       if (await disputeRepository.findClaimByRental(dispute.rentalId)) {
         throw new AppError('A claim already exists for this rental', 409, 'CLAIM_EXISTS');
       }
-      if (input.amountRequested > booking.pricing.total) {
-        throw new AppError('Claim exceeds the covered booking value', 400, 'INVALID_AMOUNT');
+      const claimLimit = bookedClaimLimit(booking);
+      if (claimLimit <= 0) {
+        throw new AppError('A positive booked security deposit is required for a monetary claim.',
+          409, 'CLAIM_LIMIT_UNAVAILABLE');
+      }
+      if (cents(input.amountRequested) > cents(claimLimit)) {
+        throw new AppError('Claim exceeds the booked security deposit.',
+          422, 'CLAIM_LIMIT_EXCEEDED', { claimLimit });
       }
       await ensureOwned();
       const claim = await disputeRepository.createClaim({
@@ -309,6 +321,7 @@ export const disputeService = {
         renterId: rental.renterId,
         description: input.description,
         amountRequested: input.amountRequested,
+        claimLimit,
         evidence: input.evidence,
       });
       return claim;
@@ -502,6 +515,22 @@ export const disputeService = {
       input.status === 'approved' ? input.approvedAmount ?? claim.amountRequested : 0;
     if (approvedAmount > claim.amountRequested || input.status === 'approved' && approvedAmount <= 0) {
       throw new AppError('Approved amount exceeds requested amount', 400, 'INVALID_AMOUNT');
+    }
+    if (input.status === 'approved') {
+      const booking = await BookingModel.findOne({ publicId: claim.bookingId })
+        .select('damageWaiverSelected pricing.securityDeposit').lean();
+      if (!booking?.damageWaiverSelected) {
+        throw new AppError('This booking has no damage-waiver cover', 409, 'CLAIM_NOT_COVERED');
+      }
+      const claimLimit = effectiveClaimLimit(claim, booking);
+      if (claimLimit <= 0) {
+        throw new AppError('A positive booked security deposit is required for a monetary claim.',
+          409, 'CLAIM_LIMIT_UNAVAILABLE');
+      }
+      if (cents(approvedAmount) > cents(claimLimit)) {
+        throw new AppError('Approval exceeds the booked security deposit.',
+          422, 'CLAIM_LIMIT_EXCEEDED', { claimLimit });
+      }
     }
     const decision = {
       payoutStatus: input.status === 'approved' ? 'pending_funding' : 'not_applicable',

@@ -107,6 +107,17 @@ class CaseApi extends ApiClient {
           : rentalGate!.future;
     }
     if (path == '/bookings/BKG') return bookingRow();
+    if (path == '/disputes/CASE' && method == 'GET') {
+      return {
+        'publicId': 'CASE',
+        'rentalId': 'RNT',
+        'bookingId': 'BKG',
+        'status': 'awaiting_response',
+        'summary': caseRecord.reason,
+        'damageWaiverCovered': true,
+        'damageWaiverClaimLimit': 100
+      };
+    }
     if (path.startsWith('/rentals/owner')) {
       final query = Uri.parse(path).queryParameters;
       return ApiItems([
@@ -463,6 +474,8 @@ void main() {
       await t.tap(find.text('Cancel'));
       await t.pumpAndSettle();
       FocusManager.instance.primaryFocus?.unfocus();
+      await t.scrollUntilVisible(find.text('Request damage-waiver review'), 200,
+          scrollable: find.byType(Scrollable).first);
       await t.ensureVisible(find.text('Request damage-waiver review'));
       await t.pumpAndSettle();
       await t.tap(find.text('Request damage-waiver review'));

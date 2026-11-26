@@ -194,15 +194,38 @@ class _LiveDisputePageState extends State<LiveDisputePage> {
 
   Future<void> submitClaim(Dispute dispute) async {
     if (claimBusy) return;
+    final controller = context.read<LiveRentHubController>();
+    final account = controller.accountGeneration;
     setState(() => claimBusy = true);
     try {
       await _submitClaim(dispute);
+    } catch (error) {
+      if (mounted && controller.accountGeneration == account) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(friendlyError(error))));
+      }
     } finally {
       if (mounted) setState(() => claimBusy = false);
     }
   }
 
   Future<void> _submitClaim(Dispute dispute) async {
+    final controller = context.read<LiveRentHubController>();
+    final account = controller.accountGeneration;
+    final current = await controller.loadDisputeCase(dispute.id);
+    if (!mounted || account != controller.accountGeneration) return;
+    if (controller.claimForRental(dispute.rentalId) != null) {
+      throw ApiException(409, 'A claim already exists', code: 'CLAIM_EXISTS');
+    }
+    if (current['damageWaiverCovered'] != true) {
+      throw ApiException(409, 'Damage waiver was not selected',
+          code: 'CLAIM_NOT_COVERED');
+    }
+    final limit = (current['damageWaiverClaimLimit'] as num?)?.toDouble() ?? 0;
+    if (!limit.isFinite || limit <= 0) {
+      throw ApiException(409, 'No booked deposit',
+          code: 'CLAIM_LIMIT_UNAVAILABLE');
+    }
     final amount = claimAmount;
     final details = claimDetails;
     final accepted = await InputValidation.showFormDialog<bool>(
@@ -215,14 +238,34 @@ class _LiveDisputePageState extends State<LiveDisputePage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                      'Maximum claim: ${formatMoney(limit)} — booked security deposit',
+                      style: Theme.of(context).textTheme.titleSmall)),
+              const SizedBox(height: 12),
+              const Text(
+                'Enter the estimated repair or replacement cost you are claiming. '
+                'This does not change the damage-waiver fee agreed at booking. '
+                'An administrator reviews the claim amount and evidence.',
+              ),
+              const SizedBox(height: 16),
               TextFormField(
                 controller: amount,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
                 decoration: (const InputDecoration(
-                  labelText: 'Amount (RM)',
+                  labelText: 'Claim amount (RM)',
                 )).copyWith(counterText: '', errorMaxLines: 3),
-                validator: InputRules.amountRequestedRm.validate,
+                validator: (value) {
+                  final error = InputRules.amountRequestedRm.validate(value);
+                  if (error != null) return error;
+                  final parsed = double.tryParse(value ?? '');
+                  return parsed == null ||
+                          (parsed * 100).round() > (limit * 100).round()
+                      ? 'Maximum claim is ${formatMoney(limit)}.'
+                      : null;
+                },
                 inputFormatters: InputValidation.formatters(
                     InputRules.amountRequestedRm, amount),
                 autovalidateMode: AutovalidateMode.onUserInteraction,
@@ -267,6 +310,7 @@ class _LiveDisputePageState extends State<LiveDisputePage> {
         ],
       ),
     );
+    if (!mounted || account != controller.accountGeneration) return;
     final parsed = double.tryParse(amount.text);
     if (accepted == true &&
         parsed != null &&
@@ -285,6 +329,16 @@ class _LiveDisputePageState extends State<LiveDisputePage> {
         if (row['damageWaiverCovered'] == false) {
           throw ApiException(409, 'Damage waiver was not selected',
               code: 'CLAIM_NOT_COVERED');
+        }
+        final latestLimit =
+            (row['damageWaiverClaimLimit'] as num?)?.toDouble() ?? 0;
+        if (!latestLimit.isFinite || latestLimit <= 0) {
+          throw ApiException(409, 'No booked deposit',
+              code: 'CLAIM_LIMIT_UNAVAILABLE');
+        }
+        if ((parsed * 100).round() > (latestLimit * 100).round()) {
+          throw ApiException(422, 'Claim exceeds booked deposit',
+              code: 'CLAIM_LIMIT_EXCEEDED');
         }
         final evidence = await pickAndPreviewUpload(
           context,
@@ -578,14 +632,22 @@ class _LiveDisputePageState extends State<LiveDisputePage> {
               (claim != null ||
                   widget.owner &&
                       (!dispute.closed ||
-                          dispute.damageWaiverCovered == false))) ...[
+                          dispute.damageWaiverCovered == false ||
+                          dispute.damageWaiverClaimLimit == 0))) ...[
             const SizedBox(height: 20),
             Text('Damage-waiver claim',
                 style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
+            if (dispute.damageWaiverClaimLimit != null &&
+                (claim == null || claim.status == 'pending'))
+              Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text(
+                      'Maximum claim: ${formatMoney(dispute.damageWaiverClaimLimit!)} — booked security deposit')),
             if (widget.owner &&
                 claim == null &&
                 !dispute.closed &&
+                dispute.damageWaiverClaimLimit != 0 &&
                 dispute.damageWaiverCovered != false)
               FilledButton.tonalIcon(
                 onPressed:
@@ -597,6 +659,11 @@ class _LiveDisputePageState extends State<LiveDisputePage> {
                 claim == null &&
                 dispute.damageWaiverCovered == false)
               const Text('Damage waiver was not selected for this booking.')
+            else if (widget.owner &&
+                claim == null &&
+                dispute.damageWaiverClaimLimit == 0)
+              const Text(
+                  'No security deposit was booked, so a monetary damage-waiver claim is unavailable. You can still submit dispute evidence.')
             else if (claim != null)
               Card(
                 child: ListTile(

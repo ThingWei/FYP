@@ -1358,11 +1358,13 @@ class Dispute {
     this.blockchainReference,
     this.blockchainStatus = 'unavailable',
     this.damageWaiverCovered,
+    this.damageWaiverClaimLimit,
   });
 
   final String id, status, reason, rentalId, bookingId, listingId;
   final String listingTitle, listingType, category, description;
   final bool? damageWaiverCovered;
+  final double? damageWaiverClaimLimit;
   final List<String> evidence;
   final String raisedByName, respondentName, adminNote;
   final List<DisputeResponse> responses;
@@ -1385,6 +1387,8 @@ class Dispute {
       listingType: json['listingType'] as String? ?? 'physical',
       category: json['category'] as String? ?? 'other',
       damageWaiverCovered: json['damageWaiverCovered'] as bool?,
+      damageWaiverClaimLimit:
+          (json['damageWaiverClaimLimit'] as num?)?.toDouble(),
       description: json['description'] as String? ?? '',
       evidence: (json['evidence'] as List? ?? const []).cast<String>(),
       raisedByName: json['raisedByName'] as String? ?? '',
@@ -1440,10 +1444,12 @@ class InsuranceClaim {
     this.approvedAmount = 0,
     this.decisionReason = '',
     this.payoutStatus = 'unavailable',
+    this.claimLimit,
   });
 
   final String id, disputeId, rentalId, listingTitle, description, status;
   final double amountRequested, approvedAmount;
+  final double? claimLimit;
   final String decisionReason;
   final String payoutStatus;
 
@@ -1456,6 +1462,7 @@ class InsuranceClaim {
       listingTitle: displayCopy(json['listingTitle'] as String? ?? ''),
       description: json['description'] as String? ?? '',
       amountRequested: (json['amountRequested'] as num).toDouble(),
+      claimLimit: (json['claimLimit'] as num?)?.toDouble(),
       status: json['status'] as String,
       approvedAmount: (decision['approvedAmount'] as num?)?.toDouble() ?? 0,
       decisionReason: decision['reason'] as String? ?? '',

@@ -20,6 +20,7 @@ const claimSchema = new mongoose.Schema(
       maxlength: 3000,
     },
     amountRequested: { type: Number, required: true, min: 0.01 },
+    claimLimit: { type: Number, min: 0, immutable: true },
     evidence: {
       type: [{ type: String, trim: true, maxlength: 500 }],
       validate: [

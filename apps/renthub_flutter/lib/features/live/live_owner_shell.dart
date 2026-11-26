@@ -1,6 +1,7 @@
 import 'marketplace_section.dart';
 import 'live_owner_listing_filters.dart';
 import '../../shared/widgets/async_action_button.dart';
+import '../../shared/widgets/blocking_progress.dart';
 import 'live_booking_listing_link.dart';
 import 'live_listing_delete.dart';
 import 'live_owner_listing_details.dart';
@@ -751,6 +752,7 @@ class _LiveListingFormState extends State<LiveListingForm> {
   String condition = 'Excellent';
   final conditionFieldKey = GlobalKey<FormFieldState<String>>();
   bool saving = false;
+  String saveProgress = 'Saving listing…';
   bool addingImages = false;
   bool checkingIdentity = false;
   late String? savedListingId = widget.listing?.id;
@@ -1463,6 +1465,7 @@ class _LiveListingFormState extends State<LiveListingForm> {
                 'Add the vehicle registration document before submitting.')));
         return;
       }
+      FocusManager.instance.primaryFocus?.unfocus();
       setState(() => checkingIdentity = true);
       final approved = await ensureMarketplaceIdentity(context,
           action: 'submit or publish a listing');
@@ -1490,7 +1493,11 @@ class _LiveListingFormState extends State<LiveListingForm> {
           content: Text('Choose and confirm a map pin for the location.')));
       return;
     }
-    setState(() => saving = true);
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() {
+      saving = true;
+      saveProgress = submitForReview ? 'Saving listing…' : 'Saving draft…';
+    });
     final area = [selectedLocation?.city ?? '', selectedLocation?.state ?? '']
         .where((text) => text.isNotEmpty)
         .join(', ');
@@ -1582,8 +1589,13 @@ class _LiveListingFormState extends State<LiveListingForm> {
         await controller.updateOwnerListing(savedListingId!, payload,
             submitForReview: false);
       }
-      if (submitForReview) await controller.submitOwnerListing(savedListingId!);
+      if (submitForReview) {
+        if (!mounted) return;
+        setState(() => saveProgress = 'Submitting for review…');
+        await controller.submitOwnerListing(savedListingId!);
+      }
       if (!mounted) return;
+      setState(() => saving = false);
       showMockSuccess(
         context,
         !submitForReview
@@ -1604,7 +1616,10 @@ class _LiveListingFormState extends State<LiveListingForm> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BlockingProgress(
+      busy: saving || checkingIdentity,
+      label: checkingIdentity ? 'Checking verification…' : saveProgress,
+      child: Scaffold(
         appBar: AppBar(
           title: Text(
             widget.listing == null
@@ -2271,7 +2286,7 @@ class _LiveListingFormState extends State<LiveListingForm> {
             ),
           ),
         ),
-      );
+      ));
 }
 
 class LiveAvailabilityPage extends StatefulWidget {

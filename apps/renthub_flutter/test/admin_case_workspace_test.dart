@@ -10,6 +10,8 @@ import 'gemini_item_review_test.dart' as vision;
 import 'live_photo_preview_test.dart' as photos;
 
 Map<String, dynamic> caseData() => {
+      'damageWaiverCovered': true,
+      'damageWaiverClaimLimit': 50,
       'record': {
         'publicId': 'RH-DSP-CASE',
         'bookingId': 'RH-BKG-2026-ONE',
@@ -148,7 +150,7 @@ void main() {
       expect(find.text('Handover'), findsOneWidget);
       expect(find.text('Return'), findsOneWidget);
       await t.ensureVisible(find.text('Decision'));
-      await t.tap(find.text('Decision'));
+      await t.tap(find.widgetWithText(Tab, 'Decision'));
       await t.pumpAndSettle();
       expect(find.text('Case action'), findsOneWidget);
       await t.ensureVisible(find.text('Damage-waiver decision'));
@@ -187,6 +189,87 @@ void main() {
     expect(api.value['record']['status'], 'under_review');
     expect(find.text('Pending funding'), findsOneWidget);
   });
+  testWidgets(
+      'an older excessive claim needs a lower explicit approval within the deposit',
+      (t) async {
+    final api = CaseApi();
+    api.value['claim']['amountRequested'] = 100;
+    final c = LiveRentHubController(api)..profile = vision.admin;
+    addTearDown(c.dispose);
+    await t.pumpWidget(fixture.host(
+        const AdminCaseWorkspace(disputeId: 'RH-DSP-CASE', focusClaim: true),
+        controller: c));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(Tab, 'Decision'));
+    await t.pumpAndSettle();
+    final amount = find.widgetWithText(TextFormField, 'Approved amount (RM)');
+    await t.scrollUntilVisible(amount, 250,
+        scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
+    expect(t.widget<TextFormField>(amount).controller!.text, isEmpty);
+    expect(find.textContaining('Enter a lower approval amount or reject it.'),
+        findsOneWidget);
+    await t.enterText(amount, '50.01');
+    await t
+        .ensureVisible(find.widgetWithText(TextFormField, 'Decision reason'));
+    await t.enterText(find.widgetWithText(TextFormField, 'Decision reason'),
+        'Quotation reviewed.');
+    await t.ensureVisible(find.text('Review claim decision'));
+    await t.tap(find.text('Review claim decision'));
+    await t.pumpAndSettle();
+    expect(api.decision, isNull);
+    expect(
+        find.textContaining('within the requested amount and booked deposit'),
+        findsOneWidget);
+    await t.ensureVisible(amount);
+    await t.enterText(amount, '50');
+    await t.ensureVisible(find.text('Review claim decision'));
+    await t.tap(find.text('Review claim decision'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Confirm'));
+    await t.pumpAndSettle();
+    expect(api.decision!['approvedAmount'], 50);
+    expect(t.takeException(), isNull);
+  });
+
+  testWidgets(
+      'a zero-deposit pending claim allows rejection while approval is disabled',
+      (t) async {
+    final api = CaseApi();
+    api.value['damageWaiverClaimLimit'] = 0;
+    final c = LiveRentHubController(api)..profile = vision.admin;
+    addTearDown(c.dispose);
+    await t.pumpWidget(fixture.host(
+        const AdminCaseWorkspace(disputeId: 'RH-DSP-CASE', focusClaim: true),
+        controller: c));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(Tab, 'Decision'));
+    await t.pumpAndSettle();
+    final explanation = find.textContaining('This claim cannot be approved.');
+    await t.scrollUntilVisible(explanation, 250,
+        scrollable: find.byType(Scrollable).first);
+    await t.pumpAndSettle();
+    expect(explanation, findsOneWidget);
+    final dropdown =
+        find.widgetWithText(DropdownButtonFormField<String>, 'Decision');
+    final select = t.widget<DropdownButton<String>>(find.descendant(
+        of: dropdown, matching: find.byType(DropdownButton<String>)));
+    expect(select.value, 'rejected');
+    expect(select.items!.firstWhere((row) => row.value == 'approved').enabled,
+        isFalse);
+    await t
+        .ensureVisible(find.widgetWithText(TextFormField, 'Decision reason'));
+    await t.enterText(find.widgetWithText(TextFormField, 'Decision reason'),
+        'No security deposit was booked.');
+    await t.ensureVisible(find.text('Review claim decision'));
+    await t.tap(find.text('Review claim decision'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Confirm'));
+    await t.pumpAndSettle();
+    expect(api.decision!['status'], 'rejected');
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('a changed held balance blocks settlement and preserves notes',
       (t) async {
     final api = CaseApi()..changeBalanceOnRefresh = true;
@@ -250,7 +333,7 @@ void main() {
         const AdminCaseWorkspace(disputeId: 'RH-DSP-CASE'),
         controller: controller));
     await t.pumpAndSettle();
-    await t.tap(find.text('Decision'));
+    await t.tap(find.widgetWithText(Tab, 'Decision'));
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(DropdownButtonFormField<String>, 'Action'));
     await t.pumpAndSettle();

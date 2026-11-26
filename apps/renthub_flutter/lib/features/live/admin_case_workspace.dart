@@ -88,6 +88,8 @@ class _AdminCaseWorkspaceState extends State<AdminCaseWorkspace> {
   Map get claim => data?['claim'] as Map? ?? const {};
   Map get actions => data?['actions'] as Map? ?? const {};
   double get held => (data?['balance']?['held'] as num?)?.toDouble() ?? 0;
+  double get claimLimit =>
+      (data?['damageWaiverClaimLimit'] as num?)?.toDouble() ?? 0;
 
   Future<void> load() async {
     final c = context.read<LiveRentHubController>();
@@ -114,7 +116,12 @@ class _AdminCaseWorkspaceState extends State<AdminCaseWorkspace> {
         revision++;
       });
       if (!claimInitialized && claim.isNotEmpty) {
-        claimAmount.text = (claim['amountRequested'] as num).toStringAsFixed(2);
+        final requested = (claim['amountRequested'] as num).toDouble();
+        claimAmount.text =
+            requested <= claimLimit ? requested.toStringAsFixed(2) : '';
+        if (claimLimit <= 0 || data?['damageWaiverCovered'] == false) {
+          claimAction = 'rejected';
+        }
         claimInitialized = true;
       }
     } catch (e) {
@@ -615,15 +622,31 @@ class _AdminCaseWorkspaceState extends State<AdminCaseWorkspace> {
                         children: [
                           Text(
                               'Requested ${adminMoney(claim['amountRequested'])}'),
+                          const SizedBox(height: 8),
+                          Text(
+                              'Booked claim limit: ${adminMoney(claimLimit)} — security deposit'),
+                          if (claimLimit <= 0)
+                            const Text(
+                                'No booked security deposit is available. This claim cannot be approved.'),
+                          if (data?['damageWaiverCovered'] == false)
+                            const Text(
+                                'Damage waiver was not selected for this booking. This claim cannot be approved.'),
+                          if ((claim['amountRequested'] as num) > claimLimit &&
+                              claimLimit > 0)
+                            const Text(
+                                'This pending request exceeds the booked deposit. Enter a lower approval amount or reject it.'),
                           const SizedBox(height: 12),
                           DropdownButtonFormField<String>(
                               initialValue: claimAction,
                               decoration:
                                   const InputDecoration(labelText: 'Decision'),
-                              items: const [
+                              items: [
                                 DropdownMenuItem(
-                                    value: 'approved', child: Text('Approve')),
-                                DropdownMenuItem(
+                                    value: 'approved',
+                                    enabled: claimLimit > 0 &&
+                                        data?['damageWaiverCovered'] != false,
+                                    child: const Text('Approve')),
+                                const DropdownMenuItem(
                                     value: 'rejected', child: Text('Reject'))
                               ],
                               onChanged: submitting
@@ -640,8 +663,10 @@ class _AdminCaseWorkspaceState extends State<AdminCaseWorkspace> {
                               final amount = double.tryParse(value ?? '');
                               return amount == null ||
                                       amount <= 0 ||
+                                      (amount * 100).round() >
+                                          (claimLimit * 100).round() ||
                                       amount > (claim['amountRequested'] as num)
-                                  ? 'Enter an amount up to ${adminMoney(claim['amountRequested'])}.'
+                                  ? 'Enter a positive amount within the requested amount and booked deposit (${adminMoney(claimLimit)}).'
                                   : null;
                             }),
                             const SizedBox(height: 16),

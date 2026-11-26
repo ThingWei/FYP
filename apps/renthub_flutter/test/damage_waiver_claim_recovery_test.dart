@@ -9,9 +9,10 @@ import 'package:renthub_flutter/features/live/live_renthub_controller.dart';
 import 'package:renthub_flutter/shared/models/domain_models.dart';
 
 class ClaimApi extends ApiClient {
-  ClaimApi({this.covered = false, this.existing = false})
+  ClaimApi(
+      {this.covered = false, this.existing = false, this.loseCoverage = false})
       : super('http://example.invalid');
-  final bool covered, existing;
+  final bool covered, existing, loseCoverage;
   int posts = 0, reads = 0;
   Map<String, dynamic> caseRow() => {
         'publicId': 'RH-DSP-CASE',
@@ -19,7 +20,8 @@ class ClaimApi extends ApiClient {
         'status': 'under_review',
         'listingType': 'physical',
         'summary': 'Damage reported',
-        'damageWaiverCovered': covered,
+        'damageWaiverCovered': covered && (!loseCoverage || reads <= 1),
+        'damageWaiverClaimLimit': 50,
         if (existing)
           'claim': {
             'publicId': 'RH-CLM-ONE',
@@ -43,7 +45,92 @@ class ClaimApi extends ApiClient {
   }
 }
 
+class LimitClaimApi extends ClaimApi {
+  LimitClaimApi(this.limit) : super(covered: true);
+  final double limit;
+  @override
+  Map<String, dynamic> caseRow() =>
+      {...super.caseRow(), 'damageWaiverClaimLimit': limit};
+}
+
+Future<LiveRentHubController> mountLimitCase(
+    WidgetTester tester, LimitClaimApi api,
+    {double width = 390}) async {
+  await tester.binding.setSurfaceSize(Size(width, 1000));
+  addTearDown(() => tester.binding.setSurfaceSize(null));
+  final controller = LiveRentHubController(api)
+    ..disputes = [Dispute.fromJson(api.caseRow())];
+  addTearDown(controller.dispose);
+  await tester.pumpWidget(ChangeNotifierProvider.value(
+      value: controller,
+      child: MaterialApp(
+          theme: AppTheme.light,
+          builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(1.5)),
+              child: child!),
+          home: const LiveDisputePage(
+              rental: Rental('RH-RNT-2026-ABC', 'disputed'), owner: true))));
+  await tester.pumpAndSettle();
+  return controller;
+}
+
 void main() {
+  for (final width in [360.0, 390.0]) {
+    testWidgets(
+        'claim limit rejects one cent over deposit and preserves editable input at $width',
+        (tester) async {
+      final api = LimitClaimApi(50.25);
+      await mountLimitCase(tester, api, width: width);
+      final action = find.text('Request damage-waiver review');
+      await tester.scrollUntilVisible(action, 200,
+          scrollable: find.byType(Scrollable).first);
+      await tester.tap(action);
+      await tester.pumpAndSettle();
+      expect(find.text('Maximum claim: RM 50.25 — booked security deposit'),
+          findsWidgets);
+      final amount = find.widgetWithText(TextFormField, 'Claim amount (RM)');
+      final details = find.widgetWithText(TextFormField, 'Damage & repair');
+      await tester.ensureVisible(amount);
+      await tester.enterText(amount, '50.26');
+      await tester.ensureVisible(details);
+      await tester.enterText(details,
+          'The returned item needs a repair based on the attached quote.');
+      await tester.ensureVisible(find.text('Continue'));
+      await tester.tap(find.text('Continue'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('Maximum claim is RM 50.25.'), findsOneWidget);
+      expect(tester.widget<TextFormField>(amount).controller!.text, '50.26');
+      expect(api.posts, 0);
+      expect(api.reads, 1);
+      for (final value in ['0.01', '50.25']) {
+        await tester.ensureVisible(amount);
+        await tester.enterText(amount, value);
+        expect(tester.state<FormFieldState<String>>(amount).validate(), isTrue);
+      }
+      await tester.ensureVisible(find.text('Cancel'));
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(api.posts, 0);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets(
+      'a zero-deposit case explains the limit and keeps normal case access',
+      (tester) async {
+    final api = LimitClaimApi(0);
+    await mountLimitCase(tester, api);
+    final explanation = find.textContaining('No security deposit was booked');
+    await tester.scrollUntilVisible(explanation, 200,
+        scrollable: find.byType(Scrollable).first);
+    expect(explanation, findsOneWidget);
+    expect(find.text('Request damage-waiver review'), findsNothing);
+    expect(find.text('Open conversation'), findsOneWidget);
+    expect(api.posts, 0);
+    expect(tester.takeException(), isNull);
+  });
   test(
       'missing cover has a specific message, rather than an existing-request warning',
       () {
@@ -87,7 +174,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final api = ClaimApi();
+    final api = ClaimApi(covered: true, loseCoverage: true);
     final controller = LiveRentHubController(api);
     addTearDown(controller.dispose);
     controller.disputes = const [
@@ -108,14 +195,16 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(action);
     await tester.pumpAndSettle();
+    expect(find.textContaining('does not change the damage-waiver fee'),
+        findsOneWidget);
     await tester.enterText(
-        find.widgetWithText(TextFormField, 'Amount (RM)'), '10');
+        find.widgetWithText(TextFormField, 'Claim amount (RM)'), '10');
     await tester.enterText(
         find.widgetWithText(TextFormField, 'Damage & repair'),
         'The returned comic has a torn cover and needs repair.');
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-    expect(api.reads, 1);
+    expect(api.reads, 2);
     expect(api.posts, 0);
     expect(controller.disputes.single.damageWaiverCovered, false);
     final explanation =

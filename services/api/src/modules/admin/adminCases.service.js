@@ -7,11 +7,12 @@ import { UserModel } from '../user/user.model.js';
 import { ThreadModel } from '../communication/thread.model.js';
 import { MessageModel } from '../communication/message.model.js';
 import { bookingBalance } from '../payment/paymentLedger.js';
+import { effectiveClaimLimit } from '../dispute/claimLimits.js';
 
 const caseFields = '-_id publicId rentalId bookingId listingId listingTitle listingType raisedById raisedByName raisedByRole respondentId respondentName respondentRole category summary description evidence status adminNote createdAt updatedAt resolution.outcome resolution.responsibleParty resolution.renterAmount resolution.ownerAmount resolution.notes resolution.resolvedAt';
-const bookingFields = '-_id publicId status ownerId ownerName renterId renterName startDate endDate pickupTime returnTime fulfilmentMethod serviceVenueMode paymentStatus pricing.baseAmount pricing.total pricing.securityDeposit pricing.damageWaiverFee pricing.deliveryFee pricing.platformFee pricing.rewardDiscount';
+const bookingFields = '-_id publicId status ownerId ownerName renterId renterName startDate endDate pickupTime returnTime fulfilmentMethod serviceVenueMode paymentStatus damageWaiverSelected pricing.baseAmount pricing.total pricing.securityDeposit pricing.damageWaiverFee pricing.deliveryFee pricing.platformFee pricing.rewardDiscount';
 const rentalFields = '-_id publicId status handover.condition handover.notes handover.evidence handover.recordedAt handover.acknowledgedAt handover.receiptStatus returnSubmission.condition returnSubmission.notes returnSubmission.evidence returnSubmission.recordedAt returnOutcome.condition returnOutcome.notes returnOutcome.recordedAt serviceDeliveredAt serviceCompletedAt';
-const claimFields = '-_id publicId disputeId rentalId bookingId listingTitle ownerId renterId amountRequested description evidence status createdAt updatedAt decision.reason decision.approvedAmount decision.payoutStatus decision.decidedAt';
+const claimFields = '-_id publicId disputeId rentalId bookingId listingTitle ownerId renterId amountRequested claimLimit description evidence status createdAt updatedAt decision.reason decision.approvedAmount decision.payoutStatus decision.decidedAt';
 
 async function requireCase(id) {
   const record = await DisputeModel.findOne({ publicId: id }).select(caseFields).lean();
@@ -47,6 +48,8 @@ export function createAdminCasesService(auditModel) {
         : balance.reconciliationRequired || balance.captured === 0 && ['captured', 'settled', 'partially_refunded'].includes(booking.paymentStatus)
           ? 'Payment records need review before a settlement can be recorded.' : null;
       return { record, booking, rental, claim, responseCount: responseCount[0]?.count ?? 0,
+        damageWaiverCovered: booking?.damageWaiverSelected === true,
+        damageWaiverClaimLimit: record.listingType === 'physical' ? effectiveClaimLimit(claim, booking) : 0,
         balance: balance && { captured: balance.captured, distributed: balance.distributed, held: balance.held,
           reconciliationRequired: balance.reconciliationRequired },
         actions: { reviewStatuses: ['under_review','more_evidence_required','escalated'].filter(value => !closed && value !== record.status), canUpdate: !closed, canResolve: !closed && !blocked,

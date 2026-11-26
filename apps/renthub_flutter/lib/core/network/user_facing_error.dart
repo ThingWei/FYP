@@ -38,6 +38,10 @@ class UserFacingError {
             'Damage waiver is no longer offered for this item. Reopen the listing and review the charges.',
         'CLAIM_EXISTS':
             'A damage-waiver claim already exists for this rental. Open the case to see its status.',
+        'CLAIM_LIMIT_EXCEEDED':
+            'The amount exceeds the booked security deposit. Refresh the case and enter an amount within the limit.',
+        'CLAIM_LIMIT_UNAVAILABLE':
+            'A positive booked security deposit is required for a monetary claim.',
         'CLAIM_NOT_AVAILABLE':
             'Damage-waiver claims apply only to physical-item rentals.',
         'CLAIM_CLOSED':

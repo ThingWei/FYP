@@ -9,6 +9,7 @@ import {
 } from '../src/config/database.js';
 import { adminModule } from '../src/modules/admin/index.js';
 import { BookingModel } from '../src/modules/booking/booking.model.js';
+import { ListingModel } from '../src/modules/listing/listing.model.js';
 import { NotificationModel } from '../src/modules/communication/notification.model.js';
 import { ClaimModel } from '../src/modules/dispute/claim.model.js';
 import { DisputeModel } from '../src/modules/dispute/dispute.model.js';
@@ -23,6 +24,7 @@ import { UserModel } from '../src/modules/user/user.model.js';
 import { PaymentModel } from '../src/modules/payment/payment.model.js';
 import { blockchainAdapter } from '../src/integrations/blockchainAdapter.js';
 import { LifecycleOperationModel } from '../src/operations/lifecycleJournal.js';
+import { bookedClaimLimit, effectiveClaimLimit } from '../src/modules/dispute/claimLimits.js';
 
 let mongodb;
 const originalOpenDispute = blockchainAdapter.openDispute;
@@ -101,6 +103,7 @@ before(async () => {
   await Promise.all([
     UserModel.init(),
     BookingModel.init(),
+    ListingModel.init(),
     RentalModel.init(),
     DisputeModel.init(),
     ClaimModel.init(),
@@ -118,6 +121,7 @@ beforeEach(async () => {
     UserModel.deleteMany({}),
     PaymentModel.deleteMany({}),
     BookingModel.deleteMany({}),
+    ListingModel.deleteMany({}),
     RentalModel.deleteMany({}),
     DisputeModel.deleteMany({}),
     ClaimModel.deleteMany({}),
@@ -521,4 +525,123 @@ test('return racing final settlement never reopens the completed rental', async 
   assert.equal((await RentalModel.findOne({ publicId: rentalId })).status, 'completed');
   assert.equal((await BookingModel.findOne({ publicId: bookingId })).status, 'completed');
   assert.equal(await NotificationModel.countDocuments({ type: 'return_submitted' }), results[0].status === 200 ? 1 : 0);
+});
+
+async function depositClaimCase(deposit = 100.25) {
+  const seeded = await seedRental();
+  if (deposit === undefined) throw new Error('Use null to test a missing deposit');
+  await BookingModel.collection.updateOne({ publicId: seeded.bookingId }, deposit === null
+    ? { $unset: { 'pricing.securityDeposit': 1 } }
+    : { $set: { 'pricing.securityDeposit': deposit } });
+  const opened = await raise(seeded.rentalId, 'physical', owner).expect(201);
+  return { ...seeded, disputeId: opened.body.data.id };
+}
+
+test('claim limits fail closed for invalid data and never exceed either the saved snapshot or booked deposit', () => {
+  for (const deposit of [undefined, null, -1, Number.NaN, Infinity, 1e308, '500']) {
+    assert.equal(bookedClaimLimit({ pricing: { securityDeposit: deposit } }), 0);
+  }
+  assert.equal(effectiveClaimLimit({}, { pricing: { securityDeposit: 20.25 } }), 20.25);
+  assert.equal(effectiveClaimLimit({ claimLimit: 10 }, { pricing: { securityDeposit: 20 } }), 10);
+  assert.equal(effectiveClaimLimit({ claimLimit: 50 }, { pricing: { securityDeposit: 20 } }), 20);
+  assert.equal(effectiveClaimLimit({ claimLimit: Number.NaN }, { pricing: { securityDeposit: 20 } }), 0);
+});
+const claimRequest = (id, amountRequested, extra = {}) => request(app)
+  .post(`/api/v1/disputes/${id}/claims`).set(owner).send({
+    description: 'The camera body needs repair according to the supplied quotation.',
+    amountRequested, evidence: ['evidence://repair-quotation'], ...extra,
+  });
+const claimDecision = (id, approvedAmount, status = 'approved') => request(app)
+  .patch(`/api/v1/disputes/claims/${id}/decision`).set(admin)
+  .send({ status, reason: 'Repair quotation and condition evidence were reviewed.',
+    ...(approvedAmount != null && { approvedAmount }) });
+
+test('claim ceiling uses the booked deposit, rejects forged limits and snapshots the exact-cent boundary', async () => {
+  const { disputeId, bookingId } = await depositClaimCase();
+  for (const identity of [owner, renter, admin]) {
+    const row = (await request(app).get(`/api/v1/disputes/${disputeId}`).set(identity).expect(200)).body.data;
+    assert.equal(row.damageWaiverClaimLimit, 100.25);
+  }
+  const adminRow = (await request(app).get(`/api/v1/admin/cases/${disputeId}`).set(admin).expect(200)).body.data;
+  assert.equal(adminRow.damageWaiverClaimLimit, 100.25);
+  const excessive = await claimRequest(disputeId, 100.26, { claimLimit: 999999 }).expect(422);
+  assert.equal(excessive.body.error.code, 'CLAIM_LIMIT_EXCEEDED');
+  assert.equal(excessive.body.error.details.claimLimit, 100.25);
+  for (const amount of [0, -1, 'Infinity', '0.001']) await claimRequest(disputeId, amount).expect(422);
+  assert.equal(await ClaimModel.countDocuments(), 0);
+  const accepted = (await claimRequest(disputeId, 100.25, { claimLimit: 1 }).expect(201)).body.data;
+  assert.equal(accepted.claimLimit, 100.25);
+  await claimDecision(accepted.id, 100.25).expect(200);
+  assert.equal(await PaymentModel.countDocuments({ bookingId }), 1);
+});
+
+test('a smaller claim remains available and listing edits cannot increase the booked claim limit', async () => {
+  const { disputeId, bookingId } = await depositClaimCase(50);
+  await ListingModel.create({ publicId: 'l-camera', ownerId: 'u-owner', ownerName: 'Owner',
+    title: 'Camera', category: 'Devices', listingType: 'physical', condition: 'Excellent',
+    location: 'Kuala Lumpur', dailyPrice: 80, securityDeposit: 5000,
+    damageWaiverAvailable: true, damageWaiverFee: 500, fulfilmentMethods: ['pickup'], status: 'active' });
+  await claimRequest(disputeId, 50.01).expect(422);
+  const claim = (await claimRequest(disputeId, 0.01).expect(201)).body.data;
+  assert.equal(claim.claimLimit, 50);
+  await claimDecision(claim.id, 0.02).expect(400);
+  await claimDecision(claim.id, 0.01).expect(200);
+  assert.equal((await BookingModel.findOne({ publicId: bookingId })).pricing.securityDeposit, 50);
+});
+
+for (const deposit of [0, null]) {
+  test(`zero or missing booked deposits prevent monetary claims without closing the dispute: ${deposit}`, async () => {
+    const { disputeId } = await depositClaimCase(deposit);
+    const response = await claimRequest(disputeId, 1).expect(409);
+    assert.equal(response.body.error.code, 'CLAIM_LIMIT_UNAVAILABLE');
+    const detail = (await request(app).get(`/api/v1/disputes/${disputeId}`).set(owner).expect(200)).body.data;
+    assert.equal(detail.damageWaiverClaimLimit, 0);
+    await request(app).post(`/api/v1/disputes/${disputeId}/responses`).set(owner)
+      .send({ text: 'Further inspection evidence remains available for review.', evidence: [] }).expect(200);
+    assert.equal(await ClaimModel.countDocuments(), 0);
+    assert.notEqual((await DisputeModel.findOne({ publicId: disputeId })).status, 'resolved');
+  });
+}
+
+test('older excessive pending claims require a lower explicit approval, while approved history is preserved', async () => {
+  const { disputeId, rentalId, bookingId } = await depositClaimCase(50);
+  const claim = await ClaimModel.create({ publicId: 'RH-CLM-LEGACY', disputeId, rentalId, bookingId,
+    listingId: 'l-camera', listingTitle: 'Camera', ownerId: 'u-owner', renterId: 'u-renter',
+    description: 'A legacy repair request with a higher quoted amount.', amountRequested: 200,
+    evidence: ['evidence://repair-quotation'] });
+  await claimDecision(claim.publicId).expect(422);
+  await claimDecision(claim.publicId, 50.01).expect(422);
+  assert.equal((await ClaimModel.findById(claim._id)).status, 'pending');
+  const row = (await request(app).get(`/api/v1/admin/cases/${disputeId}`).set(admin).expect(200)).body.data;
+  assert.equal(row.damageWaiverClaimLimit, 50);
+  assert.equal(row.claim.amountRequested, 200);
+  assert.equal(row.claim.claimLimit, undefined);
+  await claimDecision(claim.publicId, 40).expect(200);
+  // An already-recorded older approval is readable and cannot be decided again.
+  await ClaimModel.collection.updateOne({ _id: claim._id }, { $set: { 'decision.approvedAmount': 150 } });
+  await request(app).get(`/api/v1/admin/cases/${disputeId}`).set(admin).expect(200);
+  await claimDecision(claim.publicId, 20).expect(409);
+  assert.equal((await ClaimModel.findById(claim._id)).decision.approvedAmount, 150);
+  assert.equal(await PaymentModel.countDocuments({ bookingId }), 1);
+});
+
+test('a pending claim on a zero-deposit booking can be rejected but cannot be approved', async () => {
+  const { disputeId, rentalId, bookingId } = await depositClaimCase(0);
+  const claim = await ClaimModel.create({ publicId: 'RH-CLM-ZERO', disputeId, rentalId, bookingId,
+    listingId: 'l-camera', listingTitle: 'Camera', ownerId: 'u-owner', renterId: 'u-renter',
+    description: 'A historical claim without a security deposit.', amountRequested: 20,
+    evidence: ['evidence://repair-quotation'] });
+  const blocked = await claimDecision(claim.publicId, 1).expect(409);
+  assert.equal(blocked.body.error.code, 'CLAIM_LIMIT_UNAVAILABLE');
+  await claimDecision(claim.publicId, null, 'rejected').expect(200);
+  assert.equal((await ClaimModel.findById(claim._id)).status, 'rejected');
+});
+
+test('administrator approval still requires booked damage-waiver protection', async () => {
+  const { disputeId, bookingId } = await depositClaimCase(50);
+  const claim = (await claimRequest(disputeId, 20).expect(201)).body.data;
+  await BookingModel.updateOne({ publicId: bookingId }, { $set: { damageWaiverSelected: false } });
+  const response = await claimDecision(claim.id, 20).expect(409);
+  assert.equal(response.body.error.code, 'CLAIM_NOT_COVERED');
+  assert.equal((await ClaimModel.findOne({ publicId: claim.id })).status, 'pending');
 });
