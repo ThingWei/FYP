@@ -354,6 +354,7 @@ class Listing {
     this.itemVerificationOutcome = '',
     this.itemVerificationReasons = const [],
     this.itemVerification = const {},
+    this.itemVisionReview = const {},
   });
   final String? vehicleGrantRef;
   final bool canDelete;
@@ -405,6 +406,7 @@ class Listing {
       recommendationCollaborativeScore;
   final List<String> itemVerificationReasons;
   final Map<String, dynamic> itemVerification;
+  final Map<String, dynamic> itemVisionReview;
 
   String get itemPhotoCheckLabel => switch (itemVerificationOutcome) {
         'approved' || 'approved_candidate' => 'No photo issues flagged',
@@ -525,6 +527,9 @@ class Listing {
           (recommendation['collaborative_score'] as num?)?.toDouble(),
       itemVerificationOutcome: verification['outcome'] as String? ?? '',
       itemVerification: verification,
+      itemVisionReview: j['itemVisionReview'] is Map
+          ? Map<String, dynamic>.from(j['itemVisionReview'])
+          : const {},
       itemVerificationReasons:
           (verification['reasons'] as List? ?? const []).cast<String>(),
     );

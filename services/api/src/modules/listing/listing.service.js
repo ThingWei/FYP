@@ -2,6 +2,7 @@ import { recommendationCandidateFilter } from './recommendationFilters.js';
 import { withOperationLock } from '../booking/bookingRequestLock.js';
 import { withListingDeletionEligibility } from './listingDeletion.js';
 import { enqueueItemVision } from './itemVision.service.js';
+import { assessLocally } from './itemAssessment.service.js';
 import { rememberLocationAfterSave } from '../user/recentLocations.js';
 import { requireListingPin, approximatePoint, nearbyFilter } from '../../core/location.js';
 import { AppError } from '../../core/errors.js';
@@ -818,6 +819,12 @@ export const listingService = {
     return listing;
   },
 
+  async assess(id, identity) {
+    const listing = await requireOwnedListing(id, identity);
+    if (listing.listingType !== 'physical') throw new AppError('Only physical items have photo assessments', 409, 'ITEM_REVIEW_NOT_AVAILABLE');
+    return assessLocally(listing, { force: true });
+  },
+
   async submit(id, identity) {
     const listing = await requireOwnedListing(id, identity, { verifiedIdentity: true });
     if (!['draft', 'rejected'].includes(listing.status)) {
@@ -838,27 +845,7 @@ export const listingService = {
       );
     }
     if (listing.listingType === 'physical') {
-      const images = await uploadService.readOwnedReferences(
-        identity,
-        listing.images,
-        ['listing_image'],
-      );
-      listing.itemVerification = await aiClient.verifyItem({
-        images,
-        category: listing.category,
-        subcategory: listing.subcategory,
-        condition: listing.condition,
-        listingType: listing.listingType,
-        productType: await catalogItemType(listing),
-      });
-      listing.itemVerificationHistory.push({
-        checkedAt: new Date(),
-        images: [...listing.images],
-        category: listing.category,
-        subcategory: listing.subcategory,
-        condition: listing.condition,
-        result: listing.itemVerification,
-      });
+      await assessLocally(listing, { force: true, persist: false });
       if (
         env.aiEnforcementMode === 'strict' &&
         !['approved', 'approved_candidate'].includes(listing.itemVerification.outcome)

@@ -7,6 +7,8 @@ const jobs = new mongoose.Schema({
   priority: { type: Number, default: 0 },
   attempts: { type: Number, default: 0 }, result: mongoose.Schema.Types.Mixed,
   reason: String, checkedAt: Date,
+  fallbackReasons: [String], routingPolicy: String,
+  providerDurationMs: Number,
 }, { timestamps: true, strict: 'throw', versionKey: false });
 jobs.index({ state: 1, nextAt: 1, leaseUntil: 1 });
 const budget = new mongoose.Schema({ _id: String, day: String, used: { type: Number, default: 0 },

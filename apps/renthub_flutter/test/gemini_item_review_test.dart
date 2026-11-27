@@ -191,7 +191,7 @@ void main() {
                 initial: {'state': 'queued'})),
         controller: c));
     await t.pump(const Duration(seconds: 5));
-    expect(api.calls, ['POST /admin/listings/l-camera/photo-review']);
+    expect(api.calls, ['GET /admin/records/listings/l-camera']);
     c.profile = fixture.owner;
     c.notifyListeners();
     api.gate!.complete(ready());
@@ -202,7 +202,12 @@ void main() {
   });
   testWidgets('retry is explicit, deduplicates taps and resets after failure',
       (t) async {
-    final api = VisionApi()..gate = Completer<dynamic>();
+    final api = VisionApi()
+      ..value = {
+        'state': 'unavailable',
+        'reason': 'timeout',
+        'canRequest': true
+      };
     final c = LiveRentHubController(api)..profile = admin;
     addTearDown(c.dispose);
     await t.pumpWidget(fixture.host(
@@ -216,6 +221,9 @@ void main() {
               'canRequest': true
             })),
         controller: c));
+    await t.pumpAndSettle();
+    api.calls.clear();
+    api.gate = Completer<dynamic>();
     await t.tap(find.text('Try again'));
     await t.pump();
     await t.tap(find.text('Try again'));
@@ -225,6 +233,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.textContaining('PRIVATE'), findsNothing);
     api.gate = null;
+    api.value = ready();
     await t.tap(find.text('Try again'));
     await t.pumpAndSettle();
     expect(find.text('Needs attention'), findsOneWidget);
@@ -254,7 +263,7 @@ void main() {
     expect(find.text('Allow Google photo review (optional)'), findsNothing);
     expect(t.takeException(), isNull);
   });
-  testWidgets('photo notes remain scoped and missing checks start on opening',
+  testWidgets('photo notes remain scoped and opening only reads assessment',
       (t) async {
     final api = VisionApi();
     final controller = LiveRentHubController(api)..profile = admin;
@@ -271,7 +280,7 @@ void main() {
             })),
         controller: controller));
     await t.pumpAndSettle();
-    expect(api.calls, ['POST /admin/listings/l-camera/photo-review']);
+    expect(api.calls, ['GET /admin/records/listings/l-camera']);
     expect(find.text('Light wear is visible.'), findsOneWidget);
     await t.tap(find.text('Photo 2'));
     await t.pumpAndSettle();

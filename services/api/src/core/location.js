@@ -46,6 +46,9 @@ export function publicArea(value) {
   return [details.city, details.state || value.state].filter(Boolean).join(', ') || 'Area available after confirmation';
 }
 export function publicListing(value) {
+  if (value.itemVerification) value.itemVerification = { outcome: value.itemVerification.outcome,
+    accepted: value.itemVerification.accepted, reasons: ['Administrator review is required for item verification.'] };
+  delete value.itemVerificationHistory;
   delete value.itemVisionConsent;
   delete value.deletedBy;
   delete value.itemVisionReview;
@@ -63,6 +66,8 @@ export function publicListing(value) {
 export function ownedListing(document) {
   const value = document.toJSON(); // Public transform remains the safe default everywhere else.
   const raw = document.toObject();
+  value.itemVerification = raw.itemVerification;
+  value.itemVerificationHistory = raw.itemVerificationHistory;
   if (document.$locals?.deleteEligibility) value.deleteEligibility = document.$locals.deleteEligibility;
   value.vehicleGrantRef = raw.vehicleGrantRef;
   value.vehicleGrantReview = raw.vehicleGrantReview;

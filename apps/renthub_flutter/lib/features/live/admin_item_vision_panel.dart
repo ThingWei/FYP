@@ -1,4 +1,5 @@
 import 'admin_route_observer.dart';
+import 'local_ai_evidence_panel.dart';
 import 'package:flutter/foundation.dart';
 import '../../core/theme/app_theme.dart';
 import 'live_listing_image.dart';
@@ -10,6 +11,11 @@ import '../../shared/models/domain_models.dart';
 import 'admin_record_models.dart';
 import 'live_listing_photo_viewer.dart';
 import 'live_renthub_controller.dart';
+
+List _mapRoutingReasons(Map review) =>
+    review['routing'] is Map && review['routing']['fallbackReasons'] is List
+        ? review['routing']['fallbackReasons'] as List
+        : const [];
 
 class AdminItemVisionPanel extends StatefulWidget {
   const AdminItemVisionPanel(
@@ -42,7 +48,7 @@ class _AdminItemVisionPanelState extends State<AdminItemVisionPanel>
     viewer = context.read<LiveRentHubController?>()?.profile?.id;
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) refresh(ensure: review['state'] != 'ready');
+      if (mounted) refresh();
     });
   }
 
@@ -102,7 +108,7 @@ class _AdminItemVisionPanelState extends State<AdminItemVisionPanel>
       polls = 0;
       selectedPhoto = 0;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) refresh(ensure: review['state'] != 'ready');
+        if (mounted) refresh();
       });
     }
   }
@@ -150,8 +156,14 @@ class _AdminItemVisionPanelState extends State<AdminItemVisionPanel>
               ? response['record']['itemVisionReview']
               : null;
       if (data is! Map ||
-          !['queued', 'running', 'ready', 'unavailable', 'stale']
-              .contains(data['state'])) {
+          ![
+            'queued',
+            'running',
+            'ready',
+            'unavailable',
+            'stale',
+            'not_required'
+          ].contains(data['state'])) {
         throw const FormatException('Invalid review');
       }
       if (mounted && allowed(c) && request == generation) {
@@ -167,13 +179,6 @@ class _AdminItemVisionPanelState extends State<AdminItemVisionPanel>
         setState(() => busy = false);
         schedule();
       }
-    }
-    if (mounted &&
-        request == generation &&
-        !post &&
-        review['reason'] == 'not_checked' &&
-        review['canRequest'] == true) {
-      await refresh(ensure: true);
     }
   }
 
@@ -225,6 +230,9 @@ class _AdminItemVisionPanelState extends State<AdminItemVisionPanel>
     final c = context.watch<LiveRentHubController?>();
     final accessible = account == null || c?.accountGeneration == account;
     if (!accessible) return const Text('Review unavailable for this account.');
+    if (review['state'] == 'not_required') {
+      return GeminiSupplementaryEvidence(review: review);
+    }
     final findings = review['observations'] is Map
         ? review['observations'] as Map
         : const {};
@@ -273,6 +281,9 @@ class _AdminItemVisionPanelState extends State<AdminItemVisionPanel>
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          const Text('Gemini supplementary assessment'),
+          for (final reason in (_mapRoutingReasons(review)))
+            Text('Fallback reason: ${reason.toString().replaceAll('_', ' ')}'),
           Row(children: [
             Icon(
                 color: tone,

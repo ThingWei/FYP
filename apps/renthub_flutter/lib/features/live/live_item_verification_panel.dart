@@ -1,4 +1,5 @@
 import 'live_listing_photo_viewer.dart';
+import 'local_ai_evidence_panel.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
@@ -25,6 +26,15 @@ class ItemVerificationPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (listing.isService) return const SizedBox.shrink();
+    final fields = listing.itemVerification['extracted_fields'];
+    if (fields is Map && fields['localDecision'] is Map) {
+      return LocalAiEvidencePanel(
+          verification: listing.itemVerification,
+          photos: listing.images,
+          fallback: listing.itemVisionReview,
+          category: listing.category,
+          selectedPhotoIndex: selectedPhotoIndex);
+    }
     final summary = forAdminReview
         ? AdminItemPhotoSummary(listing)
         : ItemPhotoSummary(listing);

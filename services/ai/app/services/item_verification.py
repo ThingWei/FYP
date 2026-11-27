@@ -1,6 +1,7 @@
 """Advisory item-photo evidence. Object presence is not proof of authenticity."""
 
 import json
+import hashlib
 import math
 import os
 import re
@@ -16,6 +17,31 @@ CONTRACT = 'renthub-item-evidence-v4'
 RISK_CONTRACT = 'renthub-item-risk-v1'
 THRESHOLD = 0.55
 DETECTOR_LOCK = Lock()
+
+
+@lru_cache(maxsize=20)
+def artifact_digest(path, stamp, size):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def runtime_signature():
+    from .item_local_decision import POLICY, thresholds
+    detector, _ = detector_selection()
+    attributes = artifact_path('ITEM_ATTRIBUTE_MODEL_DIR', 'models/item_attributes')
+    paths = [detector, artifact_path('IMAGE_RISK_MODEL_PATH', 'models/image_risk_efficientnet.pt'),
+             attributes / 'metadata.json', attributes / 'weights.pt',
+             artifact_path('ITEM_PRETRAINED_YOLO_PATH', 'yolov8n.pt')]
+    from .item_world import artifact_path as world_artifact
+    paths.append(world_artifact())
+    fingerprints = []
+    for path in paths:
+        try:
+            stat = path.stat()
+            fingerprints.append(artifact_digest(path, stat.st_mtime_ns, stat.st_size))
+        except OSError:
+            fingerprints.append('unavailable')
+    return hashlib.sha256(json.dumps([POLICY, thresholds(), fingerprints,
+        os.getenv('ITEM_ALLOW_PRETRAINED_DETECTOR', 'true'), os.getenv('ITEM_WORLD_ENABLED', 'true')], sort_keys=True).encode()).hexdigest()
 
 
 def normalize(value):
@@ -327,11 +353,20 @@ def models_status():
                             'labels': sorted(detector_vocabulary(model))}
                            for model, source, version in detectors]
     status['categoryCoverage'] = coverage_matrix(detectors)
+    from .item_attributes import availability
+    _, _, status['attributeCnn'] = availability()
     return detector, risk, status
 
 
 def verify(request, decoded, errors, quality_fn, hash_fn, risk_fn):
     from .item_photo_context import document_layout, annotate_context
+    from .item_attributes import availability, infer, annotate
+    from .item_local_decision import decide, thresholds
+    from datetime import datetime, timezone
+    import time
+    started = time.monotonic()
+    attribute_model, attribute_metadata, attribute_status = availability()
+    limits = thresholds()
 
     fields = {
         'advisory': True, 'authenticityVerified': False, 'adminReviewRequired': True,
@@ -414,6 +449,12 @@ def verify(request, decoded, errors, quality_fn, hash_fn, risk_fn):
             except Exception:
                 failures = True
                 evidence['riskClassifierUnavailable'] = True
+        try:
+            evidence['attributeCnn'] = infer(image, detections, attribute_model, attribute_metadata,
+                                               attribute_status, limits['attribute'])
+        except Exception:
+            evidence['attributeCnn'] = {'status': 'unavailable', 'reason': 'Attribute inference failed'}
+        evidence['annotatedImageJpeg'] = annotate(image, detections)
         per_image.append(evidence)
     fields['images'] = per_image
     context_review = any(e['photoContext']['status'] == 'needs_review' for e in per_image)
@@ -450,6 +491,21 @@ def verify(request, decoded, errors, quality_fn, hash_fn, risk_fn):
         reasons.append('Open-vocabulary evidence is uncalibrated for RentHub; administrator review is mandatory')
     research_risk = status.get('riskTrainingSource') == ['synthetic_manipulation']
     fields['syntheticRiskOnly'] = research_risk
+    expected_types = {request.expected_product_type} if request.expected_product_type else set(
+        PRODUCT_TYPES.get(normalize(request.expected_category or ''), {}).get(normalize(request.expected_subcategory or ''), {}))
+    fields['localDecision'] = decide(per_image, allowed, expected_types, status, coverage, limits)
+    if errors:
+        fields['localDecision']['fallbackRequired'] = True
+        fields['localDecision']['fallbackReasons'].append('image_decode_incomplete')
+        fields['localDecision']['status'] = 'needs_review'
+    fields['assessedAt'] = datetime.now(timezone.utc).isoformat()
+    fields['localInferenceMs'] = round((time.monotonic() - started) * 1000)
+    fields['attributeModel'] = attribute_status
+    fields['modelSignature'] = runtime_signature()
+    from .item_assessment_cache import remember
+    remember(request, fields['localDecision'], fields['modelSignature'])
+    if 'confident_category_mismatch' in fields['localDecision']['warnings']:
+        indicators.append('CNN and YOLO confidently identify an object incompatible with the selected category')
     if research_risk:
         reasons.append('Item-risk classifier has only synthetic training evidence; independent real evaluation is missing')
     submitted_views = max(len(request.images), len(decoded))
@@ -467,7 +523,8 @@ def verify(request, decoded, errors, quality_fn, hash_fn, risk_fn):
     reasons.append('Detection scores are not calibrated authenticity probabilities. '
                    'Illustrations, wallpapers and screenshots can produce confident false detections; '
                    'review the highlighted region in every photo.')
-    accepted = complete and all_views_match and not indicators and not world_used and not research_risk
+    accepted = (complete and all_views_match and not indicators and not world_used and not research_risk
+                and not fields['localDecision']['fallbackRequired'])
     outcome = 'approved_candidate' if accepted else (
         'warning' if indicators else 'manual_review')
     if accepted:
@@ -481,6 +538,7 @@ def verify(request, decoded, errors, quality_fn, hash_fn, risk_fn):
         model_versions={key: value for key, value in {
             'objectDetection': status['detectorVersion'],
             'riskClassifier': status['riskClassifierVersion'],
+            'attributeCnn': attribute_status.get('modelVersion'),
         }.items() if value},
         quality={'images': qualities, 'duplicateCount': duplicates,
                  'duplicateScope': 'within_submission', 'method': 'perceptual_dhash'},

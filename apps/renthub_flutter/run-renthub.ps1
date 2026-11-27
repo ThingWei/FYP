@@ -100,12 +100,41 @@ function Invoke-RentHubNativeCommand {
     }
 }
 
+function Get-RentHubApiStartupFailure {
+    param([string]$ErrorLogPath)
+    if (-not $ErrorLogPath -or -not (Test-Path -LiteralPath $ErrorLogPath)) { return $null }
+    # Inspect only the owned startup log. Return fixed guidance, never raw errors
+    # that might contain a database URI, credentials or private application data.
+    try { $diagnostic = Get-Content -LiteralPath $ErrorLogPath -Tail 400 -ErrorAction Stop | Out-String }
+    catch { return $null } # The child may still be opening its redirected log.
+    if ($diagnostic -match 'MongooseServerSelectionError|MongoServerSelectionError') {
+        if ($diagnostic -match 'ERR_SSL_|TLSV1_ALERT|SSL routines') {
+            return 'MongoDB rejected the TLS connection. Check the current network IP in Atlas Network Access, cluster availability and VPN/firewall/TLS settings. Rerun without -SkipAtlasAccess to use the configured access check. Increasing the startup timeout will not repair this failure.'
+        }
+        return 'MongoDB server selection failed. Check database availability, DNS and network access; rerun without -SkipAtlasAccess for the configured Atlas access check.'
+    }
+    if ($diagnostic -match 'MongoServerError:.*(?:Authentication failed|bad auth)|codeName: [''"]AuthenticationFailed[''"]') {
+        return 'MongoDB authentication failed. Check the database user and MONGODB_URI in services/api/.env, then restart the launcher.'
+    }
+    if ($diagnostic -match 'ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND') {
+        return 'The API could not load a required module. Check the error log for the missing module and run npm.cmd ci in services/api if installed dependencies are incomplete.'
+    }
+    return $null
+}
+
 function Wait-RentHubReadiness {
     param([string]$Name, [scriptblock]$Probe, [int]$TimeoutSeconds,
-        [System.Diagnostics.Process]$OwnedProcess, [string]$ErrorLogPath)
+        [System.Diagnostics.Process]$OwnedProcess, [string]$ErrorLogPath,
+        [scriptblock]$FailureProbe)
     $timer = [System.Diagnostics.Stopwatch]::StartNew()
     $nextProgress = 0
     while ($timer.Elapsed.TotalSeconds -lt $TimeoutSeconds) {
+        # Node --watch survives a crashed server child. Do not mistake the
+        # watcher for a warming API and wait until the full readiness deadline.
+        if ($null -ne $FailureProbe) {
+            $failure = & $FailureProbe
+            if ($failure) { throw "$Name startup failed. $failure Check the launcher error log: $ErrorLogPath" }
+        }
         if ($null -ne $OwnedProcess -and $OwnedProcess.HasExited) {
             throw "$Name stopped before it became ready (exit code $($OwnedProcess.ExitCode)). Check the launcher error log: $ErrorLogPath"
         }
@@ -1261,6 +1290,8 @@ try {
 
         $ready = Wait-RentHubReadiness -Name 'API/database' -TimeoutSeconds $ApiStartupTimeoutSeconds -OwnedProcess $apiProcess -ErrorLogPath $errorLog -Probe {
             Test-RentHubApiReady -Port $ApiPort
+        } -FailureProbe {
+            Get-RentHubApiStartupFailure -ErrorLogPath $errorLog
         }
 
         if (-not $ready) {

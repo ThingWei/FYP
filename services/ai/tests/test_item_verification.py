@@ -99,7 +99,8 @@ def verify(monkeypatch, category='Vehicles', subcategory='Cars', detector=None,
 def test_domain_aliases_are_category_aware(monkeypatch, category, subcategory, label):
     result = verify(monkeypatch, category, subcategory, Detector([label, 'person']))
     assert result.extracted_fields['categoryMatched'] is True
-    assert result.outcome == 'approved_candidate'
+    assert result.outcome == 'manual_review'
+    assert 'attribute_model_not_trained' in result.extracted_fields['localDecision']['fallbackReasons']
     assert result.extracted_fields['authenticityVerified'] is False
     assert result.extracted_fields['adminReviewRequired'] is True
     assert result.extracted_fields['conditionAssessment'] == 'not_assessed'

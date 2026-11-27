@@ -30,7 +30,7 @@ export function adminRecordRegistry(auditModel) {
   return {
     users: entry(UserModel, userFields, ['displayName', 'email'], 'accountStatus'),
     verification: entry(UserModel, userFields, ['displayName', 'email']),
-    listings: entry(ListingModel, 'title description ownerId ownerName listingType category subcategory brand productModel dailyPrice securityDeposit deliveryFee fulfilmentMethods condition itemAgeYears images verified itemVerification moderationReason serviceDetails vehicleGrantRef vehicleGrantReview deletedAt', ['title', 'brand', 'productModel', 'ownerName']),
+    listings: entry(ListingModel, 'title description ownerId ownerName listingType category subcategory brand productModel dailyPrice securityDeposit deliveryFee fulfilmentMethods condition itemAgeYears images verified itemVerification itemVerificationHistory moderationReason serviceDetails vehicleGrantRef vehicleGrantReview deletedAt', ['title', 'brand', 'productModel', 'ownerName']),
     bookings: entry(BookingModel, 'listingId listingTitle listingType renterId renterName ownerId ownerName category startDate endDate fulfilmentMethod serviceVenue serviceVenueMode paymentStatus paymentDueAt pricing extensionCharges agreement renterNote ownerDecisionReason cancellationReason decidedAt cancelledAt activatedAt completedAt expiredAt expiresAt sourceType', ['publicId', 'listingTitle', 'renterName', 'ownerName']),
     rentals: entry(RentalModel, 'bookingId listingId listingType renterId ownerId category startDate endDate pickupTime returnTime expiredAt expiryReason nonCollectionConfirmation handover returnSubmission returnOutcome serviceDeliveredAt serviceCompletedAt extension extensionHistory', ['publicId', 'bookingId', 'listingId']),
     transactions: entry(PaymentModel, 'bookingId payerId payeeId amount currency type method status simulated reason metadata', ['publicId', 'bookingId', 'type']),
@@ -131,6 +131,12 @@ export function createAdminRecordsService(auditModel) {
     if (type === 'audit-logs') raw.metadata = Object.fromEntries(Object.entries(raw.metadata ?? {}).filter(([key]) => auditMetadataKeys.has(key)));
     if (type === 'transactions') raw.metadata = { simulationOutcome: raw.metadata?.simulationOutcome };
     const result = safeAdminValue(raw);
+    if (type === 'listings' && Array.isArray(raw.itemVerificationHistory)) {
+      result.itemVerificationHistory = raw.itemVerificationHistory.slice(-10).map(row => ({
+        checkedAt: row.checkedAt, category: row.category, subcategory: row.subcategory,
+        result: { outcome: row.result?.outcome, extracted_fields: itemPhotoReviewFields(row.result?.extracted_fields) },
+      }));
+    }
     if (type === 'listings' && result.itemVerification && typeof result.itemVerification === 'object') {
       const fields = raw.itemVerification?.extracted_fields ?? raw.itemVerification?.extractedFields;
       if (fields && typeof fields === 'object' && !Array.isArray(fields)) {

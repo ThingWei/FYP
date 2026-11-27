@@ -30,6 +30,10 @@ const unavailableVerification = (reason) => ({
 });
 
 export const aiClient = {
+  async itemAssessmentStatus() {
+    try { return (await client.get('/verify/item/status', { timeout: 2500 })).data; }
+    catch { return null; }
+  },
   async itemVisionStatus() {
     try {
       const response = await client.get('/verify/item-vision/status', { timeout: 2500 });

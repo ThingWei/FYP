@@ -1,7 +1,9 @@
 import { textInput } from '../../core/inputValidation.js';
 import { deleteListing } from '../listing/listingDeletion.js';
 import { wakeItemVisionJobs } from '../../operations/itemVisionJobs.js';
-import { retryItemVision } from '../listing/itemVision.service.js';
+import { retryItemVision, itemVisionSummary } from '../listing/itemVision.service.js';
+import { assessLocally } from '../listing/itemAssessment.service.js';
+import { itemPhotoReviewFields } from './itemPhotoReviewFields.js';
 import { numericInput, wholeInput, moneyInput } from '../../core/inputValidation.js';
 import mongoose from 'mongoose';
 import { Router } from 'express';
@@ -365,6 +367,17 @@ router.post(
   ),
 );
 router.use(authenticate, authorize('admin'));
+router.post('/listings/:id/local-assessment', param('id').matches(/^l-[a-z\d-]+$/i), validate,
+  asyncHandler(async (req, res) => {
+    const listing = await ListingModel.findOne({ publicId: req.params.id, deletedAt: null });
+    if (!listing) throw new AppError('Listing not found', 404, 'NOT_FOUND');
+    const saved = await assessLocally(listing, { force: true });
+    const evidence = saved.itemVerification;
+    return ok(res, { itemVerification: { outcome: evidence.outcome, model_versions: evidence.model_versions,
+      risk_indicators: evidence.risk_indicators,
+      extracted_fields: itemPhotoReviewFields(evidence.extracted_fields) },
+      itemVisionReview: await itemVisionSummary(saved, { checkConfiguration: false }) });
+  }));
 router.post('/listings/:id/delete', param('id').matches(/^l-[a-z\d-]+$/i), validate,
   asyncHandler(async (req, res) => {
     const result = await deleteListing(req.params.id, req.user, { admin: true });

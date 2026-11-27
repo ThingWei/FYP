@@ -1,0 +1,820 @@
+{
+  "source": "local artifact inspection; not a new accuracy evaluation",
+  "yolo": {
+    "source": "configured_item_model",
+    "version": "item_yolo.pt",
+    "labels": [
+      "bicycle",
+      "book",
+      "camera",
+      "car",
+      "cell phone",
+      "chair",
+      "drill",
+      "hammer",
+      "headphones",
+      "laptop",
+      "microphone",
+      "motorcycle",
+      "screwdriver",
+      "table",
+      "tent",
+      "wrench"
+    ],
+    "existingTrainingRunLastEpoch": {
+      "epoch": "60",
+      "time": "8808.37",
+      "train/box_loss": "0.79408",
+      "train/cls_loss": "0.74849",
+      "train/dfl_loss": "1.09332",
+      "metrics/precision(B)": "0.53357",
+      "metrics/recall(B)": "0.40712",
+      "metrics/mAP50(B)": "0.47802",
+      "metrics/mAP50-95(B)": "0.34254",
+      "val/box_loss": "1.28631",
+      "val/cls_loss": "2.13722",
+      "val/dfl_loss": "1.53644",
+      "lr/pg0": "1.325e-05",
+      "lr/pg1": "1.325e-05",
+      "lr/pg2": "1.325e-05"
+    },
+    "metricScope": "existing_training_run_validation_not_new_independent_test"
+  },
+  "photoRisk": {
+    "version": "image_risk_efficientnet.pt",
+    "scope": "synthetic_only",
+    "testMetrics": {
+      "status": "evaluated",
+      "samples": 2714,
+      "accuracy": 0.6864406779661016,
+      "macroF1": 0.6847798419732423,
+      "precision": 0.685345714523381,
+      "recall": 0.6845300526053401,
+      "perClass": {
+        "normal": {
+          "precision": 0.6978319783197832,
+          "recall": 0.7177700348432056,
+          "f1": 0.7076605977327379,
+          "samples": 1435
+        },
+        "risky": {
+          "precision": 0.672859450726979,
+          "recall": 0.6512900703674745,
+          "f1": 0.6618990862137465,
+          "samples": 1279
+        }
+      },
+      "confusionMatrix": [
+        [
+          1030,
+          405
+        ],
+        [
+          446,
+          833
+        ]
+      ]
+    }
+  },
+  "attributeCnn": {
+    "status": "not_trained",
+    "reason": "Attribute model not trained"
+  },
+  "attributeDataset": {
+    "labelVersion": "renthub-attribute-labels-v1",
+    "targetTypes": 83,
+    "perType": {
+      "amplifier": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "audio_mixer": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "baseball_bat": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "baseball_glove": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "bicycle": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "boat": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "book": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "bus": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "camera": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "camera_lens": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "camping_tent": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "car": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "console": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "controller": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "costume": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "desktop": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "drill": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "dumbbell": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "electric_scooter": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "electric_unicycle": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "event_chair": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "event_table": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "event_tent": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "fabric_cleaner": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "fitness_equipment": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "formal_dress": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "formal_jacket": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "formal_wear": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "garment": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "generator": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "golf_clubs": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "grinder": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "hammer": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "hanfu": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "headphones": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "kayak": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "keyboard": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "kurta": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "ladder": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "laptop": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "life_jacket": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "lighting": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "malay_traditional": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "microphone": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "mobility_scooter": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "monitor": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "motorcycle": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "mouse": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "pa_set": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "paddleboard": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "power_tool": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "pressure_washer": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "printer": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "projector": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "racket": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "rainwear": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "sander": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "sari": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "saw": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "screwdriver": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "skateboard": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "skis": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "sleeping_bag": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "smartphone": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "smartwatch": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "snorkel_set": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "snowboard": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "speaker": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "sports_ball": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "suit": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "surfboard": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "tablet": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "television": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "traditional_costume": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "tripod": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "truck": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "vacuum": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "van": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "video_capture": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "vr_headset": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "walkie_talkie": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "winter_garment": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      },
+      "wrench": {
+        "train": 0,
+        "validation": 0,
+        "test": 0
+      }
+    },
+    "supportedTypes": [],
+    "perAttributePositiveSamples": {
+      "colour": {
+        "black": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "white": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "grey": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "red": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "orange": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "yellow": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "green": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "blue": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "purple": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "pink": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "brown": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "silver": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "gold": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "transparent": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        }
+      },
+      "shape": {
+        "rectangular": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "square": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "circular": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "oval": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "cylindrical": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "triangular": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "elongated": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "irregular": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        }
+      },
+      "element": {
+        "screen": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "camera": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "buttons": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "charging_port": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "keyboard": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "touchpad": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "ports": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "wheels": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "handlebars": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "saddle": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "pedals": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "frame": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "lens": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "camera_body": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "display": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "controls": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "cover": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "spine": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "pages": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "sleeves": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "collar": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "pockets": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "handle": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "legs": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "seat": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "tabletop": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "zipper": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "strap": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "power_cable": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "blade": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "drill_chuck": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "racket_head": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "strings": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "tent_poles": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "canopy": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "speaker_grille": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        },
+        "earcups": {
+          "train": 0,
+          "validation": 0,
+          "test": 0
+        }
+      }
+    },
+    "supportedAttributes": {
+      "colour": [],
+      "shape": [],
+      "element": []
+    },
+    "localIndependentTestItems": 0
+  },
+  "limitations": [
+    "No reviewed attribute dataset in this checkout.",
+    "No CUDA GPU available in the current Python environment.",
+    "No attribute training, predictions or independent accuracy results claimed.",
+    "Existing YOLO validation results must not be described as new independent testing."
+  ]
+}

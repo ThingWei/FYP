@@ -5,6 +5,7 @@ import { created, ok } from '../../core/respond.js';
 import { deleteListing, withListingDeletionEligibility } from './listingDeletion.js';
 import { listingService } from './listing.service.js';
 import { recommendationFeed } from './recommendationFeed.service.js';
+import { itemVisionSummary } from './itemVision.service.js';
 
 const bodyData = (req) => matchedData(req, { locations: ['body'] });
 
@@ -12,10 +13,13 @@ async function ownerResponse(document) {
   if (document.constructor.modelName === 'Listing' && !document.$locals.deleteEligibility) {
     await withListingDeletionEligibility([document]);
   }
-  return ownedListing(document);
+  const value = ownedListing(document);
+  if (document.listingType === 'physical') value.itemVisionReview = await itemVisionSummary(document, { checkConfiguration: false });
+  return value;
 }
 
 export const listingController = {
+  assess: asyncHandler(async (req, res) => ok(res, await ownerResponse(await listingService.assess(req.params.id, req.user)))),
   delete: asyncHandler(async (req, res) => ok(res, await deleteListing(req.params.id, req.user))),
   getOwned: asyncHandler(async (req, res) =>
     ok(res, await ownerResponse(await listingService.getOwned(req.params.id, req.user)))),

@@ -128,6 +128,8 @@ See the [complete one-time setup and recovery guide](../../docs/ATLAS_AUTOMATION
 
 A readiness check verifies that required services respond; missing model warnings must still be reviewed. Check-only mode does not leave a new server running for the app.
 
+If the API exits with a MongoDB connection or missing-module error, the launcher reports the cause immediately even in development watch mode. A MongoDB TLS failure needs a database/network check rather than a longer startup timeout. Rerun without `-SkipAtlasAccess` so the configured Atlas connection and temporary IP-access checks can run. Keep TLS certificate validation enabled.
+
 If the default API port is occupied, the launcher may select an available fallback. Android still uses its stable app-facing port. You can prefer an API port with `-ApiPort 3002`.
 
 Keep the laptop awake, online and the terminal open. An APK does not host the backend. An already connected wireless ADB device is supported, but pairing and reconnecting an expired wireless endpoint remain manual.

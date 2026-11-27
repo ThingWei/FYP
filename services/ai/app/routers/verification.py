@@ -13,6 +13,13 @@ router = APIRouter(prefix='/verify', tags=['verification'])
 service = ImageIntelligenceService()
 
 
+@router.get('/item/status')
+def item_local_status():
+    from ..services.item_verification import runtime_signature
+    from ..services.item_local_decision import POLICY, thresholds
+    return {'signature': runtime_signature(), 'policyVersion': POLICY, 'thresholds': thresholds()}
+
+
 @router.post('/document', response_model=VerificationResponse)
 def verify_document(request: VerificationRequest):
     return service.verify_document(request)
@@ -30,7 +37,21 @@ def verify_item(request: VerificationRequest):
 
 @router.post('/item-vision')
 def review_item_vision(request: ItemVisionRequest):
-    from ..services.gemini_item_review import review
+    from ..services.gemini_item_review import review, CONTRACT, MODEL
+    from ..services.item_assessment_cache import lookup
+    from ..services.item_verification import runtime_signature
+    decision = lookup(request, runtime_signature())
+    if decision is None:
+        # Direct calls cannot bypass local assessment. Normal Node requests reuse
+        # a decision produced by /item for exactly these bytes and model versions.
+        local = service.verify_item(VerificationRequest(images=request.images, expected_type='physical',
+            expected_category=request.expected_category, expected_subcategory=request.expected_subcategory,
+            expected_product_type=request.expected_product_type, expected_condition=request.expected_condition))
+        decision = local.extracted_fields.get('localDecision')
+    if not decision or not decision.get('fallbackRequired'):
+        return {'contract': CONTRACT, 'model': MODEL, 'state': 'unavailable', 'reason': 'not_assessed',
+                'fallbackStatus': 'not_required' if decision else 'unavailable', 'routing': decision,
+                'providerCalled': False}
     return review(request)
 
 

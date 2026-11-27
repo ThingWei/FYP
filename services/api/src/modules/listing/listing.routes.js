@@ -65,6 +65,7 @@ listingRouter.get(
   listingController.listAdmin,
 );
 listingRouter.get('/owner/:id', authenticate, authorize('owner'), listingIdValidation, validate, listingController.getOwned);
+listingRouter.post('/:id/assessment', authenticate, authorize('owner'), listingIdValidation, validate, listingController.assess);
 listingRouter.post(
   '/',
   authenticate,

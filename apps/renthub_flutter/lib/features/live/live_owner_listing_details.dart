@@ -31,6 +31,7 @@ class _LiveOwnerListingDetailsPageState
   bool loading = true;
   int generation = 0;
   Object? error;
+  bool assessing = false;
   @override
   void initState() {
     super.initState();
@@ -143,6 +144,33 @@ class _LiveOwnerListingDetailsPageState
     }
   }
 
+  Future<void> assess() async {
+    final c = context.read<LiveRentHubController>();
+    if (!allowed(c) || assessing) return;
+    final request = ++generation;
+    setState(() {
+      assessing = true;
+      error = null;
+    });
+    try {
+      final response = await c.api.request('POST',
+          '/listings/${Uri.encodeComponent(widget.initial.id)}/assessment');
+      if (!mounted || !allowed(c) || request != generation) return;
+      final fresh =
+          Listing.fromJson(Map<String, dynamic>.from(response as Map));
+      setState(() => listing = fresh);
+      c.refreshOwnedListingSnapshot(fresh);
+      await showItemPhotoReview(context, fresh);
+    } catch (e) {
+      if (mounted && allowed(c) && request == generation) {
+        ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(UserFacingError.from(e).message)));
+      }
+    } finally {
+      if (mounted && request == generation) setState(() => assessing = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.watch<LiveRentHubController>(), row = listing;
@@ -223,6 +251,21 @@ class _LiveOwnerListingDetailsPageState
                                       icon:
                                           const Icon(Icons.fact_check_outlined),
                                       label: const Text('Photo checks')),
+                                  OutlinedButton.icon(
+                                      onPressed:
+                                          assessing || row.images.length < 3
+                                              ? null
+                                              : assess,
+                                      icon: assessing
+                                          ? const SizedBox(
+                                              width: 20,
+                                              height: 20,
+                                              child: CircularProgressIndicator(
+                                                  strokeWidth: 2))
+                                          : const Icon(Icons.memory_outlined),
+                                      label: Text(assessing
+                                          ? 'Assessing locally…'
+                                          : 'Run local assessment')),
                                   const SizedBox(height: 12),
                                 ],
                                 if (row.description.isNotEmpty) ...[

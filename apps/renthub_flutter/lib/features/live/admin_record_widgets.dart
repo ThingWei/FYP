@@ -1,9 +1,9 @@
 import 'admin_design.dart';
+import 'admin_item_assessment_panel.dart';
 import 'live_listing_image.dart';
 import 'admin_case_workspace.dart';
 import 'live_listing_photo_viewer.dart';
 import '../../shared/widgets/section_help.dart';
-import 'admin_item_vision_panel.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -1329,16 +1329,9 @@ class AdminRecordDetails extends StatelessWidget {
         _AdminIdentityDocuments(row: row, expanded: type == 'verification'),
       if (type == 'listings' && row['listingType'] != 'service')
         AdminDetailSection(
-            title: 'AI photo assessment',
+            title: 'Local AI evidence and supplementary assessment',
             icon: Icons.manage_search_outlined,
-            child: AdminItemVisionPanel(
-                listingId: '${row['publicId'] ?? row['id']}',
-                photos: (row['images'] as List? ?? const [])
-                    .whereType<String>()
-                    .toList(),
-                initial: row['itemVisionReview'] is Map
-                    ? row['itemVisionReview'] as Map
-                    : null)),
+            child: AdminItemAssessmentPanel(record: row)),
       if (row['images'] is List || row['evidence'] is List)
         AdminDetailSection(
             title:
