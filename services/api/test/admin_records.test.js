@@ -124,9 +124,9 @@ test('admin listing details preserve the Owner saved item-match evidence without
     title: 'Phone', category: 'Devices', subcategory: 'Smartphones', listingType: 'physical', status: 'active', dailyPrice: 10,
     images: ['upload://PHOTO1', 'upload://PHOTO2', 'upload://PHOTO3'],
     itemVerification: { outcome: 'warning', risk_indicators: ['Some photo checks flagged concerns'], extracted_fields: fields } });
-  const ownerResponse = await request(app).get('/api/v1/listings/owner/mine').set(owner).expect(200);
+  const ownerResponse = await request(app).get('/api/v1/listings/owner/l-photo-review').set(owner).expect(200);
   const adminResponse = await request(app).get(`/api/v1/admin/records/listings/${insertedId}`).set(headers).expect(200);
-  const ownerEvidence = ownerResponse.body.data[0].itemVerification;
+  const ownerEvidence = ownerResponse.body.data.itemVerification;
   const record = adminResponse.body.data.record, adminEvidence = record.itemVerification;
   for (const key of ['categoryMatched', 'categoryMatchStatus', 'matchingViewCount', 'submittedViewCount', 'photoContextReviewRequired', 'syntheticRiskOnly']) {
     assert.equal(adminEvidence.extracted_fields[key], ownerEvidence.extracted_fields[key], key);

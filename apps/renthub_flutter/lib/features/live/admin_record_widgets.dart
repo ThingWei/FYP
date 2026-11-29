@@ -1329,7 +1329,7 @@ class AdminRecordDetails extends StatelessWidget {
         _AdminIdentityDocuments(row: row, expanded: type == 'verification'),
       if (type == 'listings' && row['listingType'] != 'service')
         AdminDetailSection(
-            title: 'Local AI evidence and supplementary assessment',
+            title: 'Photo checks',
             icon: Icons.manage_search_outlined,
             child: AdminItemAssessmentPanel(record: row)),
       if (row['images'] is List || row['evidence'] is List)

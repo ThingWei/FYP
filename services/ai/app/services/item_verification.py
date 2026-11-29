@@ -26,6 +26,7 @@ def artifact_digest(path, stamp, size):
 
 def runtime_signature():
     from .item_local_decision import POLICY, thresholds
+    from .item_description import runtime_signature as description_signature
     detector, _ = detector_selection()
     attributes = artifact_path('ITEM_ATTRIBUTE_MODEL_DIR', 'models/item_attributes')
     paths = [detector, artifact_path('IMAGE_RISK_MODEL_PATH', 'models/image_risk_efficientnet.pt'),
@@ -40,7 +41,7 @@ def runtime_signature():
             fingerprints.append(artifact_digest(path, stat.st_mtime_ns, stat.st_size))
         except OSError:
             fingerprints.append('unavailable')
-    return hashlib.sha256(json.dumps([POLICY, thresholds(), fingerprints,
+    return hashlib.sha256(json.dumps([POLICY, thresholds(), fingerprints, description_signature(),
         os.getenv('ITEM_ALLOW_PRETRAINED_DETECTOR', 'true'), os.getenv('ITEM_WORLD_ENABLED', 'true')], sort_keys=True).encode()).hexdigest()
 
 
@@ -355,6 +356,8 @@ def models_status():
     status['categoryCoverage'] = coverage_matrix(detectors)
     from .item_attributes import availability
     _, _, status['attributeCnn'] = availability()
+    from .item_description import readiness as description_readiness
+    status['visibleDescription'] = description_readiness()
     return detector, risk, status
 
 
@@ -362,6 +365,7 @@ def verify(request, decoded, errors, quality_fn, hash_fn, risk_fn):
     from .item_photo_context import document_layout, annotate_context
     from .item_attributes import availability, infer, annotate
     from .item_local_decision import decide, thresholds
+    from .item_description import describe
     from datetime import datetime, timezone
     import time
     started = time.monotonic()
@@ -411,6 +415,7 @@ def verify(request, decoded, errors, quality_fn, hash_fn, risk_fn):
     fields['categorySupport'] = 'limited_object_labels' if supported else 'unsupported'
     labels = set()
     per_image = []
+    description_budget = 18.  # Optional descriptions share one bounded CPU budget per submission.
     failures = False
     source_indices = {id(entry): index for index, entry in enumerate(request.images)}
     for index, (submitted, image) in enumerate(decoded):
@@ -454,6 +459,9 @@ def verify(request, decoded, errors, quality_fn, hash_fn, risk_fn):
                                                attribute_status, limits['attribute'])
         except Exception:
             evidence['attributeCnn'] = {'status': 'unavailable', 'reason': 'Attribute inference failed'}
+        description_started = time.monotonic()
+        evidence['visibleDescription'] = describe(image, detections, deadline=description_started + max(0., description_budget))
+        description_budget -= time.monotonic() - description_started
         evidence['annotatedImageJpeg'] = annotate(image, detections)
         per_image.append(evidence)
     fields['images'] = per_image
@@ -539,6 +547,7 @@ def verify(request, decoded, errors, quality_fn, hash_fn, risk_fn):
             'objectDetection': status['detectorVersion'],
             'riskClassifier': status['riskClassifierVersion'],
             'attributeCnn': attribute_status.get('modelVersion'),
+            'visibleDescription': status.get('visibleDescription', {}).get('modelVersion'),
         }.items() if value},
         quality={'images': qualities, 'duplicateCount': duplicates,
                  'duplicateScope': 'within_submission', 'method': 'perceptual_dhash'},

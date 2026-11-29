@@ -19,6 +19,7 @@
 services/ai/models/*.pt
 services/ai/models/*.pkl
 services/ai/models/*.joblib
+services/ai/models/item_description/
 services/ai/data/generated/
 services/ai/uploads/
 blockchain/ignition/deployments/

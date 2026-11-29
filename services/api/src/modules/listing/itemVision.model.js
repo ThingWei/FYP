@@ -8,6 +8,7 @@ const jobs = new mongoose.Schema({
   attempts: { type: Number, default: 0 }, result: mongoose.Schema.Types.Mixed,
   reason: String, checkedAt: Date,
   fallbackReasons: [String], routingPolicy: String,
+  requestedBy: String, requestedAt: Date,
   providerDurationMs: Number,
 }, { timestamps: true, strict: 'throw', versionKey: false });
 jobs.index({ state: 1, nextAt: 1, leaseUntil: 1 });

@@ -38,6 +38,9 @@ def verify_item(request: VerificationRequest):
 @router.post('/item-vision')
 def review_item_vision(request: ItemVisionRequest):
     from ..services.gemini_item_review import review, CONTRACT, MODEL
+    if not request.fallback_requested:
+        return {'contract': CONTRACT, 'model': MODEL, 'state': 'unavailable', 'reason': 'not_requested',
+                'fallbackStatus': 'not_requested', 'providerCalled': False}
     from ..services.item_assessment_cache import lookup
     from ..services.item_verification import runtime_signature
     decision = lookup(request, runtime_signature())

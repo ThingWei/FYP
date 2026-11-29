@@ -17,6 +17,18 @@ def thresholds():
             'attribute': value('ITEM_CNN_ATTRIBUTE_THRESHOLD', .70), 'photoRisk': .65}
 
 
+def item_summary(image, yolo, obj, confident_cnn, agree):
+    """One advisory headline; raw competing candidates remain in model evidence."""
+    if (image.get('photoContext', {}).get('status') == 'needs_review'
+            or yolo and confident_cnn and not agree):
+        return {'status': 'needs_review'}
+    if confident_cnn:
+        return {'status': 'possible', 'label': obj['label']}
+    if yolo:
+        return {'status': 'possible', 'label': yolo['label']}
+    return {'status': 'not_identified'}
+
+
 def decide(images, allowed, expected_types, models, coverage, limits=None):
     from .item_verification import expected_labels, normalize
     from .item_domains import PRODUCT_TYPES
@@ -69,6 +81,7 @@ def decide(images, allowed, expected_types, models, coverage, limits=None):
             reasons.append('image_quality_limits_assessment')
         # Colour/shape/parts are optional. No guessed absence or fallback for an unseen port.
         views.append({'imageIndex': image.get('imageIndex'), 'status': status,
+                      'itemSummary': item_summary(image, yolo, obj, confident_cnn, agree),
                       'agreement': 'agree' if agree else 'disagree' if yolo and confident_cnn else 'not_assessable'})
     if not images:
         reasons.append('local_assessment_incomplete')

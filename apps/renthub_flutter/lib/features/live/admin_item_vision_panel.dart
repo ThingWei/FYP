@@ -1,5 +1,4 @@
 import 'admin_route_observer.dart';
-import 'local_ai_evidence_panel.dart';
 import 'package:flutter/foundation.dart';
 import '../../core/theme/app_theme.dart';
 import 'live_listing_image.dart';
@@ -11,11 +10,6 @@ import '../../shared/models/domain_models.dart';
 import 'admin_record_models.dart';
 import 'live_listing_photo_viewer.dart';
 import 'live_renthub_controller.dart';
-
-List _mapRoutingReasons(Map review) =>
-    review['routing'] is Map && review['routing']['fallbackReasons'] is List
-        ? review['routing']['fallbackReasons'] as List
-        : const [];
 
 class AdminItemVisionPanel extends StatefulWidget {
   const AdminItemVisionPanel(
@@ -38,6 +32,7 @@ class _AdminItemVisionPanelState extends State<AdminItemVisionPanel>
   bool visible = true, routeActive = true;
   ModalRoute<dynamic>? observedRoute;
   bool busy = false;
+  bool optedIn = false;
   Object? error;
   @override
   void initState() {
@@ -47,9 +42,6 @@ class _AdminItemVisionPanelState extends State<AdminItemVisionPanel>
         const {'state': 'unavailable', 'reason': 'not_checked'};
     viewer = context.read<LiveRentHubController?>()?.profile?.id;
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) refresh();
-    });
   }
 
   @override
@@ -101,15 +93,14 @@ class _AdminItemVisionPanelState extends State<AdminItemVisionPanel>
         !listEquals(old.photos, widget.photos) ||
         old.initial?['reviewKey'] != widget.initial?['reviewKey']) {
       generation++;
+      optedIn = false;
+      timer?.cancel();
       review = widget.initial ??
           const {'state': 'unavailable', 'reason': 'not_checked'};
       busy = false;
       error = null;
       polls = 0;
       selectedPhoto = 0;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) refresh();
-      });
     }
   }
 
@@ -136,7 +127,7 @@ class _AdminItemVisionPanelState extends State<AdminItemVisionPanel>
 
   Future<void> refresh({bool retry = false, bool ensure = false}) async {
     final c = context.read<LiveRentHubController?>();
-    if (busy || !allowed(c)) return;
+    if (!optedIn || busy || !allowed(c)) return;
     final request = ++generation;
     final post = retry || ensure;
     setState(() {
@@ -230,8 +221,27 @@ class _AdminItemVisionPanelState extends State<AdminItemVisionPanel>
     final c = context.watch<LiveRentHubController?>();
     final accessible = account == null || c?.accountGeneration == account;
     if (!accessible) return const Text('Review unavailable for this account.');
-    if (review['state'] == 'not_required') {
-      return GeminiSupplementaryEvidence(review: review);
+    if (review['state'] == 'not_required' ||
+        review['routing'] is Map &&
+            review['routing']['fallbackRequired'] == false) {
+      return const SizedBox.shrink();
+    }
+    if (!optedIn) {
+      if (review['routing'] is! Map ||
+          review['routing']['fallbackRequired'] != true) {
+        return const SizedBox.shrink();
+      }
+      return Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+              icon: const Icon(Icons.auto_awesome_outlined),
+              label: const Text('Use Gemini'),
+              onPressed: !allowed(c)
+                  ? null
+                  : () {
+                      setState(() => optedIn = true);
+                      refresh(ensure: true);
+                    }));
     }
     final findings = review['observations'] is Map
         ? review['observations'] as Map
@@ -281,9 +291,7 @@ class _AdminItemVisionPanelState extends State<AdminItemVisionPanel>
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Gemini supplementary assessment'),
-          for (final reason in (_mapRoutingReasons(review)))
-            Text('Fallback reason: ${reason.toString().replaceAll('_', ' ')}'),
+          const Text('Gemini photo review'),
           Row(children: [
             Icon(
                 color: tone,

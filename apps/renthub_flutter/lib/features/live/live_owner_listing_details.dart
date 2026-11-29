@@ -246,12 +246,6 @@ class _LiveOwnerListingDetailsPageState
                                   const SizedBox(height: 12),
                                   ListingProductDetails(listing: row),
                                   OutlinedButton.icon(
-                                      onPressed: () =>
-                                          showItemPhotoReview(context, row),
-                                      icon:
-                                          const Icon(Icons.fact_check_outlined),
-                                      label: const Text('Photo checks')),
-                                  OutlinedButton.icon(
                                       onPressed:
                                           assessing || row.images.length < 3
                                               ? null
@@ -262,10 +256,11 @@ class _LiveOwnerListingDetailsPageState
                                               height: 20,
                                               child: CircularProgressIndicator(
                                                   strokeWidth: 2))
-                                          : const Icon(Icons.memory_outlined),
+                                          : const Icon(
+                                              Icons.fact_check_outlined),
                                       label: Text(assessing
-                                          ? 'Assessing locally…'
-                                          : 'Run local assessment')),
+                                          ? 'Checking photos…'
+                                          : 'Photo checks')),
                                   const SizedBox(height: 12),
                                 ],
                                 if (row.description.isNotEmpty) ...[

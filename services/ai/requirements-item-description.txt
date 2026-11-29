@@ -1,0 +1,2 @@
+# Optional local image descriptions. Existing torch/Pillow are reused.
+transformers==4.57.1

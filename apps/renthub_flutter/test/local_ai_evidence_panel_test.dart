@@ -38,31 +38,45 @@ void main() {
         }))),
         controller: controller));
     await tester.pumpAndSettle();
-    final button = find.widgetWithText(OutlinedButton, 'Run local assessment');
+    final button = find.widgetWithText(OutlinedButton, 'Check photos');
     await tester.ensureVisible(button);
     await tester.tap(button);
     await tester.pump();
     expect(api.localCalls, 1);
-    expect(find.text('Assessing locally…'), findsOneWidget);
+    expect(find.text('Checking photos…'), findsOneWidget);
     api.local.complete({
       'itemVerification': {
         'extracted_fields': {
-          'attributeModel': {
-            'status': 'ready',
-            'modelVersion': 'fixture-version'
-          }
+          'localDecision': {
+            'status': 'local_evidence_sufficient',
+            'fallbackRequired': false
+          },
+          'attributeModel': {'status': 'ready'},
+          'images': [
+            {
+              'imageIndex': 0,
+              'attributeCnn': {
+                'status': 'ready',
+                'object': {
+                  'label': 'camera',
+                  'confidence': .9,
+                  'supported': true
+                }
+              }
+            }
+          ]
         }
       },
       'itemVisionReview': {'state': 'not_required'}
     });
     await tester.pumpAndSettle();
-    expect(find.text('Version: fixture-version'), findsOneWidget);
+    expect(find.text('Possible item: camera'), findsOneWidget);
     controller.profile = fixture.owner;
     controller.notifyListeners();
     await tester.pumpAndSettle();
     expect(
         find.text('Assessment unavailable for this account.'), findsOneWidget);
-    expect(find.text('Version: fixture-version'), findsNothing);
+    expect(find.text('Possible item: camera'), findsNothing);
     expect(tester.takeException(), isNull);
   });
   for (final width in [360.0, 390.0]) {
@@ -108,17 +122,17 @@ void main() {
                   'fallbackStatus': 'not_required'
                 }),
           ))));
-      expect(find.text('AI item assessment'), findsOneWidget);
-      expect(find.text('Attribute model not trained'), findsOneWidget);
-      final local = tester.getTopLeft(find.text('AI item assessment')).dy;
-      final fallback =
-          tester.getTopLeft(find.text('Gemini supplementary assessment')).dy;
-      expect(local, lessThan(fallback));
-      expect(
-          find.textContaining('Not required. Local models provided sufficient'),
-          findsOneWidget);
-      expect(find.textContaining('Elevated risk'), findsOneWidget);
-      expect(find.textContaining('missing parts or damage'), findsOneWidget);
+      expect(find.text('Photo checks complete'), findsOneWidget);
+      expect(find.text('AI item assessment'), findsNothing);
+      expect(find.textContaining('Gemini'), findsNothing);
+      expect(find.text('Possible item: camera'), findsOneWidget);
+      await tester.tap(find.text('Photo 1'));
+      await tester.pumpAndSettle();
+      expect(find.text('Photo needs closer review.'), findsOneWidget);
+      await tester.ensureVisible(find.text('Model evidence'));
+      await tester.tap(find.text('Model evidence'));
+      await tester.pumpAndSettle();
+      expect(find.text('Object details model not trained.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
@@ -144,9 +158,8 @@ void main() {
         'fallbackReasons': ['attribute_model_not_trained']
       }
     })))));
-    expect(find.textContaining('Fallback reason: attribute model not trained'),
-        findsOneWidget);
-    expect(find.textContaining('No confident detection'), findsOneWidget);
+    expect(find.textContaining('Gemini'), findsNothing);
+    expect(find.text('Item type not established'), findsOneWidget);
     expect(find.text('screen · 100.0%'), findsNothing);
     expect(tester.takeException(), isNull);
   });

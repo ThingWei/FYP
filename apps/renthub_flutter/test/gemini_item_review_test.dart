@@ -19,6 +19,7 @@ const admin = User(
     email: 'admin@example.test',
     roles: {UserRole.admin});
 Map<String, dynamic> ready() => {
+      'routing': {'fallbackRequired': true},
       'state': 'ready',
       'checkedAt': '2026-11-16T03:00:00Z',
       'authenticityVerified': false,
@@ -84,7 +85,47 @@ class VisionApi extends photos.PhotoApi {
   }
 }
 
+Future<void> chooseFallback(WidgetTester tester) async {
+  final choice = find.text('Use Gemini');
+  if (choice.evaluate().isNotEmpty) {
+    await tester.ensureVisible(choice);
+    await tester.tap(choice);
+    await tester.pump();
+  }
+}
+
 void main() {
+  for (final required in [false, true]) {
+    testWidgets('Gemini is hidden until chosen and eligible: $required',
+        (t) async {
+      final api = VisionApi();
+      final c = LiveRentHubController(api)..profile = admin;
+      addTearDown(c.dispose);
+      await t.pumpWidget(fixture.host(
+          Scaffold(
+              body: AdminItemVisionPanel(
+                  listingId: 'l-camera',
+                  photos: const [],
+                  initial: {
+                'state': required ? 'unavailable' : 'not_required',
+                'routing': {'fallbackRequired': required},
+                'canRequest': required,
+              })),
+          controller: c));
+      await t.pump(const Duration(minutes: 3));
+      expect(api.calls, isEmpty);
+      expect(find.text('Gemini photo review'), findsNothing);
+      expect(find.text('Light wear is visible.'), findsNothing);
+      expect(find.text('Use Gemini'), required ? findsOneWidget : findsNothing);
+      if (required) {
+        await t.tap(find.text('Use Gemini'));
+        await t.pumpAndSettle();
+        expect(api.calls, ['POST /admin/listings/l-camera/photo-review']);
+        expect(find.text('Light wear is visible.'), findsOneWidget);
+      }
+      await t.pumpWidget(const SizedBox.shrink());
+    });
+  }
   for (final reason in ['not_enabled', 'not_configured']) {
     testWidgets(
         'setup failure is distinct and explicit retry recovers: $reason',
@@ -93,6 +134,7 @@ void main() {
       addTearDown(() => t.binding.setSurfaceSize(null));
       final api = VisionApi()
         ..value = {
+          'routing': {'fallbackRequired': true},
           'state': 'unavailable',
           'reason': reason,
           'canRequest': true
@@ -106,13 +148,15 @@ void main() {
                       listingId: 'l-camera',
                       photos: [],
                       initial: {
+                'routing': {'fallbackRequired': true},
                 'state': 'unavailable',
                 'reason': 'timeout',
                 'canRequest': true
               }))),
           controller: c,
           scale: 1.6));
-      await t.tap(find.text('Try again'));
+      await t.tap(find.text('Use Gemini'));
+      await chooseFallback(t);
       await t.pumpAndSettle();
       expect(find.text('Setup needed'), findsOneWidget);
       expect(find.textContaining('Contact your system maintainer'),
@@ -120,6 +164,7 @@ void main() {
       expect(t.takeException(), isNull);
       api.value = ready();
       await t.tap(find.text('Refresh'));
+      await chooseFallback(t);
       await t.pumpAndSettle();
       expect(find.text('Needs attention'), findsOneWidget);
     });
@@ -142,13 +187,14 @@ void main() {
                       initial: ready()))),
           controller: controller,
           scale: 1.6));
+      await chooseFallback(t);
       await t.pumpAndSettle();
       expect(find.text('Needs attention'), findsOneWidget);
       expect(find.text('Light wear is visible.'), findsOneWidget);
       expect(find.textContaining('Photos cannot establish authenticity'),
           findsOneWidget);
       expect(find.textContaining('100%'), findsNothing);
-      expect(api.calls, ['GET /admin/records/listings/l-camera']);
+      expect(api.calls, ['POST /admin/listings/l-camera/photo-review']);
       expect(t.takeException(), isNull);
     });
     testWidgets('owner draft has no AI permission checkbox at $width',
@@ -188,13 +234,18 @@ void main() {
             body: AdminItemVisionPanel(
                 listingId: 'l-camera',
                 photos: [],
-                initial: {'state': 'queued'})),
+                initial: {
+              'routing': {'fallbackRequired': true},
+              'state': 'queued'
+            })),
         controller: c));
+    await chooseFallback(t);
     await t.pump(const Duration(seconds: 5));
-    expect(api.calls, ['GET /admin/records/listings/l-camera']);
+    expect(api.calls, ['POST /admin/listings/l-camera/photo-review']);
     c.profile = fixture.owner;
     c.notifyListeners();
     api.gate!.complete(ready());
+    await chooseFallback(t);
     await t.pump();
     expect(find.text('Review unavailable for this account.'), findsOneWidget);
     expect(find.text('Light wear is visible.'), findsNothing);
@@ -204,6 +255,7 @@ void main() {
       (t) async {
     final api = VisionApi()
       ..value = {
+        'routing': {'fallbackRequired': true},
         'state': 'unavailable',
         'reason': 'timeout',
         'canRequest': true
@@ -216,25 +268,31 @@ void main() {
                 listingId: 'l-camera',
                 photos: [],
                 initial: {
+              'routing': {'fallbackRequired': true},
               'state': 'unavailable',
               'reason': 'timeout',
               'canRequest': true
             })),
         controller: c));
+    await chooseFallback(t);
     await t.pumpAndSettle();
     api.calls.clear();
     api.gate = Completer<dynamic>();
     await t.tap(find.text('Try again'));
+    await chooseFallback(t);
     await t.pump();
     await t.tap(find.text('Try again'));
+    await chooseFallback(t);
     await t.pump();
     expect(api.calls, ['POST /admin/listings/l-camera/photo-review']);
     api.gate!.completeError(ApiException(503, 'PRIVATE SERVER KEY'));
+    await chooseFallback(t);
     await t.pumpAndSettle();
     expect(find.textContaining('PRIVATE'), findsNothing);
     api.gate = null;
     api.value = ready();
     await t.tap(find.text('Try again'));
+    await chooseFallback(t);
     await t.pumpAndSettle();
     expect(find.text('Needs attention'), findsOneWidget);
   });
@@ -257,8 +315,10 @@ void main() {
     final attachment = find.byType(PhotoAttachmentTile).first;
     await t.scrollUntilVisible(attachment, 200,
         scrollable: find.byType(Scrollable).first);
+    await chooseFallback(t);
     await t.pumpAndSettle();
     await t.tap(find.byTooltip('Remove Image 1'));
+    await chooseFallback(t);
     await t.pumpAndSettle();
     expect(find.text('Allow Google photo review (optional)'), findsNothing);
     expect(t.takeException(), isNull);
@@ -274,27 +334,35 @@ void main() {
                 listingId: 'l-camera',
                 photos: [],
                 initial: {
+              'routing': {'fallbackRequired': true},
               'state': 'unavailable',
               'reason': 'not_checked',
               'canRequest': true
             })),
         controller: controller));
+    await chooseFallback(t);
     await t.pumpAndSettle();
-    expect(api.calls, ['GET /admin/records/listings/l-camera']);
+    expect(api.calls, ['POST /admin/listings/l-camera/photo-review']);
     expect(find.text('Light wear is visible.'), findsOneWidget);
     await t.tap(find.text('Photo 2'));
+    await chooseFallback(t);
     await t.pumpAndSettle();
     expect(find.text('Side view.'), findsOneWidget);
     expect(find.text('Light wear is visible.'), findsNothing);
     expect(find.text('The item appears across these views.'), findsOneWidget);
     await t.tap(find.text('Photo 3'));
+    await chooseFallback(t);
     await t.pumpAndSettle();
     expect(find.text('The image is too dark.'), findsOneWidget);
   });
   testWidgets(
       'pending checks continue after two minutes and finish without refresh',
       (t) async {
-    final api = VisionApi()..value = {'state': 'queued'};
+    final api = VisionApi()
+      ..value = {
+        'routing': {'fallbackRequired': true},
+        'state': 'queued'
+      };
     final c = LiveRentHubController(api)..profile = admin;
     addTearDown(c.dispose);
     await t.pumpWidget(fixture.host(
@@ -302,23 +370,33 @@ void main() {
             body: AdminItemVisionPanel(
                 listingId: 'l-camera',
                 photos: [],
-                initial: {'state': 'queued'})),
+                initial: {
+              'routing': {'fallbackRequired': true},
+              'state': 'queued'
+            })),
         controller: c));
+    await chooseFallback(t);
     await t.pump();
     for (var index = 0; index < 28; index++) {
       await t.pump(const Duration(seconds: 15));
+      await chooseFallback(t);
       await t.pump();
     }
     expect(api.calls.length, greaterThan(24));
     api.value = ready();
     await t.pump(const Duration(seconds: 15));
+    await chooseFallback(t);
     await t.pumpAndSettle();
     expect(find.text('Needs attention'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
   testWidgets('returning from a dialog resumes the assessment automatically',
       (t) async {
-    final api = VisionApi()..value = {'state': 'queued'};
+    final api = VisionApi()
+      ..value = {
+        'routing': {'fallbackRequired': true},
+        'state': 'queued'
+      };
     final controller = LiveRentHubController(api)..profile = admin;
     addTearDown(controller.dispose);
     await t.pumpWidget(ChangeNotifierProvider.value(
@@ -346,8 +424,12 @@ void main() {
                               child: AdminItemVisionPanel(
                                   listingId: 'l-camera',
                                   photos: [],
-                                  initial: {'state': 'queued'})),
+                                  initial: {
+                                'routing': {'fallbackRequired': true},
+                                'state': 'queued'
+                              })),
                         ]))))));
+    await chooseFallback(t);
     await t.pump();
     await t.tap(find.text('Open dialog'));
     await t.pump(const Duration(milliseconds: 400));
@@ -356,6 +438,7 @@ void main() {
     expect(api.calls.length, count);
     api.value = ready();
     await t.tap(find.text('Close dialog'));
+    await chooseFallback(t);
     await t.pumpAndSettle();
     expect(find.text('Needs attention'), findsOneWidget);
     expect(api.calls.last, 'GET /admin/records/listings/l-camera');
@@ -364,6 +447,7 @@ void main() {
   testWidgets('local daily allowance identifies RentHub and shows the reset',
       (t) async {
     final state = {
+      'routing': {'fallbackRequired': true},
       'state': 'queued',
       'reason': 'budget',
       'allowance': {
@@ -381,6 +465,7 @@ void main() {
             body: AdminItemVisionPanel(
                 listingId: 'l-camera', photos: const [], initial: state)),
         controller: c));
+    await chooseFallback(t);
     await t.pump();
     expect(
         find.textContaining(

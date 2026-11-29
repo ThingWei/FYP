@@ -23,6 +23,10 @@ For checking all modules in priority order, use the [testing guide](docs/testing
 
 For optional Google photo observations in the admin portal, use the [Gemini photo-review setup](docs/GEMINI_ITEM_PHOTO_REVIEW_RESULT.md). Administrators receive assessments of submitted item photos using the platform’s private API configuration. Setup and quota limits are managed on the server.
 
+Photo checks keeps CNN/YOLO evidence in one section. Gemini stays hidden until an
+administrator selects **Use Gemini**, and is offered only when local checks need
+fallback. See the [current photo-check and dataset guide](docs/PHOTO_CHECKS_GEMINI_OPT_IN_AND_YOLO_REUSE_RESULT.md).
+
 Admin disputes and damage-waiver claims open in one case workspace. See the [admin photo and case-workspace guide](docs/ADMIN_PHOTO_REVIEW_AND_CASE_WORKSPACE_RESULT.md) for the latest flow and verification results.
 It includes the full manual cases, blank private result sheets and an isolated
 regression command. Automated passes and the real-device walkthrough are recorded

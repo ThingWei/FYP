@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:typed_data';
 import 'package:renthub_flutter/features/live/live_listing_photo_viewer.dart';
 import 'package:renthub_flutter/features/live/live_renthub_controller.dart';
 import 'gemini_item_review_test.dart' as vision;
@@ -9,8 +11,16 @@ import 'package:renthub_flutter/features/live/live_item_verification_panel.dart'
 import 'package:renthub_flutter/features/live/live_item_photo_summary.dart';
 import 'package:renthub_flutter/shared/models/domain_models.dart';
 
-import 'admin_usability_test.dart'
-    show host, record, width, DocumentPreviewController;
+import 'admin_usability_test.dart' show host, record, width;
+
+class PhotoReviewController extends LiveRentHubController {
+  PhotoReviewController() : super(vision.VisionApi()) {
+    profile = vision.admin;
+  }
+  @override
+  Future<Uint8List> downloadPhoto(String reference) async => base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
+}
 
 Map<String, dynamic> listingRow({String? outcome, bool service = false}) => {
       ...record('listings'),
@@ -44,7 +54,7 @@ void main() {
   testWidgets('admin carousel shows findings without photo-taking instructions',
       (t) async {
     width(t, 390);
-    final controller = DocumentPreviewController();
+    final controller = PhotoReviewController();
     addTearDown(controller.dispose);
     await t.pumpWidget(host(
         Builder(
@@ -78,7 +88,7 @@ void main() {
   for (final w in [360.0, 390.0, 1024.0, 1440.0]) {
     testWidgets('admin displays saved possible matches at $w', (t) async {
       width(t, w);
-      final controller = DocumentPreviewController();
+      final controller = PhotoReviewController();
       addTearDown(controller.dispose);
       final row = {
         ...listingRow(),
@@ -116,9 +126,9 @@ void main() {
           controller,
           scale: 1.5));
       await t.pumpAndSettle();
-      expect(find.text('AI photo assessment'), findsOneWidget);
-      expect(find.text('Ready to check'), findsOneWidget);
-      expect(find.byType(ItemVerificationPanel), findsNothing);
+      expect(find.text('Photo checks'), findsOneWidget);
+      expect(find.text('Gemini photo review'), findsNothing);
+      expect(find.byType(ItemVerificationPanel), findsOneWidget);
       expect(find.textContaining('Tentative object labels'), findsNothing);
       expect(find.textContaining('76%'), findsNothing);
       expect(find.text('What to check'), findsNothing);
@@ -127,7 +137,7 @@ void main() {
 
     testWidgets('admin listing uses Gemini photo findings at $w', (t) async {
       width(t, w);
-      final controller = DocumentPreviewController();
+      final controller = PhotoReviewController();
       addTearDown(controller.dispose);
       await t.pumpWidget(host(
           SingleChildScrollView(
@@ -138,9 +148,13 @@ void main() {
           controller,
           scale: 1.5));
       await t.pumpAndSettle();
-      expect(find.text('AI photo assessment'), findsOneWidget);
+      expect(find.text('Gemini photo review'), findsNothing);
+      await t.ensureVisible(find.text('Use Gemini'));
+      await t.tap(find.text('Use Gemini'));
+      await t.pumpAndSettle();
+      expect(find.text('Photo checks'), findsOneWidget);
       expect(find.byType(AdminItemVisionPanel), findsOneWidget);
-      expect(find.byType(ItemVerificationPanel), findsNothing);
+      expect(find.byType(ItemVerificationPanel), findsOneWidget);
       expect(find.text('Needs attention'), findsOneWidget);
       expect(find.text('Possible match'), findsOneWidget);
       expect(find.text('Light wear is visible.'), findsOneWidget);
@@ -160,7 +174,7 @@ void main() {
         'admin keeps missing/unavailable/clear results honest: $outcome',
         (t) async {
       width(t, 1024);
-      final controller = DocumentPreviewController();
+      final controller = PhotoReviewController();
       addTearDown(controller.dispose);
       await t.pumpWidget(host(
           SingleChildScrollView(
@@ -188,23 +202,16 @@ void main() {
           controller));
       await t.pumpAndSettle();
       expect(find.text('What to check'), findsNothing);
-      expect(find.byType(ItemVerificationPanel), findsNothing);
-      if (outcome == null) {
-        expect(find.text('Ready to check'), findsOneWidget);
-      } else if (outcome == 'unavailable') {
-        expect(find.text('Service unavailable'), findsOneWidget);
-      } else {
-        expect(find.text('Assessment ready'), findsOneWidget);
-        expect(find.textContaining('Photos cannot establish authenticity'),
-            findsOneWidget);
-      }
+      expect(find.byType(ItemVerificationPanel), findsOneWidget);
+      expect(find.text('Gemini photo review'), findsNothing);
+      expect(find.text('Assessment ready'), findsNothing);
       expect(find.text('Technical details'), findsNothing);
       expect(t.takeException(), isNull);
     });
   }
 
   testWidgets('services retain photos without physical-item review', (t) async {
-    final controller = DocumentPreviewController();
+    final controller = PhotoReviewController();
     addTearDown(controller.dispose);
     await t.pumpWidget(host(
         SingleChildScrollView(

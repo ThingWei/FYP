@@ -39,7 +39,7 @@ export function localRouting(listing, current) {
   }
   if (decision?.policyVersion !== LOCAL_POLICY || typeof decision?.fallbackRequired !== 'boolean' ||
       !Array.isArray(decision.fallbackReasons) || decision.fallbackRequired && decision.fallbackReasons.length === 0) {
-    return { fallbackRequired: true, fallbackReasons: ['local_assessment_incomplete'], policyVersion: LOCAL_POLICY, localCurrent: true };
+    return { fallbackRequired: true, fallbackReasons: ['local_assessment_incomplete'], policyVersion: LOCAL_POLICY, localCurrent: false };
   }
   return { ...decision, localCurrent: true };
 }

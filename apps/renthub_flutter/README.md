@@ -1,5 +1,9 @@
 # RentHub application: quick operating guide
 
+Item photos use one **Photo checks** section. Gemini is optional: an administrator
+chooses **Use Gemini** only when local checks need fallback. See the
+[photo-check and dataset guide](../../docs/PHOTO_CHECKS_GEMINI_OPT_IN_AND_YOLO_REUSE_RESULT.md).
+
 RentHub has a Renter/Owner app and a separate administrator portal. For the full setup checklist, supervisor walkthrough, shared-data explanation and troubleshooting, use the **[main operating guide](../../README.md)**.
 
 Optional administrator photo analysis: [Gemini setup and privacy guidance](../../docs/GEMINI_ITEM_PHOTO_REVIEW_RESULT.md). The key stays in the AI service; the app does not need it.

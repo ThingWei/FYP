@@ -19,7 +19,7 @@ def photo():
 
 
 def request(**extra):
-    return ItemVisionRequest(**{'images': [photo()] * 3, 'processing_authorized': True,
+    return ItemVisionRequest(**{'images': [photo()] * 3, 'processing_authorized': True, 'fallback_requested': True,
                                'expected_category': 'Devices', 'expected_subcategory': 'Smartphones', **extra})
 
 

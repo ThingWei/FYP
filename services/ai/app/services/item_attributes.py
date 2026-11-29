@@ -100,6 +100,7 @@ def availability():
         model, metadata = load_bundle(path, stamp)
         return model, metadata, {'status': 'ready', 'modelVersion': metadata['version'],
                                  'supportedTypes': metadata.get('supportedTypes', []),
+                                 'supportedAttributes': metadata.get('supportedAttributes', {}),
                                  'evaluation': metadata['evaluation']}
     except Exception:
         return None, {}, {'status': 'not_trained' if not path.exists() else 'unavailable',
@@ -117,7 +118,8 @@ def infer(image, detections, model, metadata, status, threshold=.70):
     result = {**status, 'inputCropJpeg': jpeg(crop), 'cropBox': bounds or [0, 0, 1, 1],
               'cropSource': detection['source'] if detection else 'full_image',
               'foregroundStatus': 'estimated' if foreground else 'not_established',
-              'gradCamStatus': 'unavailable', 'colours': [], 'shapes': [], 'elements': []}
+              'gradCamStatus': 'unavailable', 'colours': [], 'shapes': [], 'elements': [],
+              'attributeChecks': {h: 'unavailable' for h in ('colour', 'shape', 'element')}}
     if model is None:
         return result
     tensor = tensor_from_crop(crop).unsqueeze(0)
@@ -132,13 +134,18 @@ def infer(image, detections, model, metadata, status, threshold=.70):
     result['object']['supported'] = labels['object'][index] in metadata.get('supportedTypes', [])
     mapping = {'colour': 'colours', 'shape': 'shapes', 'element': 'elements'}
     for head, key in mapping.items():
+        supported = set(metadata.get('supportedAttributes', {}).get(head, []))
+        if not supported:
+            result['attributeChecks'][head] = 'not_trained'
+            continue
         # Never report scene/background colours when foreground extraction failed.
         if head == 'colour' and not foreground:
+            result['attributeChecks'][head] = 'foreground_unavailable'
             continue
-        supported = set(metadata.get('supportedAttributes', {}).get(head, []))
         result[key] = [{'label': label, 'confidence': round(score, 4), 'state': 'visible'}
                        for label, score in zip(labels[head], probabilities[head])
                        if score >= threshold and label in supported]
+        result['attributeChecks'][head] = 'identified' if result[key] else 'not_identified'
     # Real class-specific Grad-CAM plus one attribute map; bounded CPU/storage use.
     from .item_attribute_model import grad_cam
     targets = [('object', index)]

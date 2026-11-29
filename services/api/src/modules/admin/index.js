@@ -386,7 +386,7 @@ router.post('/listings/:id/delete', param('id').matches(/^l-[a-z\d-]+$/i), valid
   }));
 router.post('/listings/:id/photo-review', param('id').matches(/^l-[a-z\d-]+$/i), body('intent').optional().isIn(['ensure', 'retry']), validate,
   asyncHandler(async (req, res) => {
-    const result = await retryItemVision(req.params.id, req.body.intent ?? 'retry');
+    const result = await retryItemVision(req.params.id, req.body.intent ?? 'retry', req.user);
     if (result?.state === 'queued') wakeItemVisionJobs();
     return ok(res, result);
   }));

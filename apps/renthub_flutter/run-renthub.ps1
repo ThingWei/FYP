@@ -525,6 +525,7 @@ function Test-RentHubApiReady {
             $response.data.capabilities -contains 'distance-delivery-quotes-v1' -and `
             $response.data.capabilities -contains 'review-evidence-appointments-v1' -and `
             $response.data.capabilities -contains 'admin-item-photo-assessment-v3' -and `
+            $response.data.capabilities -contains 'item-gemini-opt-in-v1' -and `
             $response.data.capabilities -contains 'conditional-listing-deletion-v1' -and `
             $response.data.capabilities -contains 'admin-case-workspace-v1'
     }

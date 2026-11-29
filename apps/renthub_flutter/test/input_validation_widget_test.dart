@@ -30,6 +30,18 @@ class _Api extends ApiClient {
   Future<dynamic> request(String method, String path, {Object? body}) async {
     if (path.startsWith('/admin/records/')) return {'record': adminRecord};
     calls.add((method, path, body));
+    if (method == 'GET' && path == '/disputes/RH-DSP-ABC') {
+      // The committed claim flow checks saved coverage and the deposit limit
+      // before opening its form. This fixture is eligible for input validation.
+      return <String, dynamic>{
+        'publicId': 'RH-DSP-ABC',
+        'rentalId': 'RH-RNT-2026-ABC',
+        'status': 'open',
+        'reason': 'Damage to camera',
+        'damageWaiverCovered': true,
+        'damageWaiverClaimLimit': 500
+      };
+    }
     if (path.contains('price-recommendation')) {
       return {
         'available': true,
@@ -247,7 +259,7 @@ void main() {
     // Opening the case now reads its conversation. Invalid claim input must
     // still perform no uploads or mutation of its own.
     api.calls.clear();
-    await enter(tester, 'Amount (RM)', '0');
+    await enter(tester, 'Claim amount (RM)', '0');
     await enter(tester, 'Damage & repair', 'short');
     await press(tester, 'Continue');
     expect(find.byType(AlertDialog), findsOneWidget);

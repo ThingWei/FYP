@@ -1,5 +1,11 @@
 # Administrator item-photo assessment
 
+**Current behavior — 27 November 2026:** Gemini requires an explicit administrator
+**Use Gemini** choice and local fallback eligibility. Submission, opening details
+and background recovery do not choose Gemini. Results stay hidden until selected.
+See the [current Photo checks handoff](PHOTO_CHECKS_GEMINI_OPT_IN_AND_YOLO_REUSE_RESULT.md).
+Earlier implementation notes below describe previous versions where applicable.
+
 Updated 17 November 2026.
 
 Gemini provides photo observations for administrator decisions. The admin listing details use one **AI photo assessment** panel. Existing local image checks continue in the submission flow.

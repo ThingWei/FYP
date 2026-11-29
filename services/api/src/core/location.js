@@ -63,11 +63,13 @@ export function publicListing(value) {
   delete value.publicGeoPoint;
   return value;
 }
-export function ownedListing(document) {
+export function ownedListing(document, options = {}) {
   const value = document.toJSON(); // Public transform remains the safe default everywhere else.
   const raw = document.toObject();
-  value.itemVerification = raw.itemVerification;
-  value.itemVerificationHistory = raw.itemVerificationHistory;
+  if (options.includeItemEvidence !== false) {
+    value.itemVerification = raw.itemVerification;
+    value.itemVerificationHistory = raw.itemVerificationHistory;
+  }
   if (document.$locals?.deleteEligibility) value.deleteEligibility = document.$locals.deleteEligibility;
   value.vehicleGrantRef = raw.vehicleGrantRef;
   value.vehicleGrantReview = raw.vehicleGrantReview;

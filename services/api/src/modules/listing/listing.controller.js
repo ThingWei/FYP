@@ -45,11 +45,11 @@ export const listingController = {
   ),
   listMine: asyncHandler(async (req, res) => {
     const result = await listingService.listMine(req.user, req.query);
-    return ok(res, result.items.map(ownedListing), result.meta);
+    return ok(res, result.items.map(item => ownedListing(item, { includeItemEvidence: false })), result.meta);
   }),
   listAdmin: asyncHandler(async (req, res) => {
     const result = await listingService.listAdmin(req.query);
-    return ok(res, result.items.map(ownedListing), result.meta);
+    return ok(res, result.items.map(item => ownedListing(item, { includeItemEvidence: false })), result.meta);
   }),
   update: asyncHandler(async (req, res) =>
     ok(res, await ownerResponse(await listingService.update(req.params.id, bodyData(req), req.user))),

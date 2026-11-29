@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import '../../core/network/user_facing_error.dart';
 import '../../shared/models/domain_models.dart';
 import 'admin_item_vision_panel.dart';
-import 'local_ai_evidence_panel.dart';
+import 'live_item_verification_panel.dart';
 import 'live_renthub_controller.dart';
 
 class AdminItemAssessmentPanel extends StatefulWidget {
@@ -66,32 +66,37 @@ class _AdminItemAssessmentPanelState extends State<AdminItemAssessmentPanel> {
     final row = widget.record, evidence = fresh ?? row;
     final photos =
         (row['images'] as List? ?? const []).whereType<String>().toList();
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      LocalAiEvidencePanel(
-          verification: evidence['itemVerification'] is Map
-              ? evidence['itemVerification'] as Map
-              : const {},
-          photos: photos,
-          category: '${row['category'] ?? ''}',
-          showFallback: false),
-      OutlinedButton.icon(
-          onPressed: busy || photos.length < 3 ? null : assess,
-          icon: busy
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2))
-              : const Icon(Icons.memory_outlined),
-          label: Text(busy ? 'Assessing locally…' : 'Run local assessment')),
-      if (error != null) Text(error!),
-      const SizedBox(height: 12),
-      AdminItemVisionPanel(
-          key: ValueKey(fresh),
-          listingId: '${row['publicId'] ?? row['id']}',
-          photos: photos,
-          initial: evidence['itemVisionReview'] is Map
-              ? evidence['itemVisionReview'] as Map
-              : null),
-    ]);
+    return Material(
+        type: MaterialType.transparency,
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          ItemVerificationPanel(
+              listing: Listing.fromJson(Map<String, dynamic>.from({
+                ...row,
+                'itemVerification': Map<String, dynamic>.from(
+                    evidence['itemVerification'] is Map
+                        ? evidence['itemVerification'] as Map
+                        : const {})
+              })),
+              forAdminReview: true),
+          OutlinedButton.icon(
+              onPressed: busy || photos.length < 3 ? null : assess,
+              icon: busy
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.memory_outlined),
+              label: Text(busy ? 'Checking photos…' : 'Check photos')),
+          if (error != null) Text(error!),
+          const SizedBox(height: 12),
+          AdminItemVisionPanel(
+              key: ValueKey(fresh),
+              listingId: '${row['publicId'] ?? row['id']}',
+              photos: photos,
+              initial: evidence['itemVisionReview'] is Map
+                  ? evidence['itemVisionReview'] as Map
+                  : null),
+        ]));
   }
 }

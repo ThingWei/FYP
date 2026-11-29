@@ -67,6 +67,31 @@ def test_general_yolo_alias_and_risk_do_not_require_exact_brand_model():
     assert not result['fallbackRequired'] and 'elevated_photo_risk' in result['warnings']
 
 
+def test_headline_uses_one_agreed_type_and_retains_raw_competing_guesses():
+    row = image('headphones', object_type='headphones')
+    row['detections'].extend([{'label': 'banana', 'confidence': .2}, {'label': 'screwdriver', 'confidence': .3}])
+    result = decide([row], {'headphones'}, {'headphones'}, {'riskClassifierAvailable': True}, {'matchingLabels': ['headphones']})
+    assert result['views'][0]['itemSummary'] == {'status': 'possible', 'label': 'headphones'}
+    assert len(row['detections']) == 3
+
+
+def test_confident_disagreement_and_context_have_neutral_headlines():
+    row = image('banana', object_type='headphones')
+    assert decision(row)['views'][0]['itemSummary'] == {'status': 'needs_review'}
+    row = image()
+    row['photoContext'] = {'status': 'needs_review'}
+    assert decision(row)['views'][0]['itemSummary'] == {'status': 'needs_review'}
+
+
+def test_one_available_model_and_no_confident_model_headlines():
+    row = image(object_score=.5)
+    assert decision(row)['views'][0]['itemSummary'] == {'status': 'possible', 'label': 'camera'}
+    row = image(score=.1)
+    assert decision(row)['views'][0]['itemSummary'] == {'status': 'possible', 'label': 'camera'}
+    row = image(score=.1, object_score=.1)
+    assert decision(row)['views'][0]['itemSummary'] == {'status': 'not_identified'}
+
+
 def test_missing_model_is_explicit_and_invalid_threshold_fails_closed(monkeypatch):
     monkeypatch.setenv('ITEM_CNN_OBJECT_THRESHOLD', 'nan')
     assert thresholds()['object'] == .7
@@ -133,7 +158,7 @@ def test_direct_cloud_endpoint_must_assess_locally_first(monkeypatch, required):
     monkeypatch.setattr(router.service, 'verify_item', local)
     monkeypatch.setattr(gemini_item_review, 'review', lambda request: calls.append(request) or {'state': 'ready'})
     request = ItemVisionRequest(images=[{'content_base64': f'controlled-endpoint-fixture-{i}'} for i in range(3)],
-                                processing_authorized=True, expected_category='Devices', expected_subcategory='Cameras')
+                                processing_authorized=True, fallback_requested=True, expected_category='Devices', expected_subcategory='Cameras')
     result = router.review_item_vision(request)
     assert len(local_calls) == 1 and len(calls) == int(required)
     if not required:
@@ -150,3 +175,18 @@ def test_local_decision_cache_is_bound_to_actual_input_and_model_version():
     assert lookup(request, 'weights-v2') is None
     request.images[0].content_base64 = 'different-photo'
     assert lookup(request, 'weights-v1') is None
+
+
+def test_direct_cloud_endpoint_without_choice_does_not_run_local_or_gemini(monkeypatch):
+    from app.routers import verification as router
+    from app.schemas import ItemVisionRequest
+    from app.services import gemini_item_review
+    def unexpected(*args):
+        raise AssertionError('An unrequested cloud check must do no inference')
+    monkeypatch.setattr(router.service, 'verify_item', unexpected)
+    monkeypatch.setattr(gemini_item_review, 'review', unexpected)
+    request = ItemVisionRequest(images=[{'content_base64': f'unrequested-{i}'} for i in range(3)],
+                                processing_authorized=True, expected_category='Devices')
+    result = router.review_item_vision(request)
+    assert result['providerCalled'] is False
+    assert result['reason'] == 'not_requested'

@@ -10,10 +10,12 @@ import { ListingModel } from '../src/modules/listing/listing.model.js';
 import { UploadAssetModel } from '../src/modules/upload/upload.model.js';
 import { ItemVisionJobModel, ItemVisionBudgetModel } from '../src/modules/listing/itemVision.model.js';
 import { setPhotoConsent, hasPhotoConsent } from '../src/modules/listing/itemVisionConsent.js';
-import { enqueueItemVision, runItemVisionJob, reconcileItemVisionJobs, itemVisionSummary, cleanVisionResult, VISION_CONTRACT, VISION_MODEL } from '../src/modules/listing/itemVision.service.js';
+import { enqueueItemVision as enqueueWithoutChoice, runItemVisionJob, reconcileItemVisionJobs, itemVisionSummary, cleanVisionResult, VISION_CONTRACT, VISION_MODEL } from '../src/modules/listing/itemVision.service.js';
 import { aiClient } from '../src/integrations/aiClient.js';
 import { assessmentSnapshot, LOCAL_POLICY, localRouting } from '../src/modules/listing/itemAssessment.service.js';
 import { storageAdapter } from '../src/integrations/storageAdapter.js';
+// Existing worker fixtures represent an explicit administrator choice.
+const enqueueItemVision = (row, options = {}) => enqueueWithoutChoice(row, { ...options, requestedBy: 'admin' });
 const h = id => ({ 'x-user-id': id, 'x-user-name': id, 'x-user-email': `${id}@example.test`, 'x-user-roles': id === 'admin' ? 'admin' : 'renter,owner' });
 const models = [UserModel, ListingModel, UploadAssetModel, ItemVisionJobModel, ItemVisionBudgetModel];
 const original = { enabled: env.geminiItemReviewEnabled, limit: env.geminiItemReviewDailyLimit, mode: env.aiEnforcementMode };
@@ -105,11 +107,11 @@ test('foreign uploads and arbitrary URLs cannot be collected by Gemini', async t
   setPhotoConsent(row, true, { authId: 'owner' });
   await enqueueItemVision(row); await runItemVisionJob(); assert.equal(calls.length, 0);
 });
-test('new submission queues automatically without waiting for Gemini; old clients remain usable', async t => {
+test('submission keeps Gemini unrequested; old clients remain usable', async t => {
   const row = await listing({ status: 'draft' }), calls = provider(t);
   t.mock.method(aiClient, 'verifyItem', async () => ({ outcome: 'manual_review', accepted: false }));
   await request(app).post(`/api/v1/listings/${row.publicId}/submit`).set(h('owner')).expect(200);
-  assert.equal(calls.length, 0); assert.equal(await ItemVisionJobModel.countDocuments({ state: 'queued' }), 1);
+  assert.equal(calls.length, 0); assert.equal(await ItemVisionJobModel.countDocuments({ state: 'queued' }), 0);
   await request(app).post(`/api/v1/admin/listings/${row.publicId}/photo-review`).set(h('foreign')).expect(403);
   await request(app).patch(`/api/v1/listings/${row.publicId}/moderation`).set(h('admin')).send({ status: 'active' }).expect(200);
   assert.equal((await ListingModel.findById(row._id)).status, 'active'); // Cloud result is never an approval gate.
@@ -123,20 +125,22 @@ test('both old and new clients submit for platform-controlled review', async t =
   const first = (await request(app).post('/api/v1/listings').set(h('owner')).send({ ...input, photoReviewConsent: true }).expect(201)).body.data;
   assert.equal(first.photoReviewConsent, undefined);
   await request(app).post(`/api/v1/listings/${first.publicId}/submit`).set(h('owner')).expect(200);
-  assert.equal(await ItemVisionJobModel.countDocuments(), 1);
+  assert.equal(await ItemVisionJobModel.countDocuments(), 0);
   const oldClient = (await request(app).post('/api/v1/listings').set(h('owner')).send({ ...input, images: await photos() }).expect(201)).body.data;
   assert.equal(oldClient.photoReviewConsent, undefined);
   await request(app).post(`/api/v1/listings/${oldClient.publicId}/submit`).set(h('owner')).expect(200);
-  assert.equal(await ItemVisionJobModel.countDocuments(), 2);
+  assert.equal(await ItemVisionJobModel.countDocuments(), 0);
 });
 test('service listings have no cloud item check', async t => {
   const row = await listing({ listingType: 'service', category: 'Services', serviceDetails: { packageName: 'Tuition', durationMinutes: 60 } }), calls = provider(t);
   assert.equal(await enqueueItemVision(row), null); await runItemVisionJob(); assert.equal(calls.length, 0);
 });
-test('bounded recovery repairs missing jobs and never re-runs a successful snapshot', async t => {
+test('recovery cannot create unrequested jobs and never re-runs a successful snapshot', async t => {
   const row = await listing(), calls = provider(t);
   assert.equal(await ItemVisionJobModel.countDocuments(), 0);
   await reconcileItemVisionJobs(); await reconcileItemVisionJobs();
+  assert.equal(await ItemVisionJobModel.countDocuments(), 0);
+  await request(app).post(`/api/v1/admin/listings/${row.publicId}/photo-review`).set(h('admin')).send({intent:'ensure'}).expect(200);
   assert.equal(await ItemVisionJobModel.countDocuments(), 1);
   await runItemVisionJob();
   await reconcileItemVisionJobs(); await reconcileItemVisionJobs(); await runItemVisionJob();
@@ -309,6 +313,52 @@ test('opening owner and admin assessment screens never queues or calls Gemini', 
   await request(app).get(`/api/v1/listings/owner/${row.publicId}`).set(h('owner')).expect(200);
   await request(app).get(`/api/v1/admin/records/listings/${row.publicId}`).set(h('admin')).expect(200);
   assert.equal(calls.length, 0); assert.equal(await ItemVisionJobModel.countDocuments(), 0);
+});
+
+test('list pages omit encoded evidence and history; protected detail keeps it', async t => {
+  const row = await listing(); provider(t);
+  row.itemVerification = {...row.itemVerification, extracted_fields:{...row.itemVerification.extracted_fields,
+    images:[{imageIndex:0,annotatedImageJpeg:'PRIVATE_ENCODED_EVIDENCE'}]}};
+  await row.save();
+  const list = await request(app).get('/api/v1/listings/owner/mine').set(h('owner')).expect(200);
+  assert.equal(JSON.stringify(list.body).includes('PRIVATE_ENCODED_EVIDENCE'), false);
+  const detail = await request(app).get(`/api/v1/listings/owner/${row.publicId}`).set(h('owner')).expect(200);
+  assert.equal(detail.body.data.itemVerification.extracted_fields.images[0].annotatedImageJpeg, 'PRIVATE_ENCODED_EVIDENCE');
+});
+
+test('fallback needs an explicit choice: submission, opening and recovery never opt in', async t => {
+  const row = await listing(), calls = provider(t);
+  await enqueueWithoutChoice(row);
+  await reconcileItemVisionJobs(); await runItemVisionJob();
+  assert.equal(await ItemVisionJobModel.countDocuments(), 0);
+  assert.equal(calls.length, 0); assert.equal(storageAdapter.download.mock.calls.length, 0);
+  await request(app).post(`/api/v1/admin/listings/${row.publicId}/photo-review`).set(h('admin')).send({intent:'ensure'}).expect(200);
+  const job = await ItemVisionJobModel.findOne();
+  assert.equal(job.requestedBy, 'admin'); assert.ok(job.requestedAt);
+  await runItemVisionJob();
+  assert.equal(calls.length, 1); assert.equal(calls[0].fallback_requested, true);
+});
+
+test('old queued jobs without a reviewer choice cannot forward photos', async t => {
+  const row = await listing(), calls = provider(t);
+  await enqueueItemVision(row);
+  await ItemVisionJobModel.updateOne({}, {$unset:{requestedBy:1,requestedAt:1}});
+  await runItemVisionJob();
+  assert.equal(calls.length, 0); assert.equal(storageAdapter.download.mock.calls.length, 0);
+  assert.equal((await ItemVisionJobModel.findOne()).state, 'stale');
+  await request(app).post(`/api/v1/admin/listings/${row.publicId}/photo-review`).set(h('admin')).send({intent:'ensure'}).expect(200);
+  await runItemVisionJob(); assert.equal(calls.length, 1);
+});
+
+test('a failed local result is retried before an explicit Gemini request', async t => {
+  const row = await listing(), calls = provider(t);
+  row.itemVerification = {...row.itemVerification, outcome:'unavailable', extracted_fields:{}};
+  await row.save();
+  let localCalls = 0;
+  t.mock.method(aiClient, 'verifyItem', async () => { localCalls++; return sufficient(); });
+  await request(app).post(`/api/v1/admin/listings/${row.publicId}/photo-review`).set(h('admin')).send({intent:'ensure'}).expect(200);
+  assert.equal(localCalls, 1); assert.equal(calls.length, 0);
+  assert.equal(await ItemVisionJobModel.countDocuments(), 0);
 });
 
 test('owner preview runs only local models, retains results when cloud is disabled, and checks access', async t => {

@@ -16,6 +16,7 @@ test('health endpoint reports process liveness', async () => {
   assert.ok(response.body.data.capabilities.includes('service-agreement-proof-v1'));
   assert.ok(response.body.data.capabilities.includes('return-appointment-deadline-v1'));
   assert.ok(response.body.data.capabilities.includes('distance-delivery-quotes-v1'));
+  assert.ok(response.body.data.capabilities.includes('item-gemini-opt-in-v1'));
 });
 
 test('readiness endpoint detects a disconnected database', async () => {

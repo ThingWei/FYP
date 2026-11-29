@@ -32,6 +32,7 @@ class ItemVerificationPanel extends StatelessWidget {
           verification: listing.itemVerification,
           photos: listing.images,
           fallback: listing.itemVisionReview,
+          showFallback: false,
           category: listing.category,
           selectedPhotoIndex: selectedPhotoIndex);
     }

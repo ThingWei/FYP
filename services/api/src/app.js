@@ -37,6 +37,7 @@ apiCapabilities.push('service-agreement-proof-v1', 'return-appointment-deadline-
 apiCapabilities.push('distance-delivery-quotes-v1');
 apiCapabilities.push('review-evidence-appointments-v1');
 apiCapabilities.push('admin-item-photo-assessment-v3', 'conditional-listing-deletion-v1', 'admin-case-workspace-v1');
+apiCapabilities.push('item-gemini-opt-in-v1');
 app.use(
   helmet(),
   cors({ origin: env.corsOrigins }),

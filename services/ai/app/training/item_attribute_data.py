@@ -32,6 +32,8 @@ def load_manifest(path):
         if not text.strip():
             continue
         row = json.loads(text)
+        if 'review_status' in row and row['review_status'] != 'approved':
+            raise ValueError(f'Dataset review pending at line {line}; review permissions, attribution, labels and grouping before training')
         split = row.get('split')
         if split not in splits or row.get('object') not in CATALOGUE or not row.get('item_id'):
             raise ValueError(f'Invalid object, item_id or split at line {line}')
@@ -70,9 +72,28 @@ def coverage(splits):
     attributes = {head: {label: {s: sum(r.get(head, {}).get(label) == 'visible' for r in rows)
                                       for s, rows in splits.items()} for label in LABELS[head]}
                   for head in ('colour', 'shape', 'element')}
+    negatives = {head: {label: {s: sum(r.get(head, {}).get(label) == 'absent' for r in rows)
+                                     for s, rows in splits.items()} for label in LABELS[head]}
+                 for head in ('colour', 'shape', 'element')}
     return {'labelVersion': LABEL_VERSION, 'targetTypes': len(CATALOGUE), 'perType': types,
             'supportedTypes': [kind for kind, counts in types.items() if all(counts.values())],
             'perAttributePositiveSamples': attributes,
-            'supportedAttributes': {h: [k for k, counts in labels.items() if all(counts.values())]
+            'perAttributeNegativeSamples': negatives,
+            'attributeSupportRule': 'Reviewed positive and negative examples in train, validation and test; not an accuracy guarantee',
+            'supportedAttributes': {h: [k for k, counts in labels.items() if all(counts.values()) and all(negatives[h][k].values())]
                                     for h, labels in attributes.items()},
             'localIndependentTestItems': len({r['item_id'] for r in splits['test'] if r['source'] == 'local_reviewed'})}
+
+
+def evaluation_context(splits):
+    """Keep a source-group experiment distinct from independent real-photo tests."""
+    rows = [row for cohort in splits.values() for row in cohort]
+    diagnostic = any(r.get('evaluation_scope') == 'public_dataset_diagnostic_only' for r in rows)
+    local_test = any(r.get('source') == 'local_reviewed' for r in splits.get('test', []))
+    return {
+        'scope': 'public_and_local' if local_test else 'public_only',
+        'kind': 'public_dataset_diagnostic' if diagnostic else 'held_out_manifest',
+        'physicalItemIndependenceVerified': False if diagnostic else None,
+        'realRentalPhotoEvaluation': 'local_manifest_cohort' if local_test else 'not_evaluated',
+        'reviewScopes': sorted({r['review_scope'] for r in rows if isinstance(r.get('review_scope'), str)}),
+    }
