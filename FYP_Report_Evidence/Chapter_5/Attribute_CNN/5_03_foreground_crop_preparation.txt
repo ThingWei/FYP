@@ -1,0 +1,25 @@
+def prepare_crop(image, bounds=None):
+    """Common training/inference preprocessing; background removal is approximate."""
+    import cv2
+    import numpy as np
+    height, width = image.shape[:2]
+    box = bounds or [0, 0, 1, 1]
+    x1, y1, x2, y2 = [max(0, min(size, round(value * size))) for value, size in
+                      zip(box, [width, height, width, height])]
+    crop = image[y1:y2, x1:x2].copy()
+    if crop.size == 0:
+        raise ValueError('Empty CNN crop')
+    crop = cv2.resize(crop, (224, 224), interpolation=cv2.INTER_AREA)
+    foreground = False
+    try:
+        cv2.setRNGSeed(42)
+        mask = np.zeros((224, 224), np.uint8)
+        cv2.grabCut(crop, mask, (3, 3, 218, 218), np.zeros((1, 65), np.float64),
+                    np.zeros((1, 65), np.float64), 2, cv2.GC_INIT_WITH_RECT)
+        visible = (mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD)
+        foreground = .05 < float(visible.mean()) < .98
+        if foreground:
+            crop[~visible] = 255
+    except cv2.error:
+        pass
+    return crop, foreground

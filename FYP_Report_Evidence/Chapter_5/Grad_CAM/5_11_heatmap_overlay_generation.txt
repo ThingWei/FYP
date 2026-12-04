@@ -1,0 +1,19 @@
+    # Real class-specific Grad-CAM plus one attribute map; bounded CPU/storage use.
+    from .item_attribute_model import grad_cam
+    targets = [('object', index)]
+    for head, key in mapping.items():
+        if result[key]:
+            targets.append((head, labels[head].index(result[key][0]['label'])))
+            break
+    maps = []
+    try:
+        for head, selected in targets:
+            heat = grad_cam(model, tensor, head, selected)
+            if heat is not None:
+                overlay = cv2.addWeighted(crop, .55, cv2.applyColorMap((heat * 255).astype(np.uint8), cv2.COLORMAP_JET), .45, 0)
+                maps.append({'head': head, 'label': labels[head][selected], 'imageJpeg': jpeg(overlay)})
+        result['gradCamStatus'] = 'ready' if maps else 'no_positive_activation'
+    except (RuntimeError, ValueError):
+        result['gradCamStatus'] = 'unsupported'
+    result['gradCam'] = maps
+    return result

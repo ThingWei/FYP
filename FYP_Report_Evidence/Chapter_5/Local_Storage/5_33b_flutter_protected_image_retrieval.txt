@@ -1,0 +1,13 @@
+    final token = trusted ? await tokenProvider?.call() : null;
+    final additionalHeaders = trusted
+        ? await headersProvider?.call() ?? const <String, String>{}
+        : const <String, String>{};
+    final headers = <String, String>{
+      'x-renthub-client': _clientDescription,
+      if (token != null) 'authorization': 'Bearer $token',
+      ...additionalHeaders,
+    };
+    final response = await (downloadClient?.get(target, headers: headers) ??
+        http.get(
+          target,
+          headers: headers,

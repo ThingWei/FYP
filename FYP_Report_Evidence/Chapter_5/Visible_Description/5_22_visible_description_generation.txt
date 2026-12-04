@@ -1,0 +1,20 @@
+            import torch
+            processor, model = load_model(str(directory()), state['modelVersion'])
+            if deadline is not None and time.monotonic() >= deadline:
+                return {**result, 'status': 'not_assessed', 'reason': 'description_budget_reached'}
+            photo = Image.fromarray(crop[:, :, ::-1]).convert('RGB')
+            photo.thumbnail((768, 768))
+            inputs = processor(text=TASK, images=photo, return_tensors='pt')
+            remaining = max(.1, min(6., deadline - time.monotonic())) if deadline is not None else 6.
+            with torch.inference_mode():
+                output = model.generate(**inputs, max_new_tokens=96, do_sample=False, num_beams=1, max_time=remaining)
+            generated = processor.batch_decode(output, skip_special_tokens=False)[0]
+            caption = processor.post_process_generation(generated, task=TASK, image_size=photo.size).get(TASK, '')
+            if not isinstance(caption, str):
+                raise ValueError('Unexpected local description output')
+            result.update(caption_traits(caption), status='ready', modelVersion=state['modelVersion'],
+                caption=caption[:1200], cropBox=box, confidenceMeaning='generated_description_not_calibrated_probability',
+                inferenceMs=round((time.monotonic() - started) * 1000), cacheHit=False)
+        finally:
+            INFERENCE_LOCK.release()
+        with CACHE_LOCK:

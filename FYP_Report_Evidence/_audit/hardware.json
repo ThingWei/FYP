@@ -1,0 +1,54 @@
+﻿{
+    "PowerShell":  "5.1.26100.9818",
+    "CPU":  {
+                "Name":  "AMD Ryzen 9 7900 12-Core Processor             ",
+                "NumberOfCores":  12,
+                "NumberOfLogicalProcessors":  24,
+                "MaxClockSpeed":  3701
+            },
+    "collection":  "Read-only CIM queries; no hostnames, serial numbers or user IDs collected.",
+    "Disks":  [
+                  {
+                      "Model":  " USB  SanDisk 3.2Gen1 USB Device",
+                      "InterfaceType":  "USB",
+                      "MediaType":  "Removable Media",
+                      "SizeGiB":  114.61
+                  },
+                  {
+                      "Model":  "Predator SSD GM9 2TB",
+                      "InterfaceType":  "SCSI",
+                      "MediaType":  "Fixed hard disk media",
+                      "SizeGiB":  1907.73
+                  },
+                  {
+                      "Model":  "KINGSTON SFYRSK1000G",
+                      "InterfaceType":  "SCSI",
+                      "MediaType":  "Fixed hard disk media",
+                      "SizeGiB":  931.51
+                  }
+              ],
+    "collectedAt":  "2026-12-04T10:43:48.5890500Z",
+    "GPU":  [
+                {
+                    "Name":  "AMD Radeon(TM) Graphics",
+                    "DriverVersion":  "32.0.21036.18",
+                    "ReportedAdapterRamGiB":  0.5
+                },
+                {
+                    "Name":  "NVIDIA GeForce RTX 5060 Ti",
+                    "DriverVersion":  "32.0.16.1088",
+                    "ReportedAdapterRamGiB":  4
+                }
+            ],
+    "System":  {
+                   "Manufacturer":  "Micro-Star International Co., Ltd.",
+                   "Model":  "MS-7D67",
+                   "MemoryGiB":  30.88
+               },
+    "OS":  {
+               "Caption":  "Microsoft Windows 11 Pro",
+               "Version":  "10.0.26300",
+               "BuildNumber":  "26300",
+               "OSArchitecture":  "64-bit"
+           }
+}

@@ -1,0 +1,11 @@
+export async function retryItemVision(id, intent = 'retry', identity) {
+  if (!identity?.authId || !identity.roles?.includes('admin')) throw new AppError('Administrator access is required.', 403, 'FORBIDDEN');
+  const listing = await ListingModel.findOne({ publicId: id });
+  if (!listing) throw new AppError('Listing not found', 404, 'NOT_FOUND');
+  if (listing.deletedAt || listing.listingType !== 'physical' || listing.status === 'draft') throw new AppError('Submit an item listing before requesting review', 409, 'ITEM_REVIEW_NOT_AVAILABLE');
+  const current = await itemVisionSummary(listing, { checkConfiguration: false });
+  if (current?.state === 'ready' || current?.state === 'not_required') return current;
+  const problem = await configurationProblem();
+  if (problem) return { state: 'unavailable', reason: problem, canRequest: false, availability: { ready: false, reason: problem } };
+  return enqueueItemVision(listing, { retry: intent === 'retry' || current?.reason === 'not_checked', interactive: true, requestedBy: identity.authId });
+}

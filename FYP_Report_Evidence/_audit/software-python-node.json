@@ -1,0 +1,32 @@
+{
+  "pythonEnvironment": {
+    "torch": "2.5.1",
+    "torchvision": "0.20.1",
+    "transformers": "4.57.1",
+    "ultralytics": "8.3.40",
+    "numpy": "1.26.4",
+    "Pillow": "11.0.0",
+    "matplotlib": "3.11.2",
+    "Pygments": "2.21.0",
+    "fastapi": "0.115.6",
+    "uvicorn": "0.34.0",
+    "opencv-python": "4.11.0.86",
+    "scikit-learn": "1.5.2",
+    "pytest": "8.3.4",
+    "Python": "3.11.5",
+    "torchCudaBuild": null,
+    "torchCudaAvailable": false,
+    "torchRuntimeThreads": 12,
+    "torchRuntimeVersion": "2.5.1+cpu"
+  },
+  "installedNodePackages": {
+    "express": "4.22.3",
+    "mongoose": "8.24.4",
+    "ethers": "6.13.5",
+    "@supabase/supabase-js": "2.117.2",
+    "firebase-admin": "14.4.0",
+    "socket.io": "4.8.3",
+    "hardhat": "2.29.1"
+  },
+  "note": "Installed versions inspected now; historical logs do not prove this was the exact environment used for every previous run."
+}

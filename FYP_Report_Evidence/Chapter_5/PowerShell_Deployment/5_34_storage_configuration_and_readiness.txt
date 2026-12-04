@@ -1,0 +1,13 @@
+function Resolve-RentHubStorageProvider {
+    param([string]$ExplicitProvider, [string]$ConfiguredProvider, [string]$LegacyMode)
+    $selected = if ($ExplicitProvider) { $ExplicitProvider } elseif ($ConfiguredProvider) { $ConfiguredProvider } elseif ($LegacyMode) { $LegacyMode } else { 'local' }
+    if ($selected -notin @('local', 'supabase', 'firebase')) { throw 'STORAGE_PROVIDER must be local or supabase (legacy Firebase remains supported).' }
+    return $selected
+}
+
+function Assert-RentHubStorageSelection {
+    param($Health, [string]$ExpectedProvider)
+    if ($Health.storage.provider -ne $ExpectedProvider -or $Health.capabilities -notcontains 'provider-aware-protected-storage-v1') {
+        throw "The running API has different or older storage settings. Restart its original launcher to use $ExpectedProvider storage. No existing process was stopped."
+    }
+}

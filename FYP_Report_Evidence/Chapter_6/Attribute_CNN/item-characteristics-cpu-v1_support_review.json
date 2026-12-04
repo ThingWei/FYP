@@ -1,0 +1,20 @@
+{
+  "status": "experimental_not_recommended_for_deployment",
+  "candidateVersion": "attribute-cnn-19236572bce2",
+  "currentAppModelChanged": false,
+  "trainingEpochsCompleted": 8,
+  "seed": 42,
+  "reason": [
+    "Colour recognition is weak on the small reviewed diagnostic cohort.",
+    "Earcup recall is zero at the unchanged 0.70 threshold.",
+    "Real rental-photo performance and physical-item independence are not established."
+  ],
+  "nextStep": "Expand reviewed balanced characteristics and reserve new untouched evaluation photos before an independent improvement claim.",
+  "verification": {
+    "aiTestsPassed": 715,
+    "existingWarnings": 4,
+    "standaloneFrozenEvaluationMatchesSavedMetrics": true,
+    "torchscriptAndCachedInferenceMatch": true,
+    "protectedFilesUnchanged": 25
+  }
+}

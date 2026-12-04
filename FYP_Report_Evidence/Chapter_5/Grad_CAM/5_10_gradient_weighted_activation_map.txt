@@ -1,0 +1,12 @@
+def grad_cam(model, tensor, head, index):
+    """Actual gradients of a selected head logit, not a component bounding box."""
+    features = model.features(tensor.detach().clone().requires_grad_(True))
+    score = model.heads[head](model.pool(features).flatten(1))[0, index]
+    gradients = torch.autograd.grad(score, features)[0]
+    activation = (features * gradients.mean((2, 3), keepdim=True)).sum(1).relu()
+    activation = nn.functional.interpolate(activation.unsqueeze(1), size=(224, 224),
+                                            mode='bilinear', align_corners=False)[0, 0]
+    maximum = activation.max()
+    if maximum <= 0 or not torch.isfinite(activation).all():
+        return None
+    return (activation / maximum).detach().cpu().numpy()

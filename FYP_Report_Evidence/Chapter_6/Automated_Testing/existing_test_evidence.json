@@ -1,0 +1,206 @@
+[
+  {
+    "source": ".data/testing/20261130-173321-2743b714/api.log",
+    "sourceSha256": "7edefcc72ea70f7373000d3e6ede9717b660b601663eaa621dc307c72d04151a",
+    "recordedSummaryLines": [
+      {
+        "line": 7251,
+        "text": "ℹ tests 963"
+      },
+      {
+        "line": 7252,
+        "text": "ℹ suites 0"
+      },
+      {
+        "line": 7253,
+        "text": "ℹ pass 960"
+      },
+      {
+        "line": 7254,
+        "text": "ℹ fail 0"
+      },
+      {
+        "line": 7255,
+        "text": "ℹ cancelled 0"
+      },
+      {
+        "line": 7256,
+        "text": "ℹ skipped 3"
+      },
+      {
+        "line": 7257,
+        "text": "ℹ todo 0"
+      },
+      {
+        "line": 7258,
+        "text": "ℹ duration_ms 27556.1244"
+      }
+    ],
+    "fileModifiedUTC": "2026-11-30T09:33:49.751492+00:00",
+    "newExecution": false
+  },
+  {
+    "source": ".data/testing/local-storage-flutter-full.log",
+    "sourceSha256": "ade0466c49b351e5325bdcd12cc2f6cc7df5ab0ab4c8a0f350c2c80341413b9b",
+    "recordedSummaryLines": [
+      {
+        "line": 1247,
+        "text": "00:37 +1216 ~3: All tests passed!"
+      }
+    ],
+    "fileModifiedUTC": "2026-11-30T09:37:40.376562+00:00",
+    "newExecution": false
+  },
+  {
+    "source": ".data/testing/local-storage-flutter-analysis.log",
+    "sourceSha256": "cf65348c392f835cc02329b6ca7e30100531972e0e0ad97ac26fd83a3cc249c3",
+    "recordedSummaryLines": [
+      {
+        "line": 2,
+        "text": "No issues found! (ran in 2.7s)"
+      }
+    ],
+    "fileModifiedUTC": "2026-11-30T09:37:44.445008+00:00",
+    "newExecution": false
+  },
+  {
+    "source": ".data/testing/local-storage-android-build.log",
+    "sourceSha256": "55f6e6e5f693b09fe23e8dfa5e2470302cf63872f151d41d31f7f50fadebd131",
+    "recordedSummaryLines": [
+      {
+        "line": 62,
+        "text": "√ Built build\\app\\outputs\\flutter-apk\\app-debug.apk"
+      }
+    ],
+    "fileModifiedUTC": "2026-11-30T09:38:53.238360+00:00",
+    "newExecution": false
+  },
+  {
+    "source": ".data/testing/local-storage-main-web-build.log",
+    "sourceSha256": "53d38d6b681981bf8348612d4c5e85396e67ae00d391dd241ce77ea104978385",
+    "recordedSummaryLines": [
+      {
+        "line": 22,
+        "text": "√ Built ..\\..\\.data\\testing\\local-storage-main-web"
+      }
+    ],
+    "fileModifiedUTC": "2026-11-30T09:38:10.942980+00:00",
+    "newExecution": false
+  },
+  {
+    "source": ".data/testing/local-storage-admin-build.log",
+    "sourceSha256": "06e9500ca5cf37430e6984ca4e9411d8c597451caf2079b5741d3cea0f68cc2d",
+    "recordedSummaryLines": [
+      {
+        "line": 22,
+        "text": "√ Built ..\\..\\.data\\testing\\local-storage-admin-web"
+      }
+    ],
+    "fileModifiedUTC": "2026-11-30T09:38:38.313594+00:00",
+    "newExecution": false
+  },
+  {
+    "source": ".data/testing/item-description-ai-full.log",
+    "sourceSha256": "e1668476ccae7fd8634080d2a4e19018c435b51dd050d87860498b73cb3a231d",
+    "recordedSummaryLines": [
+      {
+        "line": 29,
+        "text": "750 passed, 4 warnings in 69.30s (0:01:09)"
+      }
+    ],
+    "fileModifiedUTC": "2026-11-29T06:11:37.173004+00:00",
+    "newExecution": false
+  },
+  {
+    "source": ".data/testing/item-characteristics-v2/ai-full-final.log",
+    "sourceSha256": "9e90d13abe95ec248f3457360d3a8296e00972aa720042424e1bc8fc32e12e5e",
+    "recordedSummaryLines": [
+      {
+        "line": 29,
+        "text": "740 passed, 4 warnings in 49.83s"
+      }
+    ],
+    "fileModifiedUTC": "2026-11-29T04:45:00.795935+00:00",
+    "newExecution": false
+  },
+  {
+    "source": ".data/testing/local-storage-run_renthub_android_discovery_test.ps1.log",
+    "sourceSha256": "96d982a5d9b5cb757d4880b005c2429a0bc29be33702c869c7c84b045d7d9165",
+    "recordedSummaryLines": [
+      {
+        "line": 1,
+        "text": "PASS: SDK alignment, cached Flutter discovery, cold-start recovery, exact-device forwarding, authorization, timeout budgets and safe fallback."
+      }
+    ],
+    "fileModifiedUTC": "2026-11-30T09:35:06.932118+00:00",
+    "newExecution": false
+  },
+  {
+    "source": ".data/testing/local-storage-run_renthub_api_startup_test.ps1.log",
+    "sourceSha256": "8f36a3c066759948149bf2f08a304e0e7954a9b765294883b01632a590b7eb14",
+    "recordedSummaryLines": [
+      {
+        "line": 2,
+        "text": "PASS: API startup failure classification, private diagnostics and watch-mode fail-fast readiness."
+      }
+    ],
+    "fileModifiedUTC": "2026-11-30T09:35:08.127437+00:00",
+    "newExecution": false
+  },
+  {
+    "source": ".data/testing/local-storage-run_renthub_atlas_access_test.ps1.log",
+    "sourceSha256": "c349fd98ad87e85eebe3bd7994dc76e430092a7733a800aa3574869c7cca091b",
+    "recordedSummaryLines": [
+      {
+        "line": 23,
+        "text": "PASS: Atlas project matching, classified private errors, reachable-database CLI bypass, narrow temporary access, duplicate networks and bounded startup checks."
+      }
+    ],
+    "fileModifiedUTC": "2026-11-30T09:35:08.650882+00:00",
+    "newExecution": false
+  },
+  {
+    "source": ".data/testing/local-storage-run_renthub_reliability_test.ps1.log",
+    "sourceSha256": "9eefaa6b6edbc00423892076cf85486791bbacd55d81257aec24af5b09259a3a",
+    "recordedSummaryLines": [
+      {
+        "line": 104,
+        "text": "MongoDB, the RentHub API, the AI service, the local blockchain passed the launcher checks."
+      },
+      {
+        "line": 176,
+        "text": "PASS: full startup with new/reused chain RPC envelopes, genuine chain mismatch, check-only, services-only, Windows and Android."
+      },
+      {
+        "line": 177,
+        "text": "PASS: presentation mode, bounded readiness, Android stable-port recovery and retained-session monitoring."
+      }
+    ],
+    "fileModifiedUTC": "2026-11-30T09:36:26.809429+00:00",
+    "newExecution": false
+  },
+  {
+    "source": ".data/testing/local-storage-launcher.log",
+    "sourceSha256": "3b936b39963d336278d8207d1f8ad409046482bb4a12380b277aa0c086e5d3dc",
+    "recordedSummaryLines": [
+      {
+        "line": 1,
+        "text": "PASS: launcher syntax, AI/API compatibility, automatic port selection, client URLs, child environment, source-watch arguments and owned-tree cleanup guards."
+      }
+    ],
+    "fileModifiedUTC": "2026-11-30T09:31:56.437974+00:00",
+    "newExecution": false
+  },
+  {
+    "source": ".data/testing/local-storage-terminal.log",
+    "sourceSha256": "4aafb6cf25151c3507c39a66127a0342d5b8e3c8122a90e8b53283816d43174e",
+    "recordedSummaryLines": [
+      {
+        "line": 1,
+        "text": "PASS: terminal helper syntax. Use -Integration for native fixtures, or -KeyProbe in an interactive terminal."
+      }
+    ],
+    "fileModifiedUTC": "2026-11-30T09:35:51.174049+00:00",
+    "newExecution": false
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "source": ".data/testing/local-storage-device-result.json",
+  "sourceSha256": "bcf74f1fcd861cb38eafa5cc88ed00ac8a463c12a51bcf9bc8a97a4995b9269d",
+  "recordedResult": {
+    "apiPort": 3101,
+    "signedIntoIsolatedOwner": true,
+    "uploadSavedReopened": true,
+    "fullScreenPhotoViewed": true,
+    "retainedAfterAppAndApiRestart": true,
+    "finalApkInstalled": true,
+    "adminBrowser": "user manual check pending"
+  },
+  "observedInThisEvidenceTask": false
+}

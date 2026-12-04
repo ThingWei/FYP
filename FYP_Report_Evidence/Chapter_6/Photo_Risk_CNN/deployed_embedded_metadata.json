@@ -1,0 +1,184 @@
+{
+  "contract": "renthub-item-risk-v1",
+  "architecture": "efficientnet_b0",
+  "purpose": "item_photo_risk_assistance",
+  "classes": [
+    "normal",
+    "risky"
+  ],
+  "preprocessing": "rgb-224-imagenet-v1",
+  "cachedFrozenFeatures": true,
+  "seed": 42,
+  "datasetFingerprintSha256": "5099335e15fdb0aa882f1f20949909a9dc5df6184d8c5fd1f05cb9c80ece146a",
+  "artifactWritten": "candidate_only",
+  "deployed": false,
+  "sourceTypes": [
+    "synthetic_manipulation"
+  ],
+  "evaluationScope": "synthetic_only",
+  "labelDefinitions": {
+    "normal": "No labelled alteration; NOT proof of authenticity, ownership or condition",
+    "risky": "Labelled photo-risk signal; synthetic edits are NOT real counterfeit evidence"
+  },
+  "itemLevelGroupingVerified": false,
+  "splitImageCounts": {
+    "train": 12883,
+    "validation": 2715,
+    "test": 2714
+  },
+  "splitItemCounts": {
+    "train": 5900,
+    "validation": 1354,
+    "test": 1354
+  },
+  "testMetrics": {
+    "status": "evaluated",
+    "samples": 2714,
+    "accuracy": 0.6864406779661016,
+    "macroF1": 0.6847798419732423,
+    "precision": 0.685345714523381,
+    "recall": 0.6845300526053401,
+    "perClass": {
+      "normal": {
+        "precision": 0.6978319783197832,
+        "recall": 0.7177700348432056,
+        "f1": 0.7076605977327379,
+        "samples": 1435
+      },
+      "risky": {
+        "precision": 0.672859450726979,
+        "recall": 0.6512900703674745,
+        "f1": 0.6618990862137465,
+        "samples": 1279
+      }
+    },
+    "confusionMatrix": [
+      [
+        1030,
+        405
+      ],
+      [
+        446,
+        833
+      ]
+    ]
+  },
+  "limitations": [
+    "Caller-supplied grouping and labels are not independently verified",
+    "Synthetic evaluation is not real-world tamper accuracy",
+    "Normal is not proof of authenticity or ownership"
+  ],
+  "testMetricsBySourceType": {
+    "synthetic_manipulation": {
+      "status": "evaluated",
+      "samples": 2714,
+      "accuracy": 0.6864406779661016,
+      "macroF1": 0.6847798419732423,
+      "precision": 0.685345714523381,
+      "recall": 0.6845300526053401,
+      "perClass": {
+        "normal": {
+          "precision": 0.6978319783197832,
+          "recall": 0.7177700348432056,
+          "f1": 0.7076605977327379,
+          "samples": 1435
+        },
+        "risky": {
+          "precision": 0.672859450726979,
+          "recall": 0.6512900703674745,
+          "f1": 0.6618990862137465,
+          "samples": 1279
+        }
+      },
+      "confusionMatrix": [
+        [
+          1030,
+          405
+        ],
+        [
+          446,
+          833
+        ]
+      ]
+    },
+    "reviewed_real": {
+      "status": "not_evaluated",
+      "samples": 0,
+      "accuracy": null,
+      "macroF1": null,
+      "precision": null,
+      "recall": null,
+      "confusionMatrix": null
+    }
+  },
+  "datasetNames": [
+    "autosplice",
+    "casia2"
+  ],
+  "testMetricsByDataset": {
+    "autosplice": {
+      "status": "evaluated",
+      "samples": 884,
+      "accuracy": 0.7262443438914027,
+      "macroF1": 0.714675928148824,
+      "precision": 0.7127985852667142,
+      "recall": 0.7177081814401365,
+      "perClass": {
+        "normal": {
+          "precision": 0.6356164383561644,
+          "recall": 0.6803519061583577,
+          "f1": 0.6572237960339944,
+          "samples": 341
+        },
+        "risky": {
+          "precision": 0.789980732177264,
+          "recall": 0.7550644567219152,
+          "f1": 0.7721280602636534,
+          "samples": 543
+        }
+      },
+      "confusionMatrix": [
+        [
+          232,
+          109
+        ],
+        [
+          133,
+          410
+        ]
+      ]
+    },
+    "casia2": {
+      "status": "evaluated",
+      "samples": 1830,
+      "accuracy": 0.6672131147540984,
+      "macroF1": 0.652626411389298,
+      "precision": 0.6532944671379517,
+      "recall": 0.6520807666322233,
+      "perClass": {
+        "normal": {
+          "precision": 0.7182718271827183,
+          "recall": 0.7294332723948812,
+          "f1": 0.7238095238095238,
+          "samples": 1094
+        },
+        "risky": {
+          "precision": 0.588317107093185,
+          "recall": 0.5747282608695652,
+          "f1": 0.5814432989690722,
+          "samples": 736
+        }
+      },
+      "confusionMatrix": [
+        [
+          798,
+          296
+        ],
+        [
+          313,
+          423
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "privateUploads": [
+    {
+      "provider": "local",
+      "privateReadChecks": "owner/admin 200; other 403; anonymous 401",
+      "cors": "allowed admin origin"
+    },
+    {
+      "provider": "local",
+      "privateReadChecks": "owner/admin 200; other 403; anonymous 401",
+      "cors": "allowed admin origin"
+    }
+  ],
+  "nonIdentityPhotoOcrHttpStatus": 200,
+  "ocrResponseSavedPrivately": true,
+  "liveIdentityDocumentUsed": false
+}

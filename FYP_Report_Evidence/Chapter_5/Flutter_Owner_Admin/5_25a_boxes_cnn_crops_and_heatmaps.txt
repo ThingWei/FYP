@@ -1,0 +1,26 @@
+                        for (final row in detections.take(5))
+                          Text(
+                              'YOLO: ${_words(row['label'])} · ${_score(row['confidence'])}'),
+                        if (_map(verification['extracted_fields'] ??
+                                    verification['extractedFields'])[
+                                'syntheticRiskOnly'] ==
+                            true)
+                          const Text(
+                              'Photo-risk performance on real listing photos is not established.'),
+                        if (image['annotatedImageJpeg'] is String)
+                          _EvidenceImage(
+                              encoded: image['annotatedImageJpeg'],
+                              label: 'Detected item regions'),
+                        if (cnn['inputCropJpeg'] is String)
+                          _EvidenceImage(
+                              encoded: cnn['inputCropJpeg'],
+                              label: cnn['status'] == 'ready'
+                                  ? 'CNN input'
+                                  : 'Prepared item crop'),
+                        if (_rows(cnn['gradCam']).isNotEmpty) ...[
+                          const Text(
+                              'Highlights show areas used by the model.'),
+                          for (final row in _rows(cnn['gradCam']))
+                            if (row['imageJpeg'] is String)
+                              _EvidenceImage(
+                                  encoded: row['imageJpeg'],

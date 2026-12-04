@@ -1,0 +1,18 @@
+        bits = (small[:, 1:] > small[:, :-1]).flatten()
+        dhash = sum(int(v) << i for i, v in enumerate(bits))
+        for mapping, key in ((items, row['item_id']), (hashes, digest), (perceptual, dhash)):
+            if key in mapping and mapping[key] != split:
+                raise ValueError(f'Item/source-image/perceptual duplicate crosses splits at line {line}')
+            mapping[key] = split
+        for head in ('colour', 'shape', 'element'):
+            annotations = row.get(head, {})
+            if not isinstance(annotations, dict) or any(k not in LABELS[head] or v not in STATES for k, v in annotations.items()):
+                raise ValueError(f'Invalid {head} annotation at line {line}')
+        bounds = row.get('box')
+        if bounds is not None and (len(bounds) != 4 or not all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in bounds)
+                                   or bounds[0] >= bounds[2] or bounds[1] >= bounds[3]):
+            raise ValueError(f'Invalid normalized crop at line {line}')
+        row['path'] = image_path
+        row['sha256'] = digest
+        splits[split].append(row)
+    return splits

@@ -1,0 +1,21 @@
+Evidence-grounded draft notes; adapt to your institutional chapter headings.
+
+Chapter 5 — implementation evidence
+
+Two different CNNs
+
+The original photo-risk CNN is an EfficientNet-B0 binary classifier with normal and risky outputs. It provides photo-manipulation assistance. The newer AttributeCNN shares an EfficientNet-B0 feature extractor and a 1,280-dimensional pooled feature vector across four linear heads: object (83), colour (14), shape (8) and visible element (37). The current architecture contains 4,189,450 parameters. Saved experiments use CPU training with a frozen backbone; the configured appearance candidate also freezes its inherited object head. Therefore these runs should be described as transfer learning and head training, not training all convolutional weights from scratch.
+
+The training pipeline uses object cross-entropy and masked binary cross-entropy for known attributes. Unknown and obscured annotations do not become negatives. Validation loss selects the checkpoint. Weights, configuration, dataset fingerprint and evaluation evidence are exported into a candidate directory; deployment is a separate operation. Figures 5.1–5.9 provide the relevant implementation excerpts.
+
+Localization, explanation and fallback
+
+YOLO produces object class scores and normalized bounding boxes, including coordinate recovery for rotated inputs. The CNN takes the highest-confidence detector crop, not a crop selected to force the requested listing category. Approximate GrabCut foreground extraction and ImageNet RGB normalization are shared with training. Grad-CAM uses gradients of a selected head logit with respect to the final feature map; the displayed heatmap is an explanation on the crop, not item-part segmentation.
+
+Local routing considers model agreement, confidence, image context, quality and availability. Uncertain evidence remains reviewable. The API binds results to upload hashes, product context and model signatures. Gemini requires an unresolved fallback condition and an explicit administrator request; it is neither an automatic owner authenticity verdict nor evidence that all categories are supported. The local Florence-2 path is separate caption generation; the Flutter appearance panel may prefer those traits over CNN outputs.
+
+Storage and startup
+
+Temporary local storage writes to the persistent configured upload directory while preserving each upload’s provider and stable reference. Express serves protected bytes through the existing authenticated API connection, and private evidence keeps owner/admin/participant checks. Local mode pauses cloud reads and Flutter avoids forwarding session credentials to external image URLs. Android uses ADB reverse forwarding to the same API; Windows file paths are not image URLs.
+
+The PowerShell launcher supervises service readiness, provider compatibility and selected-device forwarding, with separate services-only operation and owned-process cleanup. Docker Compose is included only as declared configuration evidence: it does not currently mount persistent API uploads or the selected attribute-candidate directory. No container or cloud deployment was validated in this task.

@@ -1,0 +1,26 @@
+  test(
+      'local mode blocks direct legacy Supabase URLs before contacting the provider',
+      () async {
+    var downloads = 0, healthChecks = 0;
+    final api = ApiClient('http://127.0.0.1:3000/api/v1',
+        tokenProvider: () async => 'PRIVATE',
+        client: MockClient((request) async {
+          healthChecks++;
+          return http.Response(
+              jsonEncode({
+                'success': true,
+                'data': {
+                  'storage': {
+                    'provider': 'local',
+                    'remoteReadsEnabled': false,
+                    'remoteHost': 'custom.storage.test'
+                  }
+                }
+              }),
+              200);
+        }),
+        downloadClient: MockClient((request) async {
+          downloads++;
+          return http.Response('', 200);
+        }));
+    for (final url in [

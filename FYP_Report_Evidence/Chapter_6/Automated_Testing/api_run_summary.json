@@ -1,0 +1,22 @@
+{
+  "runId": "20261130-173321-2743b714",
+  "preparedAtMYT": "2026-11-30T17:33:21.668435+08:00",
+  "manualCases": 584,
+  "checks": [
+    {
+      "name": "api",
+      "status": "Pass",
+      "exitCode": 0,
+      "startedAtMYT": "2026-11-30T17:33:22.154690+08:00",
+      "durationSeconds": 27.81,
+      "log": "api.log",
+      "counts": {
+        "tests": 963,
+        "pass": 960,
+        "fail": 0,
+        "skipped": 3
+      }
+    }
+  ],
+  "artifacts": "Unchanged"
+}

@@ -1,0 +1,22 @@
+    if freeze_object:
+        metadata.update(frozenObjectHead=True, frozenObjectFingerprint=frozen_before,
+                        initializationChain=chain,
+                        objectSupportSource={'version': previous_metadata['version'], 'encoderAndObjectUnchanged': True,
+                                             'evaluation': previous_metadata['evaluation']['object']})
+    metadata['trainingConfiguration'] = {'epochs': args.epochs, 'batchSize': args.batch_size,
+        'learningRate': args.learning_rate, 'seed': args.seed, 'device': str(device),
+        'cpuThreads': torch.get_num_threads(), 'imageProcessingThreads': cv2.getNumThreads()}
+    (output / 'metadata.json').write_text(json.dumps(metadata, indent=2), encoding='utf-8')
+    shutil.copyfile(args.manifest, output / 'dataset-manifest.jsonl')
+    for name in ('source-review.json', 'ATTRIBUTION.md', 'preparation.json', 'characteristics-review.json', 'agent-review.json', 'human-test-review.json'):
+        source = args.manifest.parent / name
+        if source.is_file():
+            shutil.copyfile(source, output / name)
+    for filename, value in [('coverage', report), ('history', history), ('validation', validation),
+                            ('validation-predictions', validation_predictions), ('test-predictions', test_predictions)]:
+        (output / f'{filename}.json').write_text(json.dumps(value, indent=2), encoding='utf-8')
+    if eligibility:
+        (output / 'deployment-review.json').write_text(json.dumps({**eligibility, 'automaticDeployment': False}, indent=2), encoding='utf-8')
+    # Tensor-only traced artifact for other runtimes; Grad-CAM uses the validated state dictionary.
+    print('Exporting the candidate model; keep this terminal open...', flush=True)
+    torch.jit.trace(model, torch.zeros(1, 3, 224, 224), strict=False).save(str(output / 'model.ts'))

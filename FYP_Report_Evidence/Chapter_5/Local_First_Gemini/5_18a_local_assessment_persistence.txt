@@ -1,0 +1,23 @@
+    operation = (async () => {
+      const images = await uploadService.readOwnedReferences({ authId: listing.ownerId }, listing.images, ['listing_image']);
+      return aiClient.verifyItem({ images, category: listing.category, subcategory: listing.subcategory,
+        condition: listing.condition, listingType: listing.listingType, productType: current.productType });
+    })();
+    inFlight.set(key, operation);
+    operation.finally(() => inFlight.delete(key)).catch(() => {});
+  }
+  let result;
+  try { result = await operation; }
+  catch { result = { outcome: 'unavailable', accepted: false, reasons: ['Local inference unavailable; administrator review remains available'] }; }
+  const checkedAt = new Date();
+  const verification = { ...result, assessmentContext: { inputKey: current.inputKey, policyVersion: LOCAL_POLICY, checkedAt } };
+  const historical = structuredClone(verification);
+  for (const image of historical.extracted_fields?.images ?? []) {
+    delete image.annotatedImageJpeg;
+    if (image.attributeCnn) {
+      delete image.attributeCnn.inputCropJpeg;
+      for (const cam of image.attributeCnn.gradCam ?? []) delete cam.imageJpeg;
+    }
+  }
+  const history = { checkedAt, images: [...listing.images], category: listing.category,
+    subcategory: listing.subcategory, condition: listing.condition, result: historical };

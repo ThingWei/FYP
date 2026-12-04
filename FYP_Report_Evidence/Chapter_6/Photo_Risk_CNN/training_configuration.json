@@ -1,0 +1,15 @@
+{
+  "architecture": "efficientnet_b0",
+  "seed": 42,
+  "epochs": 8,
+  "batchSize": 16,
+  "learningRate": 0.001,
+  "frozenFeatures": true,
+  "cachedFrozenFeatures": true,
+  "cpuThreads": 4,
+  "elapsedSeconds": 167.09,
+  "allowDownload": false,
+  "sourcePermissionAcknowledgedByCaller": true,
+  "datasetFingerprintSha256": "5099335e15fdb0aa882f1f20949909a9dc5df6184d8c5fd1f05cb9c80ece146a",
+  "deployed": false
+}

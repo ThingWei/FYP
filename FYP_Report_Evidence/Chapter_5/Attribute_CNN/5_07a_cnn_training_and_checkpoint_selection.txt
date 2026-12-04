@@ -1,0 +1,23 @@
+        phase = f'Epoch {epoch + 1}/{args.epochs} - training'
+        print(f'{phase}: starting. Preparing the first photo batch may take a moment...', flush=True)
+        started = last_log = time.monotonic()
+        for batch, (images, targets, masks) in enumerate(loaders['train'], 1):
+            images = images.to(device)
+            targets = {h: v.to(device) for h, v in targets.items()}
+            masks = {h: v.to(device) for h, v in masks.items()}
+            optimizer.zero_grad()
+            predictions = forward_outputs(model, images, cached)
+            loss = masked_loss(predictions, targets, masks)
+            if not torch.isfinite(loss):
+                raise ValueError('Non-finite training loss; candidate not exported')
+            loss.backward()
+            optimizer.step()
+            total += float(loss.detach()) * len(images)
+            correct += int((predictions['object'].argmax(1) == targets['object']).sum())
+            count += len(images)
+            now = time.monotonic()
+            if batch == 1 or batch % log_every == 0 or batch == len(loaders['train']) or now - last_log >= 10:
+                progress(phase, batch, len(loaders['train']), count, len(loaders['train'].dataset), started, loss=total / count)
+                last_log = now
+        validation, _ = evaluate(model, loaders['validation'], device,
+                                 phase=f'Epoch {epoch + 1}/{args.epochs} - validation', log_every=log_every, cached_features=cached)

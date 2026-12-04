@@ -1,0 +1,7 @@
+export function assertStorageReadable(provider) {
+  if (!['local', 'firebase', 'supabase'].includes(provider)) {
+    throw new AppError('This file has no available storage location', 503, 'STORAGE_UNAVAILABLE');
+  }
+  if (env.storageMode === 'local' && provider !== 'local') {
+    throw new AppError('This photo is unavailable in local presentation mode', 503, 'REMOTE_STORAGE_PAUSED');
+  }

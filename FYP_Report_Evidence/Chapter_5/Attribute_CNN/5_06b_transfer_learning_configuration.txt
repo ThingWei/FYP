@@ -1,0 +1,3 @@
+            loaders[phase] = frozen_feature_loader(model, image_loaders[phase], device, phase=phase, log_every=log_every)
+    optimizer = torch.optim.AdamW((p for p in model.parameters() if p.requires_grad), lr=args.learning_rate)
+    history, best, best_loss = [], None, float('inf')

@@ -1,0 +1,19 @@
+async function sendContent(res, asset) {
+  const buffer = await uploadService.read(asset);
+  res.set({
+    'content-type': asset.contentType,
+    'content-length': String(buffer.length),
+    'content-disposition': `inline; filename="${asset.originalName.replaceAll('"', '')}"`,
+    'cache-control': asset.visibility === 'public' && asset.storageProvider !== 'local'
+      ? 'public, max-age=31536000, immutable'
+      : 'private, no-store',
+  });
+  return res.send(buffer);
+}
+
+export const uploadController = {
+  authenticateLocalPublic: asyncHandler(async (req, res, next) => {
+    const asset = await uploadService.getPublic(req.params.id);
+    if (asset.storageProvider === 'local') return authenticate(req, res, next);
+    return next();
+  }),

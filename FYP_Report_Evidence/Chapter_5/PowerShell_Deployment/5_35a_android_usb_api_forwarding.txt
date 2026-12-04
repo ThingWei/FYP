@@ -1,0 +1,24 @@
+function Sync-RentHubAndroidConnection {
+    param([string]$AdbPath, [string]$TargetDevice, [int]$HostPort, [int]$ClientPort = 3000,
+        [ValidateRange(1, 120)][int]$TimeoutSeconds = 15)
+    if (-not $AdbPath) { return 'adb-missing' }
+    if (-not $TargetDevice -or $TargetDevice.Length -gt 200 -or
+        $TargetDevice -notmatch '^[A-Za-z0-9_\[\].:][A-Za-z0-9_\[\].:-]*$') { return 'invalid-device' }
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $budget = [Math]::Min(5, $TimeoutSeconds)
+    try { $state = Invoke-RentHubNativeCommand -FilePath $AdbPath -Arguments @('-s', $TargetDevice, 'get-state') -TimeoutSeconds $budget -PreserveChildProcesses }
+    catch [ComponentModel.Win32Exception] {
+        if ($_.Exception.NativeErrorCode -in @(2, 3)) { return 'adb-missing' }
+        return 'adb-error'
+    }
+    catch [Management.Automation.PipelineStoppedException] { throw }
+    catch { return 'adb-error' }
+    if ($state.TimedOut) { return 'adb-timeout' }
+    if ($state.ExitCode -ne 0 -or $state.Output.Trim() -ne 'device') {
+        return Get-RentHubAdbFailureState -Output ($state.Output + ' ' + $state.Error)
+    }
+    $remaining = $TimeoutSeconds - $clock.Elapsed.TotalSeconds
+    if ($remaining -le 0) { return 'forwarding-timeout' }
+    $budget = [Math]::Min(5, [Math]::Max(1, [int][Math]::Floor($remaining)))
+    try { $result = Invoke-RentHubNativeCommand -FilePath $AdbPath -Arguments @('-s', $TargetDevice, 'reverse', "tcp:$ClientPort", "tcp:$HostPort") -TimeoutSeconds $budget -PreserveChildProcesses }
+    catch [Management.Automation.PipelineStoppedException] { throw }

@@ -1,0 +1,7 @@
+                            'confusionMatrix': confusion_matrix(truth, pred, labels=[0, 1]).tolist(), 'precision': float(precision),
+                            'recall': float(recall), 'f1': float(f1)}
+        evaluated = [v for v in rows.values() if v.get('positiveSamples', 0)]
+        metrics[head] = {'perAttribute': rows, **{key: float(np.mean([r[key] for r in evaluated])) if evaluated else None
+                                                for key in ('precision', 'recall', 'f1')}}
+    # Validation scores support threshold sweeps; test scores are never used for tuning.
+    return metrics, {'actual': actual, 'probabilities': scores, 'known': known}

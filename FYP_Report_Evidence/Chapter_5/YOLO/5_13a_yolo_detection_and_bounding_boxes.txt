@@ -1,0 +1,26 @@
+    def run(turns, entry):
+        nonlocal attempts, failures
+        model, source, version = entry
+        key = (turns, id(model), source, version)
+        if key in visited:
+            return
+        visited.add(key)
+        attempts += 1
+        try:
+            with DETECTOR_LOCK:
+                result = model.predict(np.ascontiguousarray(np.rot90(image, turns)),
+                                       verbose=False, conf=THRESHOLD, device='cpu', max_det=20)[0]
+            for box in result.boxes:
+                label = str(result.names[int(box.cls.item())])
+                score = float(box.conf.item())
+                if not math.isfinite(score) or not THRESHOLD <= score <= 1:
+                    continue
+                detection = {'label': label, 'confidence': round(score, 4),
+                             'matchesCategory': normalize(label) in allowed,
+                             'source': source, 'modelVersion': version,
+                             'rotationDegrees': turns * 90}
+                try:
+                    bounds = original_box(box, image, turns)
+                    if bounds is not None:
+                        detection['boundingBox'] = bounds
+                        if turns == 0:

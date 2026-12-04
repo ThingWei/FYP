@@ -1,0 +1,24 @@
+    tensor = tensor_from_crop(crop).unsqueeze(0)
+    with torch.inference_mode():
+        logits = model(tensor)
+        if any(not torch.isfinite(value).all() for value in logits.values()):
+            raise ValueError('Non-finite attribute prediction')
+        probabilities = {k: (v.softmax(1) if k == 'object' else v.sigmoid())[0].tolist() for k, v in logits.items()}
+    labels = metadata['labels']
+    index = int(np.argmax(probabilities['object']))
+    result['object'] = {'label': labels['object'][index], 'confidence': round(probabilities['object'][index], 4)}
+    result['object']['supported'] = labels['object'][index] in metadata.get('supportedTypes', [])
+    mapping = {'colour': 'colours', 'shape': 'shapes', 'element': 'elements'}
+    for head, key in mapping.items():
+        supported = set(metadata.get('supportedAttributes', {}).get(head, []))
+        if not supported:
+            result['attributeChecks'][head] = 'not_trained'
+            continue
+        # Never report scene/background colours when foreground extraction failed.
+        if head == 'colour' and not foreground:
+            result['attributeChecks'][head] = 'foreground_unavailable'
+            continue
+        result[key] = [{'label': label, 'confidence': round(score, 4), 'state': 'visible'}
+                       for label, score in zip(labels[head], probabilities[head])
+                       if score >= threshold and label in supported]
+        result['attributeChecks'][head] = 'identified' if result[key] else 'not_identified'

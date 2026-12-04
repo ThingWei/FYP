@@ -1,0 +1,10 @@
+        row = {'epoch': epoch + 1, 'trainLoss': total / count, 'trainAccuracy': correct / count,
+               'validationLoss': validation['loss'], 'validationAccuracy': validation['accuracy']}
+        print(json.dumps(row), flush=True)
+        history.append(row)
+        if validation['loss'] < best_loss:
+            best_loss, best = validation['loss'], copy.deepcopy(model.state_dict())
+    model.load_state_dict(best)
+    if freeze_object and frozen_before != frozen_object_fingerprint(model):
+        raise ValueError('Frozen encoder/item-type state changed; refusing candidate export')
+    if cached:

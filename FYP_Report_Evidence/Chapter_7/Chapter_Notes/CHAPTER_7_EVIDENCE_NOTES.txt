@@ -1,0 +1,13 @@
+Evidence-grounded draft notes; adapt to your institutional chapter headings.
+
+Chapter 7 — defensible discussion and limitations
+
+The implementation combines complementary forms of evidence: YOLO localization, attribute-CNN predictions, binary photo-risk assistance, class-specific heatmaps and optional description/fallback services. This separation supports administrator review while preserving uncertainty. It does not justify calling the complete system an authenticity classifier.
+
+The principal limitations are limited supported object classes, weak or disabled colour prediction, reused/agent-reviewed diagnostic annotations, unverified physical-item independence and missing reviewed real-rental evaluation. Future work should collect permissioned, independently reviewed physical-item images, split by actual item identity, annotate visible and absent attributes, freeze an unseen evaluation set and report performance separately for each head and category. The 47-image reused diagnostic set must not be rebranded as an independent final benchmark.
+
+Grad-CAM offers an explanation of a selected network response; it is not a causal guarantee, detector box, damage measurement or proof of the predicted component. Caption-model and Gemini observations must retain their own provenance and should be evaluated independently. A demonstration with prepared listings or generated completion histories establishes interface behaviour only, not achieved-rental pricing accuracy or genuine marketplace activity.
+
+Local storage addresses the immediate cloud-egress problem but remains laptop-dependent: Atlas shares records, not local image files. Backups must pair upload records with their files. A second device needs those files or restored remote storage. Readiness and USB forwarding require running services; no uninterrupted network handover or hosted availability is claimed. Docker volume/candidate mounting and current dependency provisioning need separate deployment verification.
+
+Current hardware was inspected directly, including a Ryzen 9 7900, 32 GiB physical RAM and an RTX 5060 Ti reported at 16,311 MiB. Saved training configurations specify CPU, not GPU. Current hardware inspection cannot retroactively identify which machine performed earlier runs. Successful unit tests/builds should be discussed separately from pending manual acceptance, provider behaviour and independent AI validation.

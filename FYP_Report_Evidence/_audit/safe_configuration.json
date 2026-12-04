@@ -1,0 +1,47 @@
+{
+  "allowlistedSettings": [
+    {
+      "file": "services/ai/.env",
+      "line": 6,
+      "setting": "IMAGE_RISK_MODEL_PATH",
+      "value": "models/image_risk_efficientnet.pt"
+    },
+    {
+      "file": "services/ai/.env",
+      "line": 17,
+      "setting": "ITEM_ATTRIBUTE_MODEL_DIR",
+      "value": ".data/candidates/item-appearance-cpu-v2"
+    },
+    {
+      "file": "services/ai/.env",
+      "line": 18,
+      "setting": "ITEM_DESCRIPTION_ENABLED",
+      "value": "true"
+    },
+    {
+      "file": "services/ai/.env",
+      "line": 19,
+      "setting": "ITEM_DESCRIPTION_MODEL_DIR",
+      "value": "models/item_description"
+    },
+    {
+      "file": "services/api/.env",
+      "line": 2,
+      "setting": "PORT",
+      "value": "3000"
+    },
+    {
+      "file": "services/api/.env",
+      "line": 25,
+      "setting": "STORAGE_MODE",
+      "value": "supabase"
+    },
+    {
+      "file": "services/api/.env",
+      "line": 95,
+      "setting": "STORAGE_PROVIDER",
+      "value": "local"
+    }
+  ],
+  "note": "Only non-secret model/provider selectors exported; this is file configuration, not proof that a running process loaded it."
+}

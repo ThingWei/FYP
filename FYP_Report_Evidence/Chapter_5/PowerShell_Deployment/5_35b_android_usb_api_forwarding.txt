@@ -1,0 +1,19 @@
+    catch { return 'forwarding-failed' }
+    if ($result.TimedOut) { return 'forwarding-timeout' }
+    if ($result.ExitCode -ne 0) {
+        $problem = Get-RentHubAdbFailureState -Output ($result.Output + ' ' + $result.Error)
+        if ($problem -in @('unauthorized', 'offline', 'not-found')) { return $problem }
+        return 'forwarding-failed'
+    }
+    # Support older installed builds compiled with an alternate API port too.
+    $remaining = $TimeoutSeconds - $clock.Elapsed.TotalSeconds
+    if ($HostPort -ne $ClientPort -and $remaining -ge 1) {
+        $budget = [Math]::Min(5, [Math]::Max(1, [int][Math]::Floor($remaining)))
+        try { $null = Invoke-RentHubNativeCommand -FilePath $AdbPath -Arguments @('-s', $TargetDevice, 'reverse', "tcp:$HostPort", "tcp:$HostPort") -TimeoutSeconds $budget -PreserveChildProcesses }
+        catch [Management.Automation.PipelineStoppedException] { throw }
+        catch { } # The required stable-port forwarding already succeeded.
+    }
+    return 'connected'
+}
+
+function Get-RentHubAdbFailureState {

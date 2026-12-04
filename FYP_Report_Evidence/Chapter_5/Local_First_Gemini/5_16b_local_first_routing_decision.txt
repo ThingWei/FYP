@@ -1,0 +1,22 @@
+        if supported and yolo and confident_cnn and agree and not yolo_match and not cnn_match:
+            warnings.append('confident_category_mismatch')
+            status = 'confident_mismatch'
+        else:
+            status = 'compatible' if yolo_match and cnn_match and agree else 'uncertain'
+            if not supported:
+                reasons.append('category_not_supported_by_yolo')
+            elif not yolo:
+                reasons.append('yolo_low_confidence' if models.get('detectorAvailable') else 'yolo_unavailable')
+            if cnn.get('status') != 'ready':
+                reasons.append('attribute_model_not_trained' if cnn.get('status') == 'not_trained' else 'attribute_model_unavailable')
+            elif not confident_cnn:
+                reasons.append('cnn_object_low_confidence' if obj.get('supported') else 'cnn_type_not_evaluated')
+            if yolo and confident_cnn and not agree:
+                reasons.append('model_disagreement')
+        if image.get('photoContext', {}).get('status') == 'needs_review':
+            reasons.append('physical_object_context_uncertain')
+        if image.get('detectorUnavailable') or image.get('riskClassifierUnavailable'):
+            reasons.append('local_inference_incomplete')
+        if image.get('imageRiskScore', 0) >= limits['photoRisk']:
+            warnings.append('elevated_photo_risk')
+        q = image.get('quality', {})

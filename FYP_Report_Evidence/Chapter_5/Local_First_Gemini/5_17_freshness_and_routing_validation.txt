@@ -1,0 +1,12 @@
+export function localRouting(listing, current) {
+  const decision = fields(listing).localDecision;
+  if (!current || listing.itemVerification?.assessmentContext?.inputKey !== current.inputKey ||
+      current.runtimeKey && fields(listing).modelSignature && current.runtimeKey !== fields(listing).modelSignature) {
+    return { fallbackRequired: true, fallbackReasons: ['local_assessment_outdated'], policyVersion: LOCAL_POLICY, localCurrent: false };
+  }
+  if (decision?.policyVersion !== LOCAL_POLICY || typeof decision?.fallbackRequired !== 'boolean' ||
+      !Array.isArray(decision.fallbackReasons) || decision.fallbackRequired && decision.fallbackReasons.length === 0) {
+    return { fallbackRequired: true, fallbackReasons: ['local_assessment_incomplete'], policyVersion: LOCAL_POLICY, localCurrent: false };
+  }
+  return { ...decision, localCurrent: true };
+}

@@ -1,0 +1,11 @@
+                $waitSummary = if ($phoneState -in @('adb-missing', 'invalid-device')) { '' } else { ' Connection checks were retried for up to about 30 seconds.' }
+                throw "Android startup could not continue. $phoneProblem$waitSummary Reconnect/authorize the phone and rerun, or use -ServicesOnly to keep services running while reconnecting."
+            }
+            Write-Warning "$phoneProblem Services-only mode will keep waiting for reconnection."
+        }
+    }
+
+    if ($ServicesOnly) {
+        Wait-RentHubServiceSession -AdbPath $adbPath -TargetDevice $Device -HostPort $ApiPort -MonitorAi:(-not $SkipAi) -BlockchainRpcUrl $monitoredRpcUrl
+        return
+    }

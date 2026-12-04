@@ -1,0 +1,17 @@
+Evidence-grounded draft notes; adapt to your institutional chapter headings.
+
+Chapter 6 — measured results and testing evidence
+
+Dataset and experiment boundaries
+
+The object experiment has 2,642 rows (1,824 training, 380 validation, 438 test) from public electronics/fashion sources. Rows include object crops and do not establish that every row represents a unique physical item. The characteristics experiment has 2,640 rows. The configured appearance experiment has 1,160 rows (929/184/47), with zero new human test images; preparation records explicitly state that the 47 diagnostic test images were reused. Source-group overlap checks are not proof of physical-item independence.
+
+Object v1 records 91.78% object accuracy and 0.8612 macro-F1 on 438 test rows. Characteristics v1 records 92.24% and 0.9004 on its 438-row object test cohort. Appearance v2 records 85.11% and 0.8349 on a different, reused 47-row diagnostic cohort. These are not common-holdout comparisons. Current inference support comes from saved support metadata, not merely from output-layer dimensions. Colour support is empty even though colour diagnostic scores exist. Full per-class counts, supported labels, validation results and confusion matrices accompany the PNG summaries.
+
+The photo-risk candidate uses CASIA2/AutoSplice-labelled manipulation data and is explicitly reported under a synthetic-only evaluation scope. Its test result is 68.64% accuracy and 0.6848 macro-F1 across 2,714 rows. The reviewed-real cohort has zero samples and is “not evaluated”. The currently deployed photo-risk artifact matches the candidate SHA-256, resolving the export-time report’s deployed=false flag without rewriting it. Neither CNN result proves real-listing authenticity, counterfeit detection or ownership.
+
+Existing automated results
+
+Saved logs report 960 API tests passed, 3 skipped and 0 failed; 1,216 Flutter tests passed with 3 skipped; 750 Python AI tests passed with 4 warnings. Saved logs also show clean Flutter analysis and successful main/admin Web and Android debug builds. Each selected summary has its original file, exact log line and SHA-256 in the evidence ledger. These are historical results, not fresh test executions or proof that all manual workflows passed.
+
+The prepared full-platform manual results contain 584 cases marked Not run. A separate saved Android local-storage walkthrough records upload, reopen, full-screen viewing and persistence after restart; its administrator-browser check remains pending. Automated API/CORS checks do not replace that browser walkthrough. Older failed runs may remain in the repository; this pack identifies the particular successful saved runs rather than claiming every historical execution succeeded.

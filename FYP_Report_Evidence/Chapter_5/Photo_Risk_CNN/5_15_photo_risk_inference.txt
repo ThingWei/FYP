@@ -1,0 +1,19 @@
+def risk_probability(model, image):
+    """Match the item trainer's rgb-224-imagenet-v1 preprocessing exactly.
+
+    Decoded uploads are OpenCV BGR arrays. PIL bilinear resize includes the same
+    downsampling filter as the trainer's torchvision PIL Resize; OpenCV's default
+    resize is not interchangeable. Keep document-model preprocessing unchanged.
+    """
+    import numpy as np
+    import torch
+    from PIL import Image
+    from torchvision import transforms
+
+    transform = transforms.Compose([
+        transforms.Resize((224, 224)), transforms.ToTensor(),
+        transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
+    ])
+    tensor = transform(Image.fromarray(np.ascontiguousarray(image[:, :, ::-1]))).unsqueeze(0)
+    with torch.inference_mode():
+        return float(torch.softmax(model(tensor), dim=1)[0, 1])

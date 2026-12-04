@@ -1,0 +1,23 @@
+    $clientApiPort = $ApiPort
+    $adbPath = $null
+    $monitoredRpcUrl = if (-not $SkipBlockchain -and $blockchainMode -eq 'ganache') { $ganacheRpcUrl } else { '' }
+    if (-not $isDesktop) {
+        # Stable device port keeps an installed APK usable even if the PC needs a fallback port.
+        $clientApiPort = 3000
+        $adbPath = Get-RentHubAdbPath
+        $flutterDiscoveryPath = ''
+        if (-not $ServicesOnly) {
+            $flutterCommand = Get-Command flutter -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($null -ne $flutterCommand) { $flutterDiscoveryPath = $flutterCommand.Source }
+        }
+        $phoneState = if ($ServicesOnly) {
+            Sync-RentHubAndroidConnection -AdbPath $adbPath -TargetDevice $Device -HostPort $ApiPort
+        } else {
+            Wait-RentHubAndroidConnection -AdbPath $adbPath -TargetDevice $Device -HostPort $ApiPort -FlutterPath $flutterDiscoveryPath
+        }
+        if ($phoneState -eq 'connected') {
+            Write-Host "Forwarded Android localhost:3000 to PC API port $ApiPort." -ForegroundColor Green
+        }
+        else {
+            $phoneProblem = Get-RentHubAndroidConnectionMessage -State $phoneState
+            if (-not $ServicesOnly) {

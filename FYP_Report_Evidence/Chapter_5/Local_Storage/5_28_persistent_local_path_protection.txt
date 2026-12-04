@@ -1,0 +1,8 @@
+function localPath(storagePath) {
+  const root = path.resolve(env.uploadDirectory);
+  const resolved = path.resolve(root, storagePath);
+  if (resolved !== root && !resolved.startsWith(`${root}${path.sep}`)) {
+    throw new Error('Invalid storage path');
+  }
+  return resolved;
+}

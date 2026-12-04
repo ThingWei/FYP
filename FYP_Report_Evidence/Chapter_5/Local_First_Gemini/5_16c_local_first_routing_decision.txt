@@ -1,0 +1,15 @@
+        if q.get('isBlurry') or q.get('isTooDark') or q.get('isTooBright') or q.get('hasUsableResolution') is False:
+            reasons.append('image_quality_limits_assessment')
+        # Colour/shape/parts are optional. No guessed absence or fallback for an unseen port.
+        views.append({'imageIndex': image.get('imageIndex'), 'status': status,
+                      'itemSummary': item_summary(image, yolo, obj, confident_cnn, agree),
+                      'agreement': 'agree' if agree else 'disagree' if yolo and confident_cnn else 'not_assessable'})
+    if not images:
+        reasons.append('local_assessment_incomplete')
+    if len(observed_types) > 1:
+        reasons.append('cross_photo_object_disagreement')
+    reasons = list(dict.fromkeys(reasons))
+    return {'policyVersion': POLICY, 'thresholds': limits, 'fallbackRequired': bool(reasons),
+            'fallbackReasons': reasons, 'warnings': list(dict.fromkeys(warnings)), 'views': views,
+            'status': 'needs_review' if reasons or warnings else 'local_evidence_sufficient',
+            'adminReviewRequired': True, 'authenticityVerified': False}

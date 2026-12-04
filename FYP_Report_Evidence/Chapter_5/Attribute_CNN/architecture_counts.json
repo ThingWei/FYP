@@ -1,0 +1,31 @@
+{
+  "backbone": "EfficientNet-B0 features",
+  "pooledFeatureDimension": 1280,
+  "inputShape": [
+    1,
+    3,
+    224,
+    224
+  ],
+  "heads": {
+    "object": {
+      "outFeatures": 83,
+      "parameters": 106323
+    },
+    "colour": {
+      "outFeatures": 14,
+      "parameters": 17934
+    },
+    "shape": {
+      "outFeatures": 8,
+      "parameters": 10248
+    },
+    "element": {
+      "outFeatures": 37,
+      "parameters": 47397
+    }
+  },
+  "featureParameters": 4007548,
+  "totalParameters": 4189450,
+  "note": "Counts computed from current architecture and configured label vocabulary; not a training benchmark."
+}

@@ -1,0 +1,12 @@
+def masked_loss(outputs, targets, masks):
+    """Unknown, obscured and unannotated parts never become negative labels."""
+    total = outputs['object'].sum() * 0
+    for name, logits in outputs.items():
+        if name == 'object':
+            known = masks[name].bool()
+            if known.any():
+                total = total + nn.functional.cross_entropy(logits[known], targets[name][known].long())
+        else:
+            loss = nn.functional.binary_cross_entropy_with_logits(logits, targets[name].float(), reduction='none')
+            mask = masks[name].float()
+            total = total + (loss * mask).sum() / mask.sum().clamp_min(1)

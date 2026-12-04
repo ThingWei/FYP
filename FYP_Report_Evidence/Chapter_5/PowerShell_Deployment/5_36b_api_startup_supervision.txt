@@ -1,0 +1,22 @@
+                -WindowStyle Hidden `
+                -RedirectStandardInput $serviceInputPath `
+                -RedirectStandardOutput $standardLog `
+                -RedirectStandardError $errorLog `
+                -PassThru
+        }
+        finally { $env:PORT = $previousApiPort; $env:STORAGE_PROVIDER = $previousStorageProvider }
+        $startedApi = $true
+        $apiProcessStartedAt = $apiProcess.StartTime
+
+        $ready = Wait-RentHubReadiness -Name 'API/database' -TimeoutSeconds $ApiStartupTimeoutSeconds -OwnedProcess $apiProcess -ErrorLogPath $errorLog -Probe {
+            Test-RentHubApiReady -Port $ApiPort
+        } -FailureProbe {
+            Get-RentHubApiStartupFailure -ErrorLogPath $errorLog
+        }
+
+        if (-not $ready) {
+            throw "The API did not become ready within $ApiStartupTimeoutSeconds seconds. Review $errorLog. Check database access and installed API dependencies."
+        }
+        $storageHealth = Invoke-RestMethod -Uri "http://localhost:$ApiPort/api/v1/ready" -TimeoutSec 5
+        Assert-RentHubStorageSelection -Health $storageHealth.data -ExpectedProvider $selectedStorageProvider
+        Write-Host "RentHub API is ready at http://localhost:$ApiPort." -ForegroundColor Green

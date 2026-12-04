@@ -1,0 +1,12 @@
+      model: VISION_MODEL, promptVersion: VISION_CONTRACT, state: env.geminiItemReviewEnabled ? 'queued' : 'unavailable',
+      reason: env.geminiItemReviewEnabled ? undefined : 'not_enabled',
+      fallbackReasons: localRouting(listing, current).fallbackReasons, routingPolicy: localRouting(listing, current).policyVersion,
+      requestedBy: requestedBy ?? previous.requestedBy, requestedAt: new Date(),
+      nextAt: new Date(), attempts: 0 } }, { upsert: true });
+  } catch (error) { if (error.code !== 11000) throw error; }
+  if (requestedBy) await ItemVisionJobModel.updateOne({ _id: id, requestedBy: { $exists: false } },
+    { $set: { requestedBy, requestedAt: new Date() } });
+  if (interactive) await ItemVisionJobModel.updateOne({ _id: id, state: 'queued' }, { $set: { priority: 1 } });
+  if (retry && env.geminiItemReviewEnabled) await ItemVisionJobModel.updateOne({ _id: id, state: { $in: ['unavailable', 'stale'] } },
+    { $set: { state: 'queued', attempts: 0, priority: interactive ? 1 : 0, nextAt: new Date() }, $unset: { reason: 1 } });
+  return itemVisionSummary(listing, { checkConfiguration: false });

@@ -1,0 +1,12 @@
+{
+  "deployedPath": "services/ai/models/image_risk_efficientnet.pt",
+  "deployedSha256": "6913286b4a82ddebffb0027542663248d1beaacd1b8d46a3a4a1a9d427eea02d",
+  "candidateArtifacts": [
+    {
+      "path": "services/ai/.data/candidates/item-risk-public-round1/image_risk_efficientnet.pt",
+      "sha256": "6913286b4a82ddebffb0027542663248d1beaacd1b8d46a3a4a1a9d427eea02d"
+    }
+  ],
+  "candidateHashMatch": true,
+  "note": "Candidate report deployed=false describes export-time state. Current deployed artifact inspected independently; embedded metadata is authoritative for its contents."
+}

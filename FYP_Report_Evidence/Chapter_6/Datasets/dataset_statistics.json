@@ -1,0 +1,120 @@
+[
+  {
+    "candidate": "item-object-cpu-v1",
+    "preparationSource": "services/ai/.data/candidates/item-object-cpu-v1/preparation.json",
+    "preparationSha256": "611a4dee6ca946bec1a35677d07526e560725221dcf82a8431085f027b068603",
+    "manifestPath": "services/ai/.data/datasets/downloaded-items-v1/cpu-object-reviewed-v1/manifest.jsonl",
+    "manifestSha256": "fab2ac4cba6d0c06a00d699bd81a4cf63fee61fd080dbff6e8031985c68540bf",
+    "rows": 2642,
+    "splitRows": {
+      "train": 1824,
+      "validation": 380,
+      "test": 438
+    },
+    "sourceRows": {
+      "roboflow_electronics": 1584,
+      "kaggle_fashion": 949,
+      "kaggle_electronics": 109
+    },
+    "uniqueImagePaths": 2503,
+    "sourceGroupCount": 1994,
+    "labelReviewStatus": {
+      "approved": 2642
+    },
+    "sourceGroupOverlap": {
+      "train_validation": 0,
+      "train_test": 0,
+      "validation_test": 0
+    },
+    "preparationNotes": {
+      "rows": 2642,
+      "imageFiles": 2503,
+      "splitPolicy": "source-group 70/15/15; publisher splits discarded; physical-item independence unverified",
+      "heads": {
+        "object": "source_labels_accepted_for_public_experiment",
+        "colour": "masked",
+        "shape": "masked",
+        "element": "masked"
+      },
+      "evaluationScope": "public_dataset_diagnostic_only",
+      "reviewScope": "Object-label translations and crop/schema checks plus 55 stratified visual examples; publisher labels accepted for a public-dataset experiment. Not every photograph manually reviewed. Conservative public source/hash groups reviewed for leakage, not proven physical-item identities.",
+      "physicalItemIndependenceVerified": false,
+      "allImagesIndividuallyReviewed": false
+    }
+  },
+  {
+    "candidate": "item-characteristics-cpu-v1",
+    "preparationSource": "services/ai/.data/candidates/item-characteristics-cpu-v1/preparation.json",
+    "preparationSha256": "a264571ded4a361b9ecd87dcd9c11918e6256bb793d1af1dd70cb854ca527c07",
+    "manifestPath": "services/ai/.data/candidates/item-characteristics-cpu-v1/dataset-manifest.jsonl",
+    "manifestSha256": "b7cf5abc15906bec9a3cb3a3f88a7c2a1e6591f6cbba0fc54bfc7299bb405c45",
+    "rows": 2640,
+    "splitRows": {
+      "train": 1823,
+      "validation": 379,
+      "test": 438
+    },
+    "sourceRows": {
+      "roboflow_electronics": 1583,
+      "kaggle_fashion": 948,
+      "kaggle_electronics": 109
+    },
+    "uniqueImagePaths": 2501,
+    "sourceGroupCount": 1993,
+    "labelReviewStatus": {
+      "approved": 2640
+    },
+    "sourceGroupOverlap": {
+      "train_validation": 0,
+      "train_test": 0,
+      "validation_test": 0
+    },
+    "preparationNotes": {
+      "reviewedCrops": 188,
+      "annotatedRows": 186,
+      "rows": 2640,
+      "images": 2501,
+      "splitsPreserved": true,
+      "evaluationScope": "public_dataset_diagnostic_only"
+    }
+  },
+  {
+    "candidate": "item-appearance-cpu-v2",
+    "preparationSource": "services/ai/.data/candidates/item-appearance-cpu-v2/preparation.json",
+    "preparationSha256": "7aaf5526ec6320c10929eedd93cccff8d6333190b48929e59825eba26339e0c5",
+    "manifestPath": "services/ai/.data/candidates/item-appearance-cpu-v2/dataset-manifest.jsonl",
+    "manifestSha256": "3a13b12a36f1188eadc48c8eed996074d8ea5ca89868cc3a2b7f7ecf4b3066e9",
+    "rows": 1160,
+    "splitRows": {
+      "validation": 184,
+      "train": 929,
+      "test": 47
+    },
+    "sourceRows": {
+      "kaggle_fashion": 875,
+      "roboflow_electronics": 264,
+      "kaggle_electronics": 21
+    },
+    "uniqueImagePaths": 1160,
+    "sourceGroupCount": 1160,
+    "labelReviewStatus": {
+      "approved": 1160
+    },
+    "sourceGroupOverlap": {
+      "train_validation": 0,
+      "train_test": 0,
+      "validation_test": 0
+    },
+    "preparationNotes": {
+      "status": "agent_reviewed_diagnostic_only",
+      "counts": {
+        "validation": 184,
+        "train": 929,
+        "test": 47
+      },
+      "newHumanTestImagesUsed": 0,
+      "testReuse": "47 earlier agent-reviewed v1 diagnostic test images; not a fresh independent test",
+      "physicalItemIndependenceVerified": false
+    }
+  }
+]

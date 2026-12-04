@@ -1,0 +1,1482 @@
+{
+  "policy": {
+    "threshold": 0.7,
+    "trainingPositive": 50,
+    "trainingNegative": 50,
+    "evaluationPositive": 10,
+    "evaluationNegative": 10,
+    "precision": 0.85,
+    "recall": 0.6
+  },
+  "status": "diagnostic_only",
+  "eligible": {
+    "colour": [],
+    "shape": [
+      "rectangular",
+      "elongated",
+      "irregular"
+    ],
+    "element": [
+      "sleeves"
+    ]
+  },
+  "perAttribute": {
+    "colour": {
+      "black": {
+        "counts": {
+          "train": {
+            "visible": 322,
+            "absent": 561
+          },
+          "validation": {
+            "visible": 61,
+            "absent": 103
+          },
+          "test": {
+            "visible": 15,
+            "absent": 20
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "validation_recall_below_gate",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "white": {
+        "counts": {
+          "train": {
+            "visible": 248,
+            "absent": 637
+          },
+          "validation": {
+            "visible": 53,
+            "absent": 111
+          },
+          "test": {
+            "visible": 8,
+            "absent": 28
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_recall_below_gate"
+        ]
+      },
+      "grey": {
+        "counts": {
+          "train": {
+            "visible": 212,
+            "absent": 668
+          },
+          "validation": {
+            "visible": 36,
+            "absent": 124
+          },
+          "test": {
+            "visible": 9,
+            "absent": 26
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "red": {
+        "counts": {
+          "train": {
+            "visible": 117,
+            "absent": 764
+          },
+          "validation": {
+            "visible": 20,
+            "absent": 142
+          },
+          "test": {
+            "visible": 5,
+            "absent": 30
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "validation_recall_below_gate",
+          "insufficient_test_labels"
+        ]
+      },
+      "orange": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 2,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "yellow": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "green": {
+        "counts": {
+          "train": {
+            "visible": 97,
+            "absent": 775
+          },
+          "validation": {
+            "visible": 18,
+            "absent": 146
+          },
+          "test": {
+            "visible": 3,
+            "absent": 33
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_recall_below_gate"
+        ]
+      },
+      "blue": {
+        "counts": {
+          "train": {
+            "visible": 154,
+            "absent": 719
+          },
+          "validation": {
+            "visible": 26,
+            "absent": 135
+          },
+          "test": {
+            "visible": 3,
+            "absent": 33
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_recall_below_gate"
+        ]
+      },
+      "purple": {
+        "counts": {
+          "train": {
+            "visible": 100,
+            "absent": 784
+          },
+          "validation": {
+            "visible": 14,
+            "absent": 149
+          },
+          "test": {
+            "visible": 2,
+            "absent": 33
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "pink": {
+        "counts": {
+          "train": {
+            "visible": 115,
+            "absent": 772
+          },
+          "validation": {
+            "visible": 20,
+            "absent": 147
+          },
+          "test": {
+            "visible": 4,
+            "absent": 32
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_recall_below_gate"
+        ]
+      },
+      "brown": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "silver": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "gold": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "transparent": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      }
+    },
+    "shape": {
+      "rectangular": {
+        "counts": {
+          "train": {
+            "visible": 118,
+            "absent": 761
+          },
+          "validation": {
+            "visible": 35,
+            "absent": 147
+          },
+          "test": {
+            "visible": 10,
+            "absent": 33
+          }
+        },
+        "eligibleForDeploymentReview": true,
+        "reasons": []
+      },
+      "square": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 43
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "circular": {
+        "counts": {
+          "train": {
+            "visible": 6,
+            "absent": 873
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 182
+          },
+          "test": {
+            "visible": 2,
+            "absent": 41
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_recall_below_gate"
+        ]
+      },
+      "oval": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 1,
+            "absent": 42
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "cylindrical": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 43
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "triangular": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 43
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "elongated": {
+        "counts": {
+          "train": {
+            "visible": 211,
+            "absent": 668
+          },
+          "validation": {
+            "visible": 33,
+            "absent": 149
+          },
+          "test": {
+            "visible": 19,
+            "absent": 24
+          }
+        },
+        "eligibleForDeploymentReview": true,
+        "reasons": []
+      },
+      "irregular": {
+        "counts": {
+          "train": {
+            "visible": 731,
+            "absent": 148
+          },
+          "validation": {
+            "visible": 147,
+            "absent": 35
+          },
+          "test": {
+            "visible": 28,
+            "absent": 15
+          }
+        },
+        "eligibleForDeploymentReview": true,
+        "reasons": []
+      }
+    },
+    "element": {
+      "screen": {
+        "counts": {
+          "train": {
+            "visible": 71,
+            "absent": 816
+          },
+          "validation": {
+            "visible": 27,
+            "absent": 148
+          },
+          "test": {
+            "visible": 7,
+            "absent": 35
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_test_labels"
+        ]
+      },
+      "camera": {
+        "counts": {
+          "train": {
+            "visible": 6,
+            "absent": 716
+          },
+          "validation": {
+            "visible": 5,
+            "absent": 130
+          },
+          "test": {
+            "visible": 0,
+            "absent": 33
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "buttons": {
+        "counts": {
+          "train": {
+            "visible": 85,
+            "absent": 9
+          },
+          "validation": {
+            "visible": 11,
+            "absent": 0
+          },
+          "test": {
+            "visible": 5,
+            "absent": 3
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "insufficient_test_labels"
+        ]
+      },
+      "charging_port": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "keyboard": {
+        "counts": {
+          "train": {
+            "visible": 58,
+            "absent": 834
+          },
+          "validation": {
+            "visible": 11,
+            "absent": 153
+          },
+          "test": {
+            "visible": 4,
+            "absent": 37
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_test_labels"
+        ]
+      },
+      "touchpad": {
+        "counts": {
+          "train": {
+            "visible": 6,
+            "absent": 834
+          },
+          "validation": {
+            "visible": 3,
+            "absent": 153
+          },
+          "test": {
+            "visible": 0,
+            "absent": 37
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "ports": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "wheels": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "handlebars": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "saddle": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "pedals": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "frame": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "lens": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "camera_body": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "display": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "controls": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "cover": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "spine": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "pages": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "sleeves": {
+        "counts": {
+          "train": {
+            "visible": 535,
+            "absent": 332
+          },
+          "validation": {
+            "visible": 95,
+            "absent": 77
+          },
+          "test": {
+            "visible": 16,
+            "absent": 15
+          }
+        },
+        "eligibleForDeploymentReview": true,
+        "reasons": []
+      },
+      "collar": {
+        "counts": {
+          "train": {
+            "visible": 180,
+            "absent": 671
+          },
+          "validation": {
+            "visible": 32,
+            "absent": 141
+          },
+          "test": {
+            "visible": 9,
+            "absent": 22
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_recall_below_gate"
+        ]
+      },
+      "pockets": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "handle": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "legs": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "seat": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "tabletop": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "zipper": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "strap": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "power_cable": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "blade": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "drill_chuck": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "racket_head": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "strings": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "tent_poles": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "canopy": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "speaker_grille": {
+        "counts": {
+          "train": {
+            "visible": 0,
+            "absent": 0
+          },
+          "validation": {
+            "visible": 0,
+            "absent": 0
+          },
+          "test": {
+            "visible": 0,
+            "absent": 0
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      },
+      "earcups": {
+        "counts": {
+          "train": {
+            "visible": 9,
+            "absent": 880
+          },
+          "validation": {
+            "visible": 3,
+            "absent": 175
+          },
+          "test": {
+            "visible": 2,
+            "absent": 36
+          }
+        },
+        "eligibleForDeploymentReview": false,
+        "reasons": [
+          "insufficient_training_labels",
+          "insufficient_validation_labels",
+          "validation_precision_below_gate",
+          "validation_recall_below_gate",
+          "insufficient_test_labels",
+          "test_precision_below_gate",
+          "test_recall_below_gate"
+        ]
+      }
+    }
+  },
+  "automaticDeployment": false
+}

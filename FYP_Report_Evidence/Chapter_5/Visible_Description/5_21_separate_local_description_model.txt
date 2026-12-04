@@ -1,0 +1,10 @@
+@lru_cache(maxsize=1)
+def load_model(path, version):
+    import torch
+    from transformers import AutoProcessor, Florence2ForConditionalGeneration
+    processor = AutoProcessor.from_pretrained(path, local_files_only=True, trust_remote_code=False, use_fast=False)
+    model = Florence2ForConditionalGeneration.from_pretrained(path, local_files_only=True,
+        trust_remote_code=False, use_safetensors=True, dtype=torch.float32,
+        attn_implementation='eager').to('cpu').eval()
+    model.generation_config.early_stopping = False
+    return processor, model

@@ -1,0 +1,92 @@
+[
+  {
+    "png": "Chapter_6/Attribute_CNN/item-object-cpu-v1_training_curves.png",
+    "caption": "Figure 6.5. Recorded eight-epoch loss and object-accuracy history for Object v1; these curves do not measure authenticity.",
+    "source": "services/ai/.data/candidates/item-object-cpu-v1/history.json",
+    "note": "Appearance v2 freezes the encoder and object head; its object-accuracy curve does not imply that object weights were retrained."
+  },
+  {
+    "png": "Chapter_6/Attribute_CNN/item-characteristics-cpu-v1_training_curves.png",
+    "caption": "Figure 6.6. Recorded eight-epoch loss and object-accuracy history for Characteristics v1; these curves do not measure authenticity.",
+    "source": "services/ai/.data/candidates/item-characteristics-cpu-v1/history.json",
+    "note": "Appearance v2 freezes the encoder and object head; its object-accuracy curve does not imply that object weights were retrained."
+  },
+  {
+    "png": "Chapter_6/Attribute_CNN/item-appearance-cpu-v2_training_curves.png",
+    "caption": "Figure 6.7. Recorded eight-epoch loss and object-accuracy history for Appearance v2 (configured); these curves do not measure authenticity.",
+    "source": "services/ai/.data/candidates/item-appearance-cpu-v2/history.json",
+    "note": "Appearance v2 freezes the encoder and object head; its object-accuracy curve does not imply that object weights were retrained."
+  },
+  {
+    "png": "Chapter_6/Attribute_CNN/item-object-cpu-v1_confusion_matrix.png",
+    "caption": "Figure 6.8. Observed test confusion matrix for Object v1; all-zero rows/columns omitted only from this visualization.",
+    "source": "services/ai/.data/candidates/item-object-cpu-v1/metadata.json",
+    "note": "The full 83-class confusion matrix remains in the accompanying JSON. The 47-image appearance test is reused diagnostic data, not a fresh independent evaluation."
+  },
+  {
+    "png": "Chapter_6/Attribute_CNN/item-appearance-cpu-v2_confusion_matrix.png",
+    "caption": "Figure 6.9. Observed test confusion matrix for Appearance v2 (configured); all-zero rows/columns omitted only from this visualization.",
+    "source": "services/ai/.data/candidates/item-appearance-cpu-v2/metadata.json",
+    "note": "The full 83-class confusion matrix remains in the accompanying JSON. The 47-image appearance test is reused diagnostic data, not a fresh independent evaluation."
+  },
+  {
+    "png": "Chapter_6/Photo_Risk_CNN/confusion_matrix.png",
+    "caption": "Figure 6.10. Binary photo-risk confusion matrix on 2,714 labelled manipulation examples; reviewed-real rental-photo performance is not evaluated.",
+    "source": "services/ai/.data/candidates/item-risk-public-round1/image_risk_metrics.json",
+    "note": ""
+  },
+  {
+    "png": "Chapter_6/Datasets/dataset_summary.png",
+    "caption": "Figure 6.11. Actual saved dataset row counts; rows/crops are not necessarily distinct physical objects.",
+    "source": "Chapter_6/Datasets/dataset_statistics.json; Chapter_6/Photo_Risk_CNN/candidate_metrics.json",
+    "note": ""
+  },
+  {
+    "png": "Chapter_6/Attribute_CNN/measured_results.png",
+    "caption": "Figure 6.12. Saved object-classification and photo-risk results on different cohorts; this is not a ranking or a common-holdout model comparison.",
+    "source": "Exported candidate metadata and photo-risk metrics",
+    "note": ""
+  },
+  {
+    "png": "Chapter_6/Attribute_CNN/configured_support.png",
+    "caption": "Figure 6.13. Output dimensions and enabled inference labels of the configured appearance candidate; configured outputs are not full category coverage.",
+    "source": "services/ai/.data/candidates/item-appearance-cpu-v2/metadata.json",
+    "note": ""
+  },
+  {
+    "png": "Chapter_6/Automated_Testing/recorded_test_summary.png",
+    "caption": "Figure 6.14. Historical automated results and explicitly incomplete manual acceptance. No application tests were rerun while assembling this pack.",
+    "source": "Chapter_6/Automated_Testing/existing_test_evidence.json; Chapter_6/Manual_Testing/manual_case_status_counts.json",
+    "note": ""
+  },
+  {
+    "png": "Chapter_5/Environment/hardware_specifications.png",
+    "caption": "Figure 5.41. Read-only hardware inspection on 4 December 2026, distinguished from the CPU settings stored in training artifacts.",
+    "source": "_audit/hardware.json; _audit/software-host.json; candidate trainingConfiguration",
+    "note": ""
+  },
+  {
+    "png": "Chapter_5/Environment/software_versions_1.png",
+    "caption": "Figure 5.42a. Installed software versions inspected on 4 December 2026; these are not inferred from dependency version ranges.",
+    "source": "_audit/software-host.json; _audit/software-python-node.json",
+    "note": ""
+  },
+  {
+    "png": "Chapter_5/Environment/software_versions_2.png",
+    "caption": "Figure 5.42b. Installed software versions inspected on 4 December 2026; these are not inferred from dependency version ranges.",
+    "source": "_audit/software-host.json; _audit/software-python-node.json",
+    "note": ""
+  },
+  {
+    "png": "Chapter_5/Attribute_CNN/architecture_diagram.png",
+    "caption": "Figure 5.40. Architecture derived from current AttributeCNN code and configured label dimensions; enabled labels are a smaller subset.",
+    "source": "services/ai/app/services/item_attribute_model.py:10-22; Chapter_5/Attribute_CNN/architecture_counts.json",
+    "note": "Source-derived explanatory diagram, not a runtime screenshot."
+  },
+  {
+    "png": "Chapter_7/Model_Distinctions/model_responsibilities.png",
+    "caption": "Figure 7.1. Implementation-grounded responsibilities and limits of each image-assessment component.",
+    "source": "Current Python services, API routing and Flutter display code",
+    "note": ""
+  }
+]

@@ -1,0 +1,11 @@
+      'https://project.supabase.co/storage/v1/object/public/photos/a.jpg',
+      'https://custom.storage.test/storage/v1/object/public/photos/a.jpg'
+    ]) {
+      await expectLater(
+          api.downloadBytes(url),
+          throwsA(isA<ApiException>()
+              .having((e) => e.code, 'code', 'REMOTE_STORAGE_PAUSED')));
+    }
+    expect(downloads, 0);
+    expect(healthChecks, 1);
+  });

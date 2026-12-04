@@ -1,0 +1,15 @@
+  Widget build(BuildContext context) {
+    if (listing.isService) return const SizedBox.shrink();
+    final fields = listing.itemVerification['extracted_fields'];
+    if (fields is Map && fields['localDecision'] is Map) {
+      return LocalAiEvidencePanel(
+          verification: listing.itemVerification,
+          photos: listing.images,
+          fallback: listing.itemVisionReview,
+          showFallback: false,
+          category: listing.category,
+          selectedPhotoIndex: selectedPhotoIndex);
+    }
+    final summary = forAdminReview
+        ? AdminItemPhotoSummary(listing)
+        : ItemPhotoSummary(listing);

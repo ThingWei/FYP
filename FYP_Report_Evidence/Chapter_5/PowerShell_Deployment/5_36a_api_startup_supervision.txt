@@ -1,0 +1,22 @@
+    if (Test-RentHubApiReady -Port $ApiPort) {
+        $storageHealth = Invoke-RestMethod -Uri "http://localhost:$ApiPort/api/v1/ready" -TimeoutSec 5
+        Assert-RentHubStorageSelection -Health $storageHealth.data -ExpectedProvider $selectedStorageProvider
+        Write-Host "RentHub API is already ready on port $ApiPort. If you changed .env, restart its original terminal/launcher to load those settings." -ForegroundColor Green
+        if ($Presentation) { Write-Host 'Reused services keep their original reload settings; presentation mode controls newly started processes only.' -ForegroundColor DarkGray }
+    }
+    else {
+        if (-not (Test-RentHubApiPortAvailable -Port $ApiPort)) {
+            throw "API port $ApiPort became occupied during startup. Run this launcher again to select a free port."
+        }
+        New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
+        Write-Host "Starting the RentHub API on port $ApiPort..." -ForegroundColor Cyan
+        $previousApiPort = $env:PORT
+        $previousStorageProvider = $env:STORAGE_PROVIDER
+        try {
+            # The child (including Node watch restarts) inherits this session's port.
+            $env:PORT = [string]$ApiPort
+            $env:STORAGE_PROVIDER = $selectedStorageProvider
+            $apiProcess = Start-Process `
+                -FilePath $nodePath `
+                -ArgumentList (Get-RentHubApiArguments -DisableReload:$NoApiReload) `
+                -WorkingDirectory $apiDirectory `

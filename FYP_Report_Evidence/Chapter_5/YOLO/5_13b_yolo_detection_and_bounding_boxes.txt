@@ -1,0 +1,4 @@
+                            detection['uprightEvidence'] = [{
+                                'boundingBox': bounds, 'confidence': round(score, 4)}]
+                except (AttributeError, TypeError, ValueError, IndexError):
+                    pass

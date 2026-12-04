@@ -1,0 +1,13 @@
+class AttributeCNN(nn.Module):
+    def __init__(self, labels, backbone=None):
+        super().__init__()
+        backbone = backbone if backbone is not None else efficientnet_b0(weights=None)
+        self.features = backbone.features
+        self.pool = nn.AdaptiveAvgPool2d(1)
+        self.heads = nn.ModuleDict({name: nn.Linear(1280, len(values))
+                                    for name, values in labels.items()})
+
+    def forward(self, images):
+        features = self.features(images)
+        pooled = self.pool(features).flatten(1)
+        return {name: head(pooled) for name, head in self.heads.items()}

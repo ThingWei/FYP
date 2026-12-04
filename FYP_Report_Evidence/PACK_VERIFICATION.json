@@ -1,0 +1,44 @@
+{
+  "verifiedDateMYT": "2026-12-04",
+  "allPassed": true,
+  "checks": [
+    {
+      "check": "Tracked repository files unchanged",
+      "files": 1275,
+      "passed": true
+    },
+    {
+      "check": "Code text, source line ranges, file hashes and PNGs match",
+      "figures": 62,
+      "passed": true
+    },
+    {
+      "check": "Offline HTML images and links resolve within pack",
+      "links": 221,
+      "passed": true
+    },
+    {
+      "check": "Recorded object accuracies agree with full confusion matrices; weight fingerprints match",
+      "passed": true
+    },
+    {
+      "check": "Recorded photo-risk accuracy agrees with confusion matrix",
+      "passed": true
+    },
+    {
+      "check": "No exact private key/token/password/database-URI values exported",
+      "filesChecked": 110,
+      "passed": true
+    },
+    {
+      "check": "Historical test summaries have source lines; manual cases not promoted to passes",
+      "passed": true
+    }
+  ],
+  "newApplicationTestRuns": 0,
+  "newManualTestPasses": 0,
+  "applicationModified": false,
+  "modelTrainingPerformed": false,
+  "runtimeScreenshotsCapturedInThisTask": false,
+  "pngCount": 77
+}

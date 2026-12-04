@@ -1,0 +1,26 @@
+def decide(images, allowed, expected_types, models, coverage, limits=None):
+    from .item_verification import expected_labels, normalize
+    from .item_domains import PRODUCT_TYPES
+    limits = limits or thresholds()
+    reasons, warnings, views, observed_types = [], [], [], set()
+    if not models.get('riskClassifierAvailable'):
+        reasons.append('photo_risk_unavailable')
+    for image in images:
+        detections = image.get('detections', [])
+        # A document/screen context cannot supply reliable evidence of a physical object.
+        reliable = [d for d in detections if d['confidence'] >= limits['yolo']]
+        yolo = max(reliable, key=lambda d: d['confidence'], default=None)
+        cnn = image.get('attributeCnn', {})
+        obj = cnn.get('object', {})
+        confident_cnn = (cnn.get('status') == 'ready' and obj.get('supported') is True
+                         and obj.get('confidence', 0) >= limits['object'])
+        if confident_cnn:
+            observed_types.add(obj.get('label'))
+        yolo_match = bool(yolo and normalize(yolo['label']) in allowed)
+        cnn_match = bool(confident_cnn and obj.get('label') in expected_types)
+        # General detector labels can match several CNN catalogue types.
+        predicted_labels = set().union(*(expected_labels(c, s, obj.get('label'))
+                                         for c, subcats in PRODUCT_TYPES.items()
+                                         for s in subcats)) if confident_cnn else set()
+        agree = bool(yolo and confident_cnn and normalize(yolo['label']) in predicted_labels)
+        supported = bool(coverage.get('matchingLabels'))

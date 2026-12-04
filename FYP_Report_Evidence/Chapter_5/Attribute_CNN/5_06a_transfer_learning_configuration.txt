@@ -1,0 +1,22 @@
+        previous_hashes = set(previous_metadata['trainingImageHashes'])
+        if any(r['item_id'] in previous_items or r['sha256'] in previous_hashes
+               for phase in ('validation', 'test') for r in splits[phase]):
+            raise ValueError('Initialization training data overlaps current validation/test')
+        model = copy.deepcopy(previous).to(device)
+        if freeze_object:
+            chain = initialization_lineage(previous_metadata)
+        initialization_record = {'version': previous_metadata['version'], 'weightsSha256': previous_metadata['weightsSha256']}
+    else:
+        print('Loading EfficientNet initialization (local cache unless download explicitly allowed)...', flush=True)
+        backbone = initialization_model(args.allow_download)
+        model = AttributeCNN(LABELS, backbone).to(device)
+    for parameter in model.features.parameters():
+        parameter.requires_grad = args.fine_tune
+    if freeze_object:
+        for parameter in model.heads['object'].parameters():
+            parameter.requires_grad = False
+    frozen_before = frozen_object_fingerprint(model) if freeze_object else None
+    loaders = {s: DataLoader(AttributeImages(rows), batch_size=args.batch_size, shuffle=s == 'train') for s, rows in splits.items()}
+    image_loaders = loaders.copy()
+    if cached:
+        for phase in ('train', 'validation'):

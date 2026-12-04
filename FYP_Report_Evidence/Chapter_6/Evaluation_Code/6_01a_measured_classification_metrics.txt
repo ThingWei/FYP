@@ -1,0 +1,20 @@
+    metrics = {'loss': loss_sum / max(1, count), 'accuracy': correct / max(1, count), 'samples': count}
+    p, r, f, n = precision_recall_fscore_support(actual['object'], predicted['object'],
+                                               labels=list(range(len(LABELS['object']))), zero_division=0)
+    present = n > 0
+    metrics['object'] = {'samples': count, 'accuracy': float(accuracy_score(actual['object'], predicted['object'])),
+                         'precision': float(p[present].mean()), 'recall': float(r[present].mean()), 'f1': float(f[present].mean()),
+                         'confusionMatrix': confusion_matrix(actual['object'], predicted['object'], labels=list(range(len(p)))).tolist(),
+                         'perClass': {name: {'precision': float(p[i]), 'recall': float(r[i]), 'f1': float(f[i]), 'samples': int(n[i])}
+                                      for i, name in enumerate(LABELS['object'])}}
+    for head in ('colour', 'shape', 'element'):
+        rows = {}
+        for i, label in enumerate(LABELS[head]):
+            pairs = [(a[i], b[i]) for a, b, mask in zip(actual[head], predicted[head], known[head]) if mask[i]]
+            if not pairs:
+                rows[label] = {'samples': 0, 'precision': None, 'recall': None, 'f1': None}
+                continue
+            truth, pred = zip(*pairs)
+            precision, recall, f1, _ = precision_recall_fscore_support(truth, pred, average='binary', zero_division=0)
+            rows[label] = {'samples': len(pairs), 'positiveSamples': int(sum(truth)),
+                            'negativeSamples': len(pairs) - int(sum(truth)),

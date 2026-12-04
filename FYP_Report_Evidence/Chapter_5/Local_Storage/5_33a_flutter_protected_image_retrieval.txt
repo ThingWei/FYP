@@ -1,0 +1,26 @@
+  Future<Uint8List> downloadBytes(String value) async {
+    final target = Uri.parse(absoluteUrl(value));
+    final api = Uri.parse(baseUrl);
+    if (!{'http', 'https'}.contains(target.scheme)) {
+      throw ApiException(400, 'Unsupported image URL.');
+    }
+    final external = target.host != api.host ||
+        target.port != api.port ||
+        target.scheme != api.scheme;
+    if (external) {
+      await _checkStorage();
+      final supabaseHost = target.host.endsWith('.supabase.co') ||
+          target.host.endsWith('.supabase.in') ||
+          target.host == _storageStatus?['remoteHost'];
+      if (supabaseHost &&
+          (_storageStatus == null ||
+              _storageStatus?['remoteReadsEnabled'] == false)) {
+        throw ApiException(503, 'Photo unavailable in local presentation mode.',
+            code: 'REMOTE_STORAGE_PAUSED');
+      }
+    }
+    // Public storage URLs must never receive RentHub session credentials.
+    final trusted = target.scheme == api.scheme &&
+        target.host == api.host &&
+        target.port == api.port &&
+        target.path.startsWith('${api.path.replaceAll(RegExp(r'/+$'), '')}/');

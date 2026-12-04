@@ -1,0 +1,20 @@
+export async function enqueueItemVision(listing, { retry = false, interactive = false, requestedBy } = {}) {
+  const before = await snapshot(listing);
+  if (!before) return itemVisionSummary(listing, { checkConfiguration: false });
+  const previous = await ItemVisionJobModel.findById(jobId(listing, before.key)).select('requestedBy requestedAt').lean();
+  // Neither submission nor a recovery sweep is permission to send photos to Gemini.
+  // Existing choices apply only to exactly the same bound input/model snapshot.
+  if (!requestedBy && (!previous?.requestedBy || !previous?.requestedAt)) {
+    return itemVisionSummary(listing, { checkConfiguration: false });
+  }
+  if (listing.listingType === 'physical' && await snapshot(listing)) listing = await assessLocally(listing);
+  const current = await snapshot(listing);
+  if (!current || listing.listingType !== 'physical') return itemVisionSummary(listing, { checkConfiguration: false });
+  if (!requestedBy && current.key !== before.key) return itemVisionSummary(listing, { checkConfiguration: false });
+  if (!localRouting(listing, current).fallbackRequired) {
+    await ItemVisionJobModel.updateMany({ listingId: listing.publicId, state: 'queued' }, { $set: { state: 'stale' } });
+    return itemVisionSummary(listing, { checkConfiguration: false });
+  }
+  const id = jobId(listing, current.key);
+  try {
+    await ItemVisionJobModel.updateOne({ _id: id }, { $setOnInsert: { listingId: listing.publicId, snapshot: current.key,

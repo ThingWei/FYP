@@ -1,0 +1,5 @@
+  if (persist) {
+    const saved = await ListingModel.findOneAndUpdate({ _id: listing._id, updatedAt: listing.updatedAt, deletedAt: null },
+      { $set: { itemVerification: verification }, $push: { itemVerificationHistory: { $each: [history], $slice: -10 } } }, { new: true });
+    if (!saved) {
+      const fresh = await ListingModel.findById(listing._id);

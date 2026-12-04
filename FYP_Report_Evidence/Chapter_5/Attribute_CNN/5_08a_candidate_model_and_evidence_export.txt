@@ -1,0 +1,21 @@
+    eligibility = attribute_eligibility(splits, validation, evaluation) if freeze_object else None
+    # Final support requires the source object/attribute to occur in training AND evaluation.
+    print(f'Saving the new candidate to {output}...', flush=True)
+    output.mkdir(parents=True)
+    model = model.cpu().eval()
+    torch.save(model.state_dict(), output / 'weights.pt')
+    weight_hash = hashlib.sha256((output / 'weights.pt').read_bytes()).hexdigest()
+    fingerprint = hashlib.sha256(args.manifest.read_bytes() + ''.join(r['sha256'] for s in splits.values() for r in s).encode()).hexdigest()
+    metadata = {'contract': CONTRACT, 'architecture': 'efficientnet_b0', 'preprocessing': PREPROCESSING,
+                'version': f'attribute-cnn-{weight_hash[:12]}', 'labelVersion': LABEL_VERSION,
+                'labels': LABELS,
+                'supportedTypes': previous_metadata['supportedTypes'] if freeze_object else report['supportedTypes'],
+                'supportedAttributes': eligibility['eligible'] if eligibility else report['supportedAttributes'],
+                'weightsSha256': weight_hash,
+                'evaluation': {'status': 'evaluated', **evaluation_context(splits), **evaluation},
+                'datasetFingerprint': fingerprint, 'seed': args.seed, 'threshold': .70,
+                'trainingItemIds': sorted({r['item_id'] for r in splits['train']} | set(previous_metadata.get('trainingItemIds', []))),
+                'trainingImageHashes': sorted({r['sha256'] for r in splits['train']} | set(previous_metadata.get('trainingImageHashes', []))),
+                'initialization': 'candidate_transfer' if initialize_from else 'imagenet_transfer',
+                'initializationCandidate': initialization_record, 'fineTunedBackbone': args.fine_tune,
+                'cachedFrozenFeatures': cached}

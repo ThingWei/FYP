@@ -1,0 +1,25 @@
+def load_manifest(path):
+    """Reject leakage before training, including reused source images and crops."""
+    import cv2
+    path = Path(path).resolve()
+    splits = {s: [] for s in SPLITS}
+    items, hashes, perceptual = {}, {}, {}
+    for line, text in enumerate(path.read_text(encoding='utf-8').splitlines(), 1):
+        if not text.strip():
+            continue
+        row = json.loads(text)
+        if 'review_status' in row and row['review_status'] != 'approved':
+            raise ValueError(f'Dataset review pending at line {line}; review permissions, attribution, labels and grouping before training')
+        split = row.get('split')
+        if split not in splits or row.get('object') not in CATALOGUE or not row.get('item_id'):
+            raise ValueError(f'Invalid object, item_id or split at line {line}')
+        if row.get('license_reviewed') is not True or not row.get('license') or not row.get('source'):
+            raise ValueError(f'Unreviewed source/licence at line {line}')
+        image_path = (path.parent / row['path']).resolve()
+        if not image_path.is_relative_to(path.parent):
+            raise ValueError('Image paths must stay inside the manifest directory')
+        image = cv2.imread(str(image_path))
+        if image is None:
+            raise ValueError(f'Unreadable image at line {line}')
+        digest = hashlib.sha256(image.tobytes()).hexdigest()
+        small = cv2.resize(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY), (9, 8))

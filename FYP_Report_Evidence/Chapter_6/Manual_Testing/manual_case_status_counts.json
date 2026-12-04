@@ -1,0 +1,7 @@
+{
+  "source": ".data/testing/20261130-173321-2743b714/manual-results.json",
+  "counts": {
+    "Not run": 584
+  },
+  "note": "Prepared manual cases do not become passes because API or Flutter unit tests passed."
+}

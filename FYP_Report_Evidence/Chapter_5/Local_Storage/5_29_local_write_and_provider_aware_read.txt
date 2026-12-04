@@ -1,0 +1,24 @@
+    const target = localPath(storagePath);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, buffer, { flag: 'wx' });
+    return { provider: 'local', storagePath };
+  },
+
+  async download(storagePath, provider = env.storageMode) {
+    assertStorageReadable(provider);
+    if (provider === 'firebase') {
+      const [buffer] = await bucket().file(storagePath).download();
+      return buffer;
+    }
+    if (provider === 'supabase') {
+      const data = assertSupabaseResult(
+        await supabaseBucket().download(storagePath),
+        'download',
+      );
+      return Buffer.from(await data.arrayBuffer());
+    }
+    try { return await readFile(localPath(storagePath)); }
+    catch (error) {
+      if (error.code === 'ENOENT') throw new AppError('Photo not available on this laptop', 404, 'FILE_UNAVAILABLE');
+      throw error;
+    }

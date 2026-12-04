@@ -1,0 +1,15 @@
+test('handover and return evidence stays available to the actual counterparty only', async () => {
+  const { body } = await request(app).post('/api/v1/uploads').set(headers('storage-owner'))
+    .field('purpose', 'handover_evidence').attach('file', png, 'condition.png').expect(201);
+  await RentalModel.collection.insertOne({ publicId: 'r-storage-fixture', ownerId: 'storage-owner',
+    renterId: 'storage-renter', handover: { evidence: [body.data.reference] } });
+  await request(app).get(body.data.contentUrl).set(headers('storage-renter')).expect(200);
+  await request(app).get(body.data.contentUrl).set(headers('storage-outsider')).expect(403);
+  await request(app).delete(`/api/v1/uploads/${body.data.id}`).set(headers('storage-owner')).expect(409);
+});
+
+test('local reads reject path traversal and missing files without exposing disk locations', async () => {
+  await assert.rejects(storageAdapter.download('../outside.png', 'local'), /Invalid storage path/);
+  await assert.rejects(storageAdapter.download('private/does-not-exist.png', 'local'), error => error.code === 'FILE_UNAVAILABLE');
+  await assert.rejects(storageAdapter.download('public/unknown.png', null), error => error.code === 'STORAGE_UNAVAILABLE');
+  const health = await request(app).get('/api/v1/health').expect(200);

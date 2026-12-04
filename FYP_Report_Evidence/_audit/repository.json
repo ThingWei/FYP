@@ -1,0 +1,8 @@
+{
+  "commit": "69261514fc3a61892e55106aad8926a68c610b3d",
+  "subject": "feat(storage): add authenticated local storage alongside Supabase",
+  "collectedDateMYT": "2026-12-04",
+  "worktreeStatus": "?? FYP_Report_Evidence/\n",
+  "chapterMapping": "5 Implementation; 6 Testing and results; 7 Discussion and limitations. Adapt headings to institutional template.",
+  "noNewApplicationTestsRun": true
+}

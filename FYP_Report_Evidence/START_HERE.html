@@ -1,0 +1,1138 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RentHub FYP Evidence</title><style>body{font:16px/1.65 system-ui,sans-serif;color:#0f172a;background:#f8fafc;margin:0}main{max-width:1180px;margin:auto;padding:30px}h1{font-size:32px}h2{margin-top:42px;border-bottom:2px solid #dbeafe;padding-bottom:8px}h3{font-size:20px}a{color:#1d4ed8}nav{display:flex;gap:20px;flex-wrap:wrap}section,.card,figure{background:#fff;padding:24px;margin:20px 0;border:1px solid #e2e8f0;border-radius:10px}figure img{display:block;max-width:100%;height:auto;margin:auto}figcaption{font-weight:600;margin-top:15px}small,.muted{color:#475569}table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #cbd5e1;text-align:left;vertical-align:top;padding:10px}th{background:#eff6ff}pre{white-space:pre-wrap;word-break:break-word;background:#f1f5f9;padding:14px;font:13px/1.55 Consolas,monospace}code{font-family:Consolas,monospace}input{padding:12px;width:min(95%,700px);font:inherit;border:1px solid #94a3b8;border-radius:6px}.note{border-left:4px solid #2563eb;padding:12px 18px;background:#eff6ff}.warning{border-left:4px solid #d97706;padding:12px 18px;background:#fffbeb}details{margin-top:10px}@media print{body{background:#fff}main{max-width:none;padding:0}figure{break-inside:avoid;padding:5px}nav,input{display:none}section{border:0}img{max-height:235mm}pre{font-size:9px}}</style><main>
+<h1>RentHub — Chapters 5, 6 and 7 evidence</h1>
+<p>Repository snapshot: <b>69261514fc3a</b> · inspected 4 December 2026. All results are attributed to saved files. No application source, models, environment configuration or database records were changed.</p>
+<nav><a href="#chapter5">Implementation</a><a href="#chapter6">Testing and results</a><a href="#chapter7">Discussion</a><a href="#captures">Capture instructions</a><a href="#source">Code figures</a><a href="SOURCE_CODE_INDEX.csv">CSV source index</a><a href="source_code_manifest.json">Code manifest</a><a href="_audit/safe_configuration.json">Non-secret configured selectors</a></nav>
+<p class="note">Working chapter mapping: <b>5 — Implementation; 6 — Testing and results; 7 — Discussion and limitations</b>. Rename these headings if your university template differs. PNG figures are in chapter/technology folders; matching TXT files contain the exact source excerpt. A &gt; gutter marker only wraps a long source line.</p>
+<p class="warning"><b>Key finding:</b> the configured attribute CNN has 83 object outputs but 12 enabled object types, no enabled colour labels, three enabled shapes and one enabled element. A separate pretrained Florence-2 caption model can supply visible descriptions. It must not be presented as the trained CNN.</p>
+<h2 id="chapter5">Chapter 5 — implementation evidence</h2>
+<section><h3>Two different CNNs</h3><p>The original photo-risk CNN is an EfficientNet-B0 binary classifier with <code>normal</code> and <code>risky</code> outputs. It provides photo-manipulation assistance. The newer <code>AttributeCNN</code> shares an EfficientNet-B0 feature extractor and a 1,280-dimensional pooled feature vector across four linear heads: object (83), colour (14), shape (8) and visible element (37). The current architecture contains 4,189,450 parameters. Saved experiments use CPU training with a frozen backbone; the configured appearance candidate also freezes its inherited object head. Therefore these runs should be described as transfer learning and head training, not training all convolutional weights from scratch.</p>
+<p>The training pipeline uses object cross-entropy and masked binary cross-entropy for known attributes. Unknown and obscured annotations do not become negatives. Validation loss selects the checkpoint. Weights, configuration, dataset fingerprint and evaluation evidence are exported into a candidate directory; deployment is a separate operation. Figures 5.1–5.9 provide the relevant implementation excerpts.</p>
+<h3>Localization, explanation and fallback</h3><p>YOLO produces object class scores and normalized bounding boxes, including coordinate recovery for rotated inputs. The CNN takes the highest-confidence detector crop, not a crop selected to force the requested listing category. Approximate GrabCut foreground extraction and ImageNet RGB normalization are shared with training. Grad-CAM uses gradients of a selected head logit with respect to the final feature map; the displayed heatmap is an explanation on the crop, not item-part segmentation.</p>
+<p>Local routing considers model agreement, confidence, image context, quality and availability. Uncertain evidence remains reviewable. The API binds results to upload hashes, product context and model signatures. Gemini requires an unresolved fallback condition and an explicit administrator request; it is neither an automatic owner authenticity verdict nor evidence that all categories are supported. The local Florence-2 path is separate caption generation; the Flutter appearance panel may prefer those traits over CNN outputs.</p>
+<h3>Storage and startup</h3><p>Temporary local storage writes to the persistent configured upload directory while preserving each upload’s provider and stable reference. Express serves protected bytes through the existing authenticated API connection, and private evidence keeps owner/admin/participant checks. Local mode pauses cloud reads and Flutter avoids forwarding session credentials to external image URLs. Android uses ADB reverse forwarding to the same API; Windows file paths are not image URLs.</p>
+<p>The PowerShell launcher supervises service readiness, provider compatibility and selected-device forwarding, with separate services-only operation and owned-process cleanup. Docker Compose is included only as declared configuration evidence: it does not currently mount persistent API uploads or the selected attribute-candidate directory. No container or cloud deployment was validated in this task.</p></section>
+<h2 id="chapter6">Chapter 6 — measured results and testing evidence</h2>
+<section><h3>Dataset and experiment boundaries</h3><p>The object experiment has 2,642 rows (1,824 training, 380 validation, 438 test) from public electronics/fashion sources. Rows include object crops and do not establish that every row represents a unique physical item. The characteristics experiment has 2,640 rows. The configured appearance experiment has 1,160 rows (929/184/47), with zero new human test images; preparation records explicitly state that the 47 diagnostic test images were reused. Source-group overlap checks are not proof of physical-item independence.</p>
+<p>Object v1 records 91.78% object accuracy and 0.8612 macro-F1 on 438 test rows. Characteristics v1 records 92.24% and 0.9004 on its 438-row object test cohort. Appearance v2 records 85.11% and 0.8349 on a different, reused 47-row diagnostic cohort. These are not common-holdout comparisons. Current inference support comes from saved support metadata, not merely from output-layer dimensions. Colour support is empty even though colour diagnostic scores exist. Full per-class counts, supported labels, validation results and confusion matrices accompany the PNG summaries.</p>
+<p>The photo-risk candidate uses CASIA2/AutoSplice-labelled manipulation data and is explicitly reported under a synthetic-only evaluation scope. Its test result is 68.64% accuracy and 0.6848 macro-F1 across 2,714 rows. The reviewed-real cohort has zero samples and is “not evaluated”. The currently deployed photo-risk artifact matches the candidate SHA-256, resolving the export-time report’s <code>deployed=false</code> flag without rewriting it. Neither CNN result proves real-listing authenticity, counterfeit detection or ownership.</p>
+<h3>Existing automated results</h3><p>Saved logs report 960 API tests passed, 3 skipped and 0 failed; 1,216 Flutter tests passed with 3 skipped; 750 Python AI tests passed with 4 warnings. Saved logs also show clean Flutter analysis and successful main/admin Web and Android debug builds. Each selected summary has its original file, exact log line and SHA-256 in <a href="Chapter_6/Automated_Testing/existing_test_evidence.json">the evidence ledger</a>. These are historical results, not fresh test executions or proof that all manual workflows passed.</p>
+<p>The prepared full-platform manual results contain 584 cases marked Not run. A separate saved Android local-storage walkthrough records upload, reopen, full-screen viewing and persistence after restart; its administrator-browser check remains pending. Automated API/CORS checks do not replace that browser walkthrough. Older failed runs may remain in the repository; this pack identifies the particular successful saved runs rather than claiming every historical execution succeeded.</p></section>
+<h2 id="chapter7">Chapter 7 — defensible discussion and limitations</h2>
+<section><p>The implementation combines complementary forms of evidence: YOLO localization, attribute-CNN predictions, binary photo-risk assistance, class-specific heatmaps and optional description/fallback services. This separation supports administrator review while preserving uncertainty. It does not justify calling the complete system an authenticity classifier.</p>
+<p>The principal limitations are limited supported object classes, weak or disabled colour prediction, reused/agent-reviewed diagnostic annotations, unverified physical-item independence and missing reviewed real-rental evaluation. Future work should collect permissioned, independently reviewed physical-item images, split by actual item identity, annotate visible and absent attributes, freeze an unseen evaluation set and report performance separately for each head and category. The 47-image reused diagnostic set must not be rebranded as an independent final benchmark.</p>
+<p>Grad-CAM offers an explanation of a selected network response; it is not a causal guarantee, detector box, damage measurement or proof of the predicted component. Caption-model and Gemini observations must retain their own provenance and should be evaluated independently. A demonstration with prepared listings or generated completion histories establishes interface behaviour only, not achieved-rental pricing accuracy or genuine marketplace activity.</p>
+<p>Local storage addresses the immediate cloud-egress problem but remains laptop-dependent: Atlas shares records, not local image files. Backups must pair upload records with their files. A second device needs those files or restored remote storage. Readiness and USB forwarding require running services; no uninterrupted network handover or hosted availability is claimed. Docker volume/candidate mounting and current dependency provisioning need separate deployment verification.</p>
+<p>Current hardware was inspected directly, including a Ryzen 9 7900, 32 GiB physical RAM and an RTX 5060 Ti reported at 16,311 MiB. Saved training configurations specify CPU, not GPU. Current hardware inspection cannot retroactively identify which machine performed earlier runs. Successful unit tests/builds should be discussed separately from pending manual acceptance, provider behaviour and independent AI validation.</p></section>
+<h2>Result figures and specifications</h2>
+<figure><a href="Chapter_6/Attribute_CNN/item-object-cpu-v1_training_curves.png"><img loading="lazy" src="Chapter_6/Attribute_CNN/item-object-cpu-v1_training_curves.png" alt="Figure 6.5. Recorded eight-epoch loss and object-accuracy history for Object v1; these curves do not measure authenticity."></a><figcaption>Figure 6.5. Recorded eight-epoch loss and object-accuracy history for Object v1; these curves do not measure authenticity.</figcaption><small>Source: services/ai/.data/candidates/item-object-cpu-v1/history.json</small><p class=note>Appearance v2 freezes the encoder and object head; its object-accuracy curve does not imply that object weights were retrained.</p></figure>
+<figure><a href="Chapter_6/Attribute_CNN/item-characteristics-cpu-v1_training_curves.png"><img loading="lazy" src="Chapter_6/Attribute_CNN/item-characteristics-cpu-v1_training_curves.png" alt="Figure 6.6. Recorded eight-epoch loss and object-accuracy history for Characteristics v1; these curves do not measure authenticity."></a><figcaption>Figure 6.6. Recorded eight-epoch loss and object-accuracy history for Characteristics v1; these curves do not measure authenticity.</figcaption><small>Source: services/ai/.data/candidates/item-characteristics-cpu-v1/history.json</small><p class=note>Appearance v2 freezes the encoder and object head; its object-accuracy curve does not imply that object weights were retrained.</p></figure>
+<figure><a href="Chapter_6/Attribute_CNN/item-appearance-cpu-v2_training_curves.png"><img loading="lazy" src="Chapter_6/Attribute_CNN/item-appearance-cpu-v2_training_curves.png" alt="Figure 6.7. Recorded eight-epoch loss and object-accuracy history for Appearance v2 (configured); these curves do not measure authenticity."></a><figcaption>Figure 6.7. Recorded eight-epoch loss and object-accuracy history for Appearance v2 (configured); these curves do not measure authenticity.</figcaption><small>Source: services/ai/.data/candidates/item-appearance-cpu-v2/history.json</small><p class=note>Appearance v2 freezes the encoder and object head; its object-accuracy curve does not imply that object weights were retrained.</p></figure>
+<figure><a href="Chapter_6/Attribute_CNN/item-object-cpu-v1_confusion_matrix.png"><img loading="lazy" src="Chapter_6/Attribute_CNN/item-object-cpu-v1_confusion_matrix.png" alt="Figure 6.8. Observed test confusion matrix for Object v1; all-zero rows/columns omitted only from this visualization."></a><figcaption>Figure 6.8. Observed test confusion matrix for Object v1; all-zero rows/columns omitted only from this visualization.</figcaption><small>Source: services/ai/.data/candidates/item-object-cpu-v1/metadata.json</small><p class=note>The full 83-class confusion matrix remains in the accompanying JSON. The 47-image appearance test is reused diagnostic data, not a fresh independent evaluation.</p></figure>
+<figure><a href="Chapter_6/Attribute_CNN/item-appearance-cpu-v2_confusion_matrix.png"><img loading="lazy" src="Chapter_6/Attribute_CNN/item-appearance-cpu-v2_confusion_matrix.png" alt="Figure 6.9. Observed test confusion matrix for Appearance v2 (configured); all-zero rows/columns omitted only from this visualization."></a><figcaption>Figure 6.9. Observed test confusion matrix for Appearance v2 (configured); all-zero rows/columns omitted only from this visualization.</figcaption><small>Source: services/ai/.data/candidates/item-appearance-cpu-v2/metadata.json</small><p class=note>The full 83-class confusion matrix remains in the accompanying JSON. The 47-image appearance test is reused diagnostic data, not a fresh independent evaluation.</p></figure>
+<figure><a href="Chapter_6/Photo_Risk_CNN/confusion_matrix.png"><img loading="lazy" src="Chapter_6/Photo_Risk_CNN/confusion_matrix.png" alt="Figure 6.10. Binary photo-risk confusion matrix on 2,714 labelled manipulation examples; reviewed-real rental-photo performance is not evaluated."></a><figcaption>Figure 6.10. Binary photo-risk confusion matrix on 2,714 labelled manipulation examples; reviewed-real rental-photo performance is not evaluated.</figcaption><small>Source: services/ai/.data/candidates/item-risk-public-round1/image_risk_metrics.json</small></figure>
+<figure><a href="Chapter_6/Datasets/dataset_summary.png"><img loading="lazy" src="Chapter_6/Datasets/dataset_summary.png" alt="Figure 6.11. Actual saved dataset row counts; rows/crops are not necessarily distinct physical objects."></a><figcaption>Figure 6.11. Actual saved dataset row counts; rows/crops are not necessarily distinct physical objects.</figcaption><small>Source: Chapter_6/Datasets/dataset_statistics.json; Chapter_6/Photo_Risk_CNN/candidate_metrics.json</small></figure>
+<figure><a href="Chapter_6/Attribute_CNN/measured_results.png"><img loading="lazy" src="Chapter_6/Attribute_CNN/measured_results.png" alt="Figure 6.12. Saved object-classification and photo-risk results on different cohorts; this is not a ranking or a common-holdout model comparison."></a><figcaption>Figure 6.12. Saved object-classification and photo-risk results on different cohorts; this is not a ranking or a common-holdout model comparison.</figcaption><small>Source: Exported candidate metadata and photo-risk metrics</small></figure>
+<figure><a href="Chapter_6/Attribute_CNN/configured_support.png"><img loading="lazy" src="Chapter_6/Attribute_CNN/configured_support.png" alt="Figure 6.13. Output dimensions and enabled inference labels of the configured appearance candidate; configured outputs are not full category coverage."></a><figcaption>Figure 6.13. Output dimensions and enabled inference labels of the configured appearance candidate; configured outputs are not full category coverage.</figcaption><small>Source: services/ai/.data/candidates/item-appearance-cpu-v2/metadata.json</small></figure>
+<figure><a href="Chapter_6/Automated_Testing/recorded_test_summary.png"><img loading="lazy" src="Chapter_6/Automated_Testing/recorded_test_summary.png" alt="Figure 6.14. Historical automated results and explicitly incomplete manual acceptance. No application tests were rerun while assembling this pack."></a><figcaption>Figure 6.14. Historical automated results and explicitly incomplete manual acceptance. No application tests were rerun while assembling this pack.</figcaption><small>Source: Chapter_6/Automated_Testing/existing_test_evidence.json; Chapter_6/Manual_Testing/manual_case_status_counts.json</small></figure>
+<figure><a href="Chapter_5/Environment/hardware_specifications.png"><img loading="lazy" src="Chapter_5/Environment/hardware_specifications.png" alt="Figure 5.41. Read-only hardware inspection on 4 December 2026, distinguished from the CPU settings stored in training artifacts."></a><figcaption>Figure 5.41. Read-only hardware inspection on 4 December 2026, distinguished from the CPU settings stored in training artifacts.</figcaption><small>Source: _audit/hardware.json; _audit/software-host.json; candidate trainingConfiguration</small></figure>
+<figure><a href="Chapter_5/Environment/software_versions_1.png"><img loading="lazy" src="Chapter_5/Environment/software_versions_1.png" alt="Figure 5.42a. Installed software versions inspected on 4 December 2026; these are not inferred from dependency version ranges."></a><figcaption>Figure 5.42a. Installed software versions inspected on 4 December 2026; these are not inferred from dependency version ranges.</figcaption><small>Source: _audit/software-host.json; _audit/software-python-node.json</small></figure>
+<figure><a href="Chapter_5/Environment/software_versions_2.png"><img loading="lazy" src="Chapter_5/Environment/software_versions_2.png" alt="Figure 5.42b. Installed software versions inspected on 4 December 2026; these are not inferred from dependency version ranges."></a><figcaption>Figure 5.42b. Installed software versions inspected on 4 December 2026; these are not inferred from dependency version ranges.</figcaption><small>Source: _audit/software-host.json; _audit/software-python-node.json</small></figure>
+<figure><a href="Chapter_5/Attribute_CNN/architecture_diagram.png"><img loading="lazy" src="Chapter_5/Attribute_CNN/architecture_diagram.png" alt="Figure 5.40. Architecture derived from current AttributeCNN code and configured label dimensions; enabled labels are a smaller subset."></a><figcaption>Figure 5.40. Architecture derived from current AttributeCNN code and configured label dimensions; enabled labels are a smaller subset.</figcaption><small>Source: services/ai/app/services/item_attribute_model.py:10-22; Chapter_5/Attribute_CNN/architecture_counts.json</small><p class=note>Source-derived explanatory diagram, not a runtime screenshot.</p></figure>
+<figure><a href="Chapter_7/Model_Distinctions/model_responsibilities.png"><img loading="lazy" src="Chapter_7/Model_Distinctions/model_responsibilities.png" alt="Figure 7.1. Implementation-grounded responsibilities and limits of each image-assessment component."></a><figcaption>Figure 7.1. Implementation-grounded responsibilities and limits of each image-assessment component.</figcaption><small>Source: Current Python services, API routing and Flutter display code</small></figure>
+<h2 id="captures">Actual runtime and manual capture instructions</h2><p>No new app screenshots or manual passes were created for this pack. Fill <a href="Chapter_6/Manual_Testing/CAPTURE_CHECKLIST.csv">CAPTURE_CHECKLIST.csv</a> only after observing the behaviour. Use harmless item photos. Do not include identity documents, exact private addresses, account tokens or credentials.</p>
+<section><h3>CAP-01 — Owner</h3><p>Open an owned physical listing with three permissioned photographs. Run Photo checks and wait for the saved result. Expand one Photo and Model evidence.</p><p><b>Capture:</b> Capture the item, possible type and any warning. Record app build and date.</p><p class="note">Local saved result, not proof of authenticity.</p><p>Result: Not run · Evidence file: __________ · Date/build: __________</p></section>
+<section><h3>CAP-02 — Owner/Admin</h3><p>Expand Model evidence for one photo with a detector result. Open the detected-item image in the existing viewer.</p><p><b>Capture:</b> Capture actual class label and bounding rectangle with enough of the photo visible.</p><p class="note">A YOLO bounding box is separate from the CNN Grad-CAM.</p><p>Result: Not run · Evidence file: __________ · Date/build: __________</p></section>
+<section><h3>CAP-03 — Owner/Admin</h3><p>In the same saved photo evidence, open CNN input and Model highlights. If no heatmap is returned, record unavailable rather than creating one.</p><p><b>Capture:</b> Capture the input crop and corresponding class-specific heatmap together.</p><p class="note">Grad-CAM is on the crop; it is not a segmentation mask or a part bounding box.</p><p>Result: Not run · Evidence file: __________ · Date/build: __________</p></section>
+<section><h3>CAP-04 — Owner/Admin</h3><p>Open Visible characteristics and the model evidence on a supported item. Record whether the displayed traits come from attributeCnn or visibleDescription in a private diagnostic view.</p><p><b>Capture:</b> Show actual colour, shape and parts, including Not identified states.</p><p class="note">Configured CNN colour labels are empty; captions can supply colour descriptions.</p><p>Result: Not run · Evidence file: __________ · Date/build: __________</p></section>
+<section><h3>CAP-05 — Admin</h3><p>Open a listing whose local routing says fallbackRequired=false, if one exists.</p><p><b>Capture:</b> Capture the absence of the Gemini action alongside the completed local evidence.</p><p class="note">If no qualifying real case exists, mark Blocked; an automated fixture is not a live screenshot.</p><p>Result: Not run · Evidence file: __________ · Date/build: __________</p></section>
+<section><h3>CAP-06 — Admin</h3><p>Open an uncertain listing. Capture Use Gemini before choosing it. Choose it only if authorized to forward these photos; wait for a real provider result.</p><p><b>Capture:</b> Capture before, loading and actual returned findings or quota/unavailable state.</p><p class="note">Do not expose the key, credit a fabricated response or describe a quota error as a pass.</p><p>Result: Not run · Evidence file: __________ · Date/build: __________</p></section>
+<section><h3>CAP-07 — Android</h3><p>Use the normal launcher with USB forwarding and local storage. Upload a harmless item photo through the app, save/reopen and enlarge it.</p><p><b>Capture:</b> Capture the actual Android listing and local image.</p><p class="note">No identity documents, exact private addresses, credentials or phone identifiers.</p><p>Result: Not run · Evidence file: __________ · Date/build: __________</p></section>
+<section><h3>CAP-08 — Admin Web</h3><p>Using the same local API, upload a harmless permitted evidence image where supported; reopen the record and enlarge it.</p><p><b>Capture:</b> Capture successful Web upload and retrieval, or record failure.</p><p class="note">Earlier storage note says user browser check pending; not passed by API CORS tests.</p><p>Result: Not run · Evidence file: __________ · Date/build: __________</p></section>
+<section><h3>CAP-09 — Android/Admin</h3><p>In local mode, open a record with an unavailable old Supabase photo.</p><p><b>Capture:</b> Capture a stable placeholder and retained record details.</p><p class="note">Do not delete or relabel old storage references to force a success.</p><p>Result: Not run · Evidence file: __________ · Date/build: __________</p></section>
+<section><h3>CAP-10 — Terminal</h3><p>Run the usual PowerShell launcher. Capture only non-secret readiness and forwarding lines.</p><p><b>Capture:</b> Show API ready, AI ready, chain ID 1337 and Android forwarding.</p><p class="note">Crop public IPs, account names, paths containing personal details and any secrets.</p><p>Result: Not run · Evidence file: __________ · Date/build: __________</p></section>
+<section><h3>CAP-11 — Terminal</h3><p>For fresh test evidence use the existing isolated test runner described in docs/testing/README.md; inspect the exact command first.</p><p><b>Capture:</b> Capture dated terminal summaries and preserve complete private logs.</p><p class="note">Never run tests against the shared live database or count prepared manual cases as passes.</p><p>Result: Not run · Evidence file: __________ · Date/build: __________</p></section>
+<section><h3>CAP-12 — Supervisor walkthrough</h3><p>Use separate owned accounts for booking, Owner approval, Owner handover, renter receipt, return and Owner completion.</p><p><b>Capture:</b> Capture each actual status in order and record who acted.</p><p class="note">Prepared completed history is not evidence that this manual flow was executed.</p><p>Result: Not run · Evidence file: __________ · Date/build: __________</p></section>
+<h2 id="source">Source code figure index</h2>
+<p>Paths and line numbers refer to the inspected snapshot. PNGs are 2,000 pixels wide, tagged at 300 DPI, and can be inserted directly into the report. Every figure has an exact TXT excerpt; code is not replaced by pseudocode.</p><input id="search" aria-label="Filter code evidence" placeholder="Filter by technology, function or file path">
+<figure class="codefigure" data-search="attribute_cnn attributecnn.__init__; attributecnn.forward services/ai/app/services/item_attribute_model.py"><h3>Figure 5.1 — Multi-head CNN architecture</h3><p><code>services/ai/app/services/item_attribute_model.py</code><br>Function: <b>AttributeCNN.__init__; AttributeCNN.forward</b> · exact lines <b>10–22</b></p><a href="Chapter_5/Attribute_CNN/5_01_multi_head_cnn_architecture.png"><img loading="lazy" src="Chapter_5/Attribute_CNN/5_01_multi_head_cnn_architecture.png" alt="Figure 5.1. Shared EfficientNet-B0 features and global average pooling feed separate object, colour, shape and visible-element classification heads. Source: item_attribute_model.py, lines 10-22."></a><figcaption>Figure 5.1. Shared EfficientNet-B0 features and global average pooling feed separate object, colour, shape and visible-element classification heads. Source: item_attribute_model.py, lines 10-22.</figcaption><p class=note>The architecture defines four heads; label dimensions and enabled support are reported separately in Chapter 6.</p><p><a href="Chapter_5/Attribute_CNN/5_01_multi_head_cnn_architecture.txt">Exact code TXT</a> · source SHA-256: <code>65a0be33259069ddd5c5decd94577f86298454beee3db2338329ad7b03a492da</code></p><details><summary>Read the exact code</summary><pre>class AttributeCNN(nn.Module):
+    def __init__(self, labels, backbone=None):
+        super().__init__()
+        backbone = backbone if backbone is not None else efficientnet_b0(weights=None)
+        self.features = backbone.features
+        self.pool = nn.AdaptiveAvgPool2d(1)
+        self.heads = nn.ModuleDict({name: nn.Linear(1280, len(values))
+                                    for name, values in labels.items()})
+
+    def forward(self, images):
+        features = self.features(images)
+        pooled = self.pool(features).flatten(1)
+        return {name: head(pooled) for name, head in self.heads.items()}
+</pre></details></figure>
+<figure class="codefigure" data-search="attribute_cnn masked_loss services/ai/app/services/item_attribute_model.py"><h3>Figure 5.2 — Masked multi-task loss</h3><p><code>services/ai/app/services/item_attribute_model.py</code><br>Function: <b>masked_loss</b> · exact lines <b>25–36</b></p><a href="Chapter_5/Attribute_CNN/5_02_masked_multi_task_loss.png"><img loading="lazy" src="Chapter_5/Attribute_CNN/5_02_masked_multi_task_loss.png" alt="Figure 5.2. Cross-entropy trains known object labels; masked binary cross-entropy excludes unknown attribute labels from supervised loss. Source: item_attribute_model.py, lines 25-36."></a><figcaption>Figure 5.2. Cross-entropy trains known object labels; masked binary cross-entropy excludes unknown attribute labels from supervised loss. Source: item_attribute_model.py, lines 25-36.</figcaption><p><a href="Chapter_5/Attribute_CNN/5_02_masked_multi_task_loss.txt">Exact code TXT</a> · source SHA-256: <code>65a0be33259069ddd5c5decd94577f86298454beee3db2338329ad7b03a492da</code></p><details><summary>Read the exact code</summary><pre>def masked_loss(outputs, targets, masks):
+    &quot;&quot;&quot;Unknown, obscured and unannotated parts never become negative labels.&quot;&quot;&quot;
+    total = outputs[&#x27;object&#x27;].sum() * 0
+    for name, logits in outputs.items():
+        if name == &#x27;object&#x27;:
+            known = masks[name].bool()
+            if known.any():
+                total = total + nn.functional.cross_entropy(logits[known], targets[name][known].long())
+        else:
+            loss = nn.functional.binary_cross_entropy_with_logits(logits, targets[name].float(), reduction=&#x27;none&#x27;)
+            mask = masks[name].float()
+            total = total + (loss * mask).sum() / mask.sum().clamp_min(1)
+</pre></details></figure>
+<figure class="codefigure" data-search="attribute_cnn prepare_crop services/ai/app/services/item_attributes.py"><h3>Figure 5.3 — Foreground crop preparation</h3><p><code>services/ai/app/services/item_attributes.py</code><br>Function: <b>prepare_crop</b> · exact lines <b>32–56</b></p><a href="Chapter_5/Attribute_CNN/5_03_foreground_crop_preparation.png"><img loading="lazy" src="Chapter_5/Attribute_CNN/5_03_foreground_crop_preparation.png" alt="Figure 5.3. Normalized detector bounds are cropped, resized to 224 by 224 pixels and processed with approximate GrabCut foreground extraction. Source: item_attributes.py, lines 32-56."></a><figcaption>Figure 5.3. Normalized detector bounds are cropped, resized to 224 by 224 pixels and processed with approximate GrabCut foreground extraction. Source: item_attributes.py, lines 32-56.</figcaption><p class=note>GrabCut is approximate segmentation, not a learned item-part detector.</p><p><a href="Chapter_5/Attribute_CNN/5_03_foreground_crop_preparation.txt">Exact code TXT</a> · source SHA-256: <code>8d26f530ba983bf467cb7fe9ffb10c20820c35186c379d35cfc696457172368b</code></p><details><summary>Read the exact code</summary><pre>def prepare_crop(image, bounds=None):
+    &quot;&quot;&quot;Common training/inference preprocessing; background removal is approximate.&quot;&quot;&quot;
+    import cv2
+    import numpy as np
+    height, width = image.shape[:2]
+    box = bounds or [0, 0, 1, 1]
+    x1, y1, x2, y2 = [max(0, min(size, round(value * size))) for value, size in
+                      zip(box, [width, height, width, height])]
+    crop = image[y1:y2, x1:x2].copy()
+    if crop.size == 0:
+        raise ValueError(&#x27;Empty CNN crop&#x27;)
+    crop = cv2.resize(crop, (224, 224), interpolation=cv2.INTER_AREA)
+    foreground = False
+    try:
+        cv2.setRNGSeed(42)
+        mask = np.zeros((224, 224), np.uint8)
+        cv2.grabCut(crop, mask, (3, 3, 218, 218), np.zeros((1, 65), np.float64),
+                    np.zeros((1, 65), np.float64), 2, cv2.GC_INIT_WITH_RECT)
+        visible = (mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD)
+        foreground = .05 &lt; float(visible.mean()) &lt; .98
+        if foreground:
+            crop[~visible] = 255
+    except cv2.error:
+        pass
+    return crop, foreground
+</pre></details></figure>
+<figure class="codefigure" data-search="attribute_cnn tensor_from_crop services/ai/app/services/item_attributes.py"><h3>Figure 5.4 — RGB and ImageNet normalization</h3><p><code>services/ai/app/services/item_attributes.py</code><br>Function: <b>tensor_from_crop</b> · exact lines <b>59–65</b></p><a href="Chapter_5/Attribute_CNN/5_04_rgb_and_imagenet_normalization.png"><img loading="lazy" src="Chapter_5/Attribute_CNN/5_04_rgb_and_imagenet_normalization.png" alt="Figure 5.4. OpenCV BGR crops are converted to RGB tensors and normalized with ImageNet channel statistics before CNN inference. Source: item_attributes.py, lines 59-65."></a><figcaption>Figure 5.4. OpenCV BGR crops are converted to RGB tensors and normalized with ImageNet channel statistics before CNN inference. Source: item_attributes.py, lines 59-65.</figcaption><p><a href="Chapter_5/Attribute_CNN/5_04_rgb_and_imagenet_normalization.txt">Exact code TXT</a> · source SHA-256: <code>8d26f530ba983bf467cb7fe9ffb10c20820c35186c379d35cfc696457172368b</code></p><details><summary>Read the exact code</summary><pre>def tensor_from_crop(crop):
+    import torch
+    import numpy as np
+    rgb = np.ascontiguousarray(crop[:, :, ::-1])
+    tensor = torch.from_numpy(rgb).permute(2, 0, 1).float() / 255
+    return ((tensor - torch.tensor([.485, .456, .406])[:, None, None]) /
+            torch.tensor([.229, .224, .225])[:, None, None])
+</pre></details></figure>
+<figure class="codefigure" data-search="attribute_cnn attributeimages.__init__; attributeimages.__getitem__ services/ai/app/training/train_item_attributes.py"><h3>Figure 5.5 — Training targets and masks</h3><p><code>services/ai/app/training/train_item_attributes.py</code><br>Function: <b>AttributeImages.__init__; AttributeImages.__getitem__</b> · exact lines <b>53–70</b></p><a href="Chapter_5/Attribute_CNN/5_05_training_targets_and_masks.png"><img loading="lazy" src="Chapter_5/Attribute_CNN/5_05_training_targets_and_masks.png" alt="Figure 5.5. The training dataset constructs object targets and per-attribute masks from reviewed manifest annotations. Source: train_item_attributes.py, lines 53-70."></a><figcaption>Figure 5.5. The training dataset constructs object targets and per-attribute masks from reviewed manifest annotations. Source: train_item_attributes.py, lines 53-70.</figcaption><p><a href="Chapter_5/Attribute_CNN/5_05_training_targets_and_masks.txt">Exact code TXT</a> · source SHA-256: <code>f5d40f372e60dbc825987b34bc898315e1b831d11d7bf4d3b00f444011f6c76a</code></p><details><summary>Read the exact code</summary><pre>class AttributeImages(Dataset):
+    def __init__(self, rows):
+        self.rows = rows
+
+    def __len__(self):
+        return len(self.rows)
+
+    def __getitem__(self, index):
+        row = self.rows[index]
+        crop, foreground = prepare_crop(cv2.imread(str(row[&#x27;path&#x27;])), row.get(&#x27;box&#x27;))
+        targets = {&#x27;object&#x27;: torch.tensor(LABELS[&#x27;object&#x27;].index(row[&#x27;object&#x27;]))}
+        masks = {&#x27;object&#x27;: torch.tensor(True)}
+        for head in (&#x27;colour&#x27;, &#x27;shape&#x27;, &#x27;element&#x27;):
+            states = row.get(head, {})
+            targets[head] = torch.tensor([float(states.get(k) == &#x27;visible&#x27;) for k in LABELS[head]])
+            masks[head] = torch.tensor([states.get(k) in (&#x27;visible&#x27;, &#x27;absent&#x27;) and (head != &#x27;colour&#x27; or foreground)
+                                        for k in LABELS[head]])
+        return tensor_from_crop(crop), targets, masks
+</pre></details></figure>
+<figure class="codefigure" data-search="attribute_cnn train — parameter selection and optimizer services/ai/app/training/train_item_attributes.py"><h3>Figure 5.6a — Transfer-learning configuration</h3><p><code>services/ai/app/training/train_item_attributes.py</code><br>Function: <b>train — parameter selection and optimizer</b> · exact lines <b>216–237</b></p><a href="Chapter_5/Attribute_CNN/5_06a_transfer_learning_configuration.png"><img loading="lazy" src="Chapter_5/Attribute_CNN/5_06a_transfer_learning_configuration.png" alt="Figure 5.6a. Backbone and optional object-head freezing precede AdamW optimization and optional frozen-feature caching. Source: train_item_attributes.py, lines 216-237."></a><figcaption>Figure 5.6a. Backbone and optional object-head freezing precede AdamW optimization and optional frozen-feature caching. Source: train_item_attributes.py, lines 216-237.</figcaption><p class=note>Saved configurations report frozen backbones; do not describe these runs as end-to-end backbone fine-tuning.</p><p><a href="Chapter_5/Attribute_CNN/5_06a_transfer_learning_configuration.txt">Exact code TXT</a> · source SHA-256: <code>f5d40f372e60dbc825987b34bc898315e1b831d11d7bf4d3b00f444011f6c76a</code></p><details><summary>Read the exact code</summary><pre>        previous_hashes = set(previous_metadata[&#x27;trainingImageHashes&#x27;])
+        if any(r[&#x27;item_id&#x27;] in previous_items or r[&#x27;sha256&#x27;] in previous_hashes
+               for phase in (&#x27;validation&#x27;, &#x27;test&#x27;) for r in splits[phase]):
+            raise ValueError(&#x27;Initialization training data overlaps current validation/test&#x27;)
+        model = copy.deepcopy(previous).to(device)
+        if freeze_object:
+            chain = initialization_lineage(previous_metadata)
+        initialization_record = {&#x27;version&#x27;: previous_metadata[&#x27;version&#x27;], &#x27;weightsSha256&#x27;: previous_metadata[&#x27;weightsSha256&#x27;]}
+    else:
+        print(&#x27;Loading EfficientNet initialization (local cache unless download explicitly allowed)...&#x27;, flush=True)
+        backbone = initialization_model(args.allow_download)
+        model = AttributeCNN(LABELS, backbone).to(device)
+    for parameter in model.features.parameters():
+        parameter.requires_grad = args.fine_tune
+    if freeze_object:
+        for parameter in model.heads[&#x27;object&#x27;].parameters():
+            parameter.requires_grad = False
+    frozen_before = frozen_object_fingerprint(model) if freeze_object else None
+    loaders = {s: DataLoader(AttributeImages(rows), batch_size=args.batch_size, shuffle=s == &#x27;train&#x27;) for s, rows in splits.items()}
+    image_loaders = loaders.copy()
+    if cached:
+        for phase in (&#x27;train&#x27;, &#x27;validation&#x27;):
+</pre></details></figure>
+<figure class="codefigure" data-search="attribute_cnn train — parameter selection and optimizer services/ai/app/training/train_item_attributes.py"><h3>Figure 5.6b — Transfer-learning configuration</h3><p><code>services/ai/app/training/train_item_attributes.py</code><br>Function: <b>train — parameter selection and optimizer</b> · exact lines <b>238–240</b></p><a href="Chapter_5/Attribute_CNN/5_06b_transfer_learning_configuration.png"><img loading="lazy" src="Chapter_5/Attribute_CNN/5_06b_transfer_learning_configuration.png" alt="Figure 5.6b. Backbone and optional object-head freezing precede AdamW optimization and optional frozen-feature caching. Source: train_item_attributes.py, lines 238-240."></a><figcaption>Figure 5.6b. Backbone and optional object-head freezing precede AdamW optimization and optional frozen-feature caching. Source: train_item_attributes.py, lines 238-240.</figcaption><p class=note>Saved configurations report frozen backbones; do not describe these runs as end-to-end backbone fine-tuning.</p><p><a href="Chapter_5/Attribute_CNN/5_06b_transfer_learning_configuration.txt">Exact code TXT</a> · source SHA-256: <code>f5d40f372e60dbc825987b34bc898315e1b831d11d7bf4d3b00f444011f6c76a</code></p><details><summary>Read the exact code</summary><pre>            loaders[phase] = frozen_feature_loader(model, image_loaders[phase], device, phase=phase, log_every=log_every)
+    optimizer = torch.optim.AdamW((p for p in model.parameters() if p.requires_grad), lr=args.learning_rate)
+    history, best, best_loss = [], None, float(&#x27;inf&#x27;)
+</pre></details></figure>
+<figure class="codefigure" data-search="attribute_cnn train — epoch loop services/ai/app/training/train_item_attributes.py"><h3>Figure 5.7a — CNN training and checkpoint selection</h3><p><code>services/ai/app/training/train_item_attributes.py</code><br>Function: <b>train — epoch loop</b> · exact lines <b>246–268</b></p><a href="Chapter_5/Attribute_CNN/5_07a_cnn_training_and_checkpoint_selection.png"><img loading="lazy" src="Chapter_5/Attribute_CNN/5_07a_cnn_training_and_checkpoint_selection.png" alt="Figure 5.7a. Finite multi-head loss is backpropagated through trainable parameters, with validation loss selecting the candidate checkpoint. Source: train_item_attributes.py, lines 246-268."></a><figcaption>Figure 5.7a. Finite multi-head loss is backpropagated through trainable parameters, with validation loss selecting the candidate checkpoint. Source: train_item_attributes.py, lines 246-268.</figcaption><p><a href="Chapter_5/Attribute_CNN/5_07a_cnn_training_and_checkpoint_selection.txt">Exact code TXT</a> · source SHA-256: <code>f5d40f372e60dbc825987b34bc898315e1b831d11d7bf4d3b00f444011f6c76a</code></p><details><summary>Read the exact code</summary><pre>        phase = f&#x27;Epoch {epoch + 1}/{args.epochs} - training&#x27;
+        print(f&#x27;{phase}: starting. Preparing the first photo batch may take a moment...&#x27;, flush=True)
+        started = last_log = time.monotonic()
+        for batch, (images, targets, masks) in enumerate(loaders[&#x27;train&#x27;], 1):
+            images = images.to(device)
+            targets = {h: v.to(device) for h, v in targets.items()}
+            masks = {h: v.to(device) for h, v in masks.items()}
+            optimizer.zero_grad()
+            predictions = forward_outputs(model, images, cached)
+            loss = masked_loss(predictions, targets, masks)
+            if not torch.isfinite(loss):
+                raise ValueError(&#x27;Non-finite training loss; candidate not exported&#x27;)
+            loss.backward()
+            optimizer.step()
+            total += float(loss.detach()) * len(images)
+            correct += int((predictions[&#x27;object&#x27;].argmax(1) == targets[&#x27;object&#x27;]).sum())
+            count += len(images)
+            now = time.monotonic()
+            if batch == 1 or batch % log_every == 0 or batch == len(loaders[&#x27;train&#x27;]) or now - last_log &gt;= 10:
+                progress(phase, batch, len(loaders[&#x27;train&#x27;]), count, len(loaders[&#x27;train&#x27;].dataset), started, loss=total / count)
+                last_log = now
+        validation, _ = evaluate(model, loaders[&#x27;validation&#x27;], device,
+                                 phase=f&#x27;Epoch {epoch + 1}/{args.epochs} - validation&#x27;, log_every=log_every, cached_features=cached)
+</pre></details></figure>
+<figure class="codefigure" data-search="attribute_cnn train — epoch loop services/ai/app/training/train_item_attributes.py"><h3>Figure 5.7b — CNN training and checkpoint selection</h3><p><code>services/ai/app/training/train_item_attributes.py</code><br>Function: <b>train — epoch loop</b> · exact lines <b>269–278</b></p><a href="Chapter_5/Attribute_CNN/5_07b_cnn_training_and_checkpoint_selection.png"><img loading="lazy" src="Chapter_5/Attribute_CNN/5_07b_cnn_training_and_checkpoint_selection.png" alt="Figure 5.7b. Finite multi-head loss is backpropagated through trainable parameters, with validation loss selecting the candidate checkpoint. Source: train_item_attributes.py, lines 269-278."></a><figcaption>Figure 5.7b. Finite multi-head loss is backpropagated through trainable parameters, with validation loss selecting the candidate checkpoint. Source: train_item_attributes.py, lines 269-278.</figcaption><p><a href="Chapter_5/Attribute_CNN/5_07b_cnn_training_and_checkpoint_selection.txt">Exact code TXT</a> · source SHA-256: <code>f5d40f372e60dbc825987b34bc898315e1b831d11d7bf4d3b00f444011f6c76a</code></p><details><summary>Read the exact code</summary><pre>        row = {&#x27;epoch&#x27;: epoch + 1, &#x27;trainLoss&#x27;: total / count, &#x27;trainAccuracy&#x27;: correct / count,
+               &#x27;validationLoss&#x27;: validation[&#x27;loss&#x27;], &#x27;validationAccuracy&#x27;: validation[&#x27;accuracy&#x27;]}
+        print(json.dumps(row), flush=True)
+        history.append(row)
+        if validation[&#x27;loss&#x27;] &lt; best_loss:
+            best_loss, best = validation[&#x27;loss&#x27;], copy.deepcopy(model.state_dict())
+    model.load_state_dict(best)
+    if freeze_object and frozen_before != frozen_object_fingerprint(model):
+        raise ValueError(&#x27;Frozen encoder/item-type state changed; refusing candidate export&#x27;)
+    if cached:
+</pre></details></figure>
+<figure class="codefigure" data-search="attribute_cnn train — candidate export services/ai/app/training/train_item_attributes.py"><h3>Figure 5.8a — Candidate model and evidence export</h3><p><code>services/ai/app/training/train_item_attributes.py</code><br>Function: <b>train — candidate export</b> · exact lines <b>282–302</b></p><a href="Chapter_5/Attribute_CNN/5_08a_candidate_model_and_evidence_export.png"><img loading="lazy" src="Chapter_5/Attribute_CNN/5_08a_candidate_model_and_evidence_export.png" alt="Figure 5.8a. Candidate export saves weights, fingerprints, configuration, evaluation reports and manifests without automatically replacing deployed artifacts. Source: train_item_attributes.py, lines 282-302."></a><figcaption>Figure 5.8a. Candidate export saves weights, fingerprints, configuration, evaluation reports and manifests without automatically replacing deployed artifacts. Source: train_item_attributes.py, lines 282-302.</figcaption><p><a href="Chapter_5/Attribute_CNN/5_08a_candidate_model_and_evidence_export.txt">Exact code TXT</a> · source SHA-256: <code>f5d40f372e60dbc825987b34bc898315e1b831d11d7bf4d3b00f444011f6c76a</code></p><details><summary>Read the exact code</summary><pre>    eligibility = attribute_eligibility(splits, validation, evaluation) if freeze_object else None
+    # Final support requires the source object/attribute to occur in training AND evaluation.
+    print(f&#x27;Saving the new candidate to {output}...&#x27;, flush=True)
+    output.mkdir(parents=True)
+    model = model.cpu().eval()
+    torch.save(model.state_dict(), output / &#x27;weights.pt&#x27;)
+    weight_hash = hashlib.sha256((output / &#x27;weights.pt&#x27;).read_bytes()).hexdigest()
+    fingerprint = hashlib.sha256(args.manifest.read_bytes() + &#x27;&#x27;.join(r[&#x27;sha256&#x27;] for s in splits.values() for r in s).encode()).hexdigest()
+    metadata = {&#x27;contract&#x27;: CONTRACT, &#x27;architecture&#x27;: &#x27;efficientnet_b0&#x27;, &#x27;preprocessing&#x27;: PREPROCESSING,
+                &#x27;version&#x27;: f&#x27;attribute-cnn-{weight_hash[:12]}&#x27;, &#x27;labelVersion&#x27;: LABEL_VERSION,
+                &#x27;labels&#x27;: LABELS,
+                &#x27;supportedTypes&#x27;: previous_metadata[&#x27;supportedTypes&#x27;] if freeze_object else report[&#x27;supportedTypes&#x27;],
+                &#x27;supportedAttributes&#x27;: eligibility[&#x27;eligible&#x27;] if eligibility else report[&#x27;supportedAttributes&#x27;],
+                &#x27;weightsSha256&#x27;: weight_hash,
+                &#x27;evaluation&#x27;: {&#x27;status&#x27;: &#x27;evaluated&#x27;, **evaluation_context(splits), **evaluation},
+                &#x27;datasetFingerprint&#x27;: fingerprint, &#x27;seed&#x27;: args.seed, &#x27;threshold&#x27;: .70,
+                &#x27;trainingItemIds&#x27;: sorted({r[&#x27;item_id&#x27;] for r in splits[&#x27;train&#x27;]} | set(previous_metadata.get(&#x27;trainingItemIds&#x27;, []))),
+                &#x27;trainingImageHashes&#x27;: sorted({r[&#x27;sha256&#x27;] for r in splits[&#x27;train&#x27;]} | set(previous_metadata.get(&#x27;trainingImageHashes&#x27;, []))),
+                &#x27;initialization&#x27;: &#x27;candidate_transfer&#x27; if initialize_from else &#x27;imagenet_transfer&#x27;,
+                &#x27;initializationCandidate&#x27;: initialization_record, &#x27;fineTunedBackbone&#x27;: args.fine_tune,
+                &#x27;cachedFrozenFeatures&#x27;: cached}
+</pre></details></figure>
+<figure class="codefigure" data-search="attribute_cnn train — candidate export services/ai/app/training/train_item_attributes.py"><h3>Figure 5.8b — Candidate model and evidence export</h3><p><code>services/ai/app/training/train_item_attributes.py</code><br>Function: <b>train — candidate export</b> · exact lines <b>303–324</b></p><a href="Chapter_5/Attribute_CNN/5_08b_candidate_model_and_evidence_export.png"><img loading="lazy" src="Chapter_5/Attribute_CNN/5_08b_candidate_model_and_evidence_export.png" alt="Figure 5.8b. Candidate export saves weights, fingerprints, configuration, evaluation reports and manifests without automatically replacing deployed artifacts. Source: train_item_attributes.py, lines 303-324."></a><figcaption>Figure 5.8b. Candidate export saves weights, fingerprints, configuration, evaluation reports and manifests without automatically replacing deployed artifacts. Source: train_item_attributes.py, lines 303-324.</figcaption><p><a href="Chapter_5/Attribute_CNN/5_08b_candidate_model_and_evidence_export.txt">Exact code TXT</a> · source SHA-256: <code>f5d40f372e60dbc825987b34bc898315e1b831d11d7bf4d3b00f444011f6c76a</code></p><details><summary>Read the exact code</summary><pre>    if freeze_object:
+        metadata.update(frozenObjectHead=True, frozenObjectFingerprint=frozen_before,
+                        initializationChain=chain,
+                        objectSupportSource={&#x27;version&#x27;: previous_metadata[&#x27;version&#x27;], &#x27;encoderAndObjectUnchanged&#x27;: True,
+                                             &#x27;evaluation&#x27;: previous_metadata[&#x27;evaluation&#x27;][&#x27;object&#x27;]})
+    metadata[&#x27;trainingConfiguration&#x27;] = {&#x27;epochs&#x27;: args.epochs, &#x27;batchSize&#x27;: args.batch_size,
+        &#x27;learningRate&#x27;: args.learning_rate, &#x27;seed&#x27;: args.seed, &#x27;device&#x27;: str(device),
+        &#x27;cpuThreads&#x27;: torch.get_num_threads(), &#x27;imageProcessingThreads&#x27;: cv2.getNumThreads()}
+    (output / &#x27;metadata.json&#x27;).write_text(json.dumps(metadata, indent=2), encoding=&#x27;utf-8&#x27;)
+    shutil.copyfile(args.manifest, output / &#x27;dataset-manifest.jsonl&#x27;)
+    for name in (&#x27;source-review.json&#x27;, &#x27;ATTRIBUTION.md&#x27;, &#x27;preparation.json&#x27;, &#x27;characteristics-review.json&#x27;, &#x27;agent-review.json&#x27;, &#x27;human-test-review.json&#x27;):
+        source = args.manifest.parent / name
+        if source.is_file():
+            shutil.copyfile(source, output / name)
+    for filename, value in [(&#x27;coverage&#x27;, report), (&#x27;history&#x27;, history), (&#x27;validation&#x27;, validation),
+                            (&#x27;validation-predictions&#x27;, validation_predictions), (&#x27;test-predictions&#x27;, test_predictions)]:
+        (output / f&#x27;{filename}.json&#x27;).write_text(json.dumps(value, indent=2), encoding=&#x27;utf-8&#x27;)
+    if eligibility:
+        (output / &#x27;deployment-review.json&#x27;).write_text(json.dumps({**eligibility, &#x27;automaticDeployment&#x27;: False}, indent=2), encoding=&#x27;utf-8&#x27;)
+    # Tensor-only traced artifact for other runtimes; Grad-CAM uses the validated state dictionary.
+    print(&#x27;Exporting the candidate model; keep this terminal open...&#x27;, flush=True)
+    torch.jit.trace(model, torch.zeros(1, 3, 224, 224), strict=False).save(str(output / &#x27;model.ts&#x27;))
+</pre></details></figure>
+<figure class="codefigure" data-search="attribute_cnn train — candidate export services/ai/app/training/train_item_attributes.py"><h3>Figure 5.8c — Candidate model and evidence export</h3><p><code>services/ai/app/training/train_item_attributes.py</code><br>Function: <b>train — candidate export</b> · exact lines <b>325–325</b></p><a href="Chapter_5/Attribute_CNN/5_08c_candidate_model_and_evidence_export.png"><img loading="lazy" src="Chapter_5/Attribute_CNN/5_08c_candidate_model_and_evidence_export.png" alt="Figure 5.8c. Candidate export saves weights, fingerprints, configuration, evaluation reports and manifests without automatically replacing deployed artifacts. Source: train_item_attributes.py, lines 325-325."></a><figcaption>Figure 5.8c. Candidate export saves weights, fingerprints, configuration, evaluation reports and manifests without automatically replacing deployed artifacts. Source: train_item_attributes.py, lines 325-325.</figcaption><p><a href="Chapter_5/Attribute_CNN/5_08c_candidate_model_and_evidence_export.txt">Exact code TXT</a> · source SHA-256: <code>f5d40f372e60dbc825987b34bc898315e1b831d11d7bf4d3b00f444011f6c76a</code></p><details><summary>Read the exact code</summary><pre>    print(f&#x27;Candidate exported to {output}; deployed models unchanged.&#x27;, flush=True)
+</pre></details></figure>
+<figure class="codefigure" data-search="attribute_cnn infer — probabilities and support gates services/ai/app/services/item_attributes.py"><h3>Figure 5.9 — Object and attribute predictions</h3><p><code>services/ai/app/services/item_attributes.py</code><br>Function: <b>infer — probabilities and support gates</b> · exact lines <b>125–148</b></p><a href="Chapter_5/Attribute_CNN/5_09_object_and_attribute_predictions.png"><img loading="lazy" src="Chapter_5/Attribute_CNN/5_09_object_and_attribute_predictions.png" alt="Figure 5.9. Softmax object predictions and sigmoid attribute predictions are filtered by supported labels, thresholds and foreground availability. Source: item_attributes.py, lines 125-148."></a><figcaption>Figure 5.9. Softmax object predictions and sigmoid attribute predictions are filtered by supported labels, thresholds and foreground availability. Source: item_attributes.py, lines 125-148.</figcaption><p class=note>Configured appearance metadata enables zero colour labels, three shapes and one visible element.</p><p><a href="Chapter_5/Attribute_CNN/5_09_object_and_attribute_predictions.txt">Exact code TXT</a> · source SHA-256: <code>8d26f530ba983bf467cb7fe9ffb10c20820c35186c379d35cfc696457172368b</code></p><details><summary>Read the exact code</summary><pre>    tensor = tensor_from_crop(crop).unsqueeze(0)
+    with torch.inference_mode():
+        logits = model(tensor)
+        if any(not torch.isfinite(value).all() for value in logits.values()):
+            raise ValueError(&#x27;Non-finite attribute prediction&#x27;)
+        probabilities = {k: (v.softmax(1) if k == &#x27;object&#x27; else v.sigmoid())[0].tolist() for k, v in logits.items()}
+    labels = metadata[&#x27;labels&#x27;]
+    index = int(np.argmax(probabilities[&#x27;object&#x27;]))
+    result[&#x27;object&#x27;] = {&#x27;label&#x27;: labels[&#x27;object&#x27;][index], &#x27;confidence&#x27;: round(probabilities[&#x27;object&#x27;][index], 4)}
+    result[&#x27;object&#x27;][&#x27;supported&#x27;] = labels[&#x27;object&#x27;][index] in metadata.get(&#x27;supportedTypes&#x27;, [])
+    mapping = {&#x27;colour&#x27;: &#x27;colours&#x27;, &#x27;shape&#x27;: &#x27;shapes&#x27;, &#x27;element&#x27;: &#x27;elements&#x27;}
+    for head, key in mapping.items():
+        supported = set(metadata.get(&#x27;supportedAttributes&#x27;, {}).get(head, []))
+        if not supported:
+            result[&#x27;attributeChecks&#x27;][head] = &#x27;not_trained&#x27;
+            continue
+        # Never report scene/background colours when foreground extraction failed.
+        if head == &#x27;colour&#x27; and not foreground:
+            result[&#x27;attributeChecks&#x27;][head] = &#x27;foreground_unavailable&#x27;
+            continue
+        result[key] = [{&#x27;label&#x27;: label, &#x27;confidence&#x27;: round(score, 4), &#x27;state&#x27;: &#x27;visible&#x27;}
+                       for label, score in zip(labels[head], probabilities[head])
+                       if score &gt;= threshold and label in supported]
+        result[&#x27;attributeChecks&#x27;][head] = &#x27;identified&#x27; if result[key] else &#x27;not_identified&#x27;
+</pre></details></figure>
+<figure class="codefigure" data-search="grad_cam grad_cam services/ai/app/services/item_attribute_model.py"><h3>Figure 5.10 — Gradient-weighted activation map</h3><p><code>services/ai/app/services/item_attribute_model.py</code><br>Function: <b>grad_cam</b> · exact lines <b>40–51</b></p><a href="Chapter_5/Grad_CAM/5_10_gradient_weighted_activation_map.png"><img loading="lazy" src="Chapter_5/Grad_CAM/5_10_gradient_weighted_activation_map.png" alt="Figure 5.10. Grad-CAM weights final feature maps by spatially averaged gradients of the selected head logit, then rectifies and normalizes the activation. Source: item_attribute_model.py, lines 40-51."></a><figcaption>Figure 5.10. Grad-CAM weights final feature maps by spatially averaged gradients of the selected head logit, then rectifies and normalizes the activation. Source: item_attribute_model.py, lines 40-51.</figcaption><p class=note>The map explains a selected CNN score on a crop; it does not prove authenticity or localize every named part.</p><p><a href="Chapter_5/Grad_CAM/5_10_gradient_weighted_activation_map.txt">Exact code TXT</a> · source SHA-256: <code>65a0be33259069ddd5c5decd94577f86298454beee3db2338329ad7b03a492da</code></p><details><summary>Read the exact code</summary><pre>def grad_cam(model, tensor, head, index):
+    &quot;&quot;&quot;Actual gradients of a selected head logit, not a component bounding box.&quot;&quot;&quot;
+    features = model.features(tensor.detach().clone().requires_grad_(True))
+    score = model.heads[head](model.pool(features).flatten(1))[0, index]
+    gradients = torch.autograd.grad(score, features)[0]
+    activation = (features * gradients.mean((2, 3), keepdim=True)).sum(1).relu()
+    activation = nn.functional.interpolate(activation.unsqueeze(1), size=(224, 224),
+                                            mode=&#x27;bilinear&#x27;, align_corners=False)[0, 0]
+    maximum = activation.max()
+    if maximum &lt;= 0 or not torch.isfinite(activation).all():
+        return None
+    return (activation / maximum).detach().cpu().numpy()
+</pre></details></figure>
+<figure class="codefigure" data-search="grad_cam infer — grad-cam overlay services/ai/app/services/item_attributes.py"><h3>Figure 5.11 — Heatmap overlay generation</h3><p><code>services/ai/app/services/item_attributes.py</code><br>Function: <b>infer — Grad-CAM overlay</b> · exact lines <b>149–167</b></p><a href="Chapter_5/Grad_CAM/5_11_heatmap_overlay_generation.png"><img loading="lazy" src="Chapter_5/Grad_CAM/5_11_heatmap_overlay_generation.png" alt="Figure 5.11. Selected CNN activation maps are colour-mapped and blended with the prepared crop for visual explanation. Source: item_attributes.py, lines 149-167."></a><figcaption>Figure 5.11. Selected CNN activation maps are colour-mapped and blended with the prepared crop for visual explanation. Source: item_attributes.py, lines 149-167.</figcaption><p><a href="Chapter_5/Grad_CAM/5_11_heatmap_overlay_generation.txt">Exact code TXT</a> · source SHA-256: <code>8d26f530ba983bf467cb7fe9ffb10c20820c35186c379d35cfc696457172368b</code></p><details><summary>Read the exact code</summary><pre>    # Real class-specific Grad-CAM plus one attribute map; bounded CPU/storage use.
+    from .item_attribute_model import grad_cam
+    targets = [(&#x27;object&#x27;, index)]
+    for head, key in mapping.items():
+        if result[key]:
+            targets.append((head, labels[head].index(result[key][0][&#x27;label&#x27;])))
+            break
+    maps = []
+    try:
+        for head, selected in targets:
+            heat = grad_cam(model, tensor, head, selected)
+            if heat is not None:
+                overlay = cv2.addWeighted(crop, .55, cv2.applyColorMap((heat * 255).astype(np.uint8), cv2.COLORMAP_JET), .45, 0)
+                maps.append({&#x27;head&#x27;: head, &#x27;label&#x27;: labels[head][selected], &#x27;imageJpeg&#x27;: jpeg(overlay)})
+        result[&#x27;gradCamStatus&#x27;] = &#x27;ready&#x27; if maps else &#x27;no_positive_activation&#x27;
+    except (RuntimeError, ValueError):
+        result[&#x27;gradCamStatus&#x27;] = &#x27;unsupported&#x27;
+    result[&#x27;gradCam&#x27;] = maps
+    return result
+</pre></details></figure>
+<figure class="codefigure" data-search="yolo original_box services/ai/app/services/item_verification.py"><h3>Figure 5.12 — Bounding-box coordinate recovery</h3><p><code>services/ai/app/services/item_verification.py</code><br>Function: <b>original_box</b> · exact lines <b>143–159</b></p><a href="Chapter_5/YOLO/5_12_bounding_box_coordinate_recovery.png"><img loading="lazy" src="Chapter_5/YOLO/5_12_bounding_box_coordinate_recovery.png" alt="Figure 5.12. Detection coordinates are normalized and transformed back to the original photo orientation after rotated inference. Source: item_verification.py, lines 143-159."></a><figcaption>Figure 5.12. Detection coordinates are normalized and transformed back to the original photo orientation after rotated inference. Source: item_verification.py, lines 143-159.</figcaption><p><a href="Chapter_5/YOLO/5_12_bounding_box_coordinate_recovery.txt">Exact code TXT</a> · source SHA-256: <code>29a64d758e75a129f969979055735c1f04cb4548c3499c925aee4701c21585e9</code></p><details><summary>Read the exact code</summary><pre>def original_box(box, image, turns):
+    &quot;&quot;&quot;Map a box from an inference-only CCW rotation back to uploaded pixels.&quot;&quot;&quot;
+    height, width = image.shape[:2]
+    rotated_height, rotated_width = (width, height) if turns % 2 else (height, width)
+    coordinates = box.xyxy[0].tolist()
+    if len(coordinates) != 4:
+        return None
+    x1, y1, x2, y2 = [float(value) / size for value, size in
+                       zip(coordinates, [rotated_width, rotated_height] * 2)]
+    if not (all(math.isfinite(v) and 0 &lt;= v &lt;= 1 for v in (x1, y1, x2, y2)) and
+            x1 &lt; x2 and y1 &lt; y2):
+        return None
+    transform = (lambda x, y: (x, y), lambda x, y: (1 - y, x),
+                 lambda x, y: (1 - x, 1 - y), lambda x, y: (y, 1 - x))[turns]
+    points = [transform(x, y) for x, y in ((x1, y1), (x1, y2), (x2, y1), (x2, y2))]
+    return [min(x for x, _ in points), min(y for _, y in points),
+            max(x for x, _ in points), max(y for _, y in points)]
+</pre></details></figure>
+<figure class="codefigure" data-search="yolo detect_photo.run services/ai/app/services/item_verification.py"><h3>Figure 5.13a — YOLO detection and bounding boxes</h3><p><code>services/ai/app/services/item_verification.py</code><br>Function: <b>detect_photo.run</b> · exact lines <b>183–208</b></p><a href="Chapter_5/YOLO/5_13a_yolo_detection_and_bounding_boxes.png"><img loading="lazy" src="Chapter_5/YOLO/5_13a_yolo_detection_and_bounding_boxes.png" alt="Figure 5.13a. YOLO box class, confidence and original-coordinate bounds are retained as per-photo object evidence. Source: item_verification.py, lines 183-208."></a><figcaption>Figure 5.13a. YOLO box class, confidence and original-coordinate bounds are retained as per-photo object evidence. Source: item_verification.py, lines 183-208.</figcaption><p class=note>Detection confidence is not an accuracy percentage or an authenticity probability.</p><p><a href="Chapter_5/YOLO/5_13a_yolo_detection_and_bounding_boxes.txt">Exact code TXT</a> · source SHA-256: <code>29a64d758e75a129f969979055735c1f04cb4548c3499c925aee4701c21585e9</code></p><details><summary>Read the exact code</summary><pre>    def run(turns, entry):
+        nonlocal attempts, failures
+        model, source, version = entry
+        key = (turns, id(model), source, version)
+        if key in visited:
+            return
+        visited.add(key)
+        attempts += 1
+        try:
+            with DETECTOR_LOCK:
+                result = model.predict(np.ascontiguousarray(np.rot90(image, turns)),
+                                       verbose=False, conf=THRESHOLD, device=&#x27;cpu&#x27;, max_det=20)[0]
+            for box in result.boxes:
+                label = str(result.names[int(box.cls.item())])
+                score = float(box.conf.item())
+                if not math.isfinite(score) or not THRESHOLD &lt;= score &lt;= 1:
+                    continue
+                detection = {&#x27;label&#x27;: label, &#x27;confidence&#x27;: round(score, 4),
+                             &#x27;matchesCategory&#x27;: normalize(label) in allowed,
+                             &#x27;source&#x27;: source, &#x27;modelVersion&#x27;: version,
+                             &#x27;rotationDegrees&#x27;: turns * 90}
+                try:
+                    bounds = original_box(box, image, turns)
+                    if bounds is not None:
+                        detection[&#x27;boundingBox&#x27;] = bounds
+                        if turns == 0:
+</pre></details></figure>
+<figure class="codefigure" data-search="yolo detect_photo.run services/ai/app/services/item_verification.py"><h3>Figure 5.13b — YOLO detection and bounding boxes</h3><p><code>services/ai/app/services/item_verification.py</code><br>Function: <b>detect_photo.run</b> · exact lines <b>209–212</b></p><a href="Chapter_5/YOLO/5_13b_yolo_detection_and_bounding_boxes.png"><img loading="lazy" src="Chapter_5/YOLO/5_13b_yolo_detection_and_bounding_boxes.png" alt="Figure 5.13b. YOLO box class, confidence and original-coordinate bounds are retained as per-photo object evidence. Source: item_verification.py, lines 209-212."></a><figcaption>Figure 5.13b. YOLO box class, confidence and original-coordinate bounds are retained as per-photo object evidence. Source: item_verification.py, lines 209-212.</figcaption><p class=note>Detection confidence is not an accuracy percentage or an authenticity probability.</p><p><a href="Chapter_5/YOLO/5_13b_yolo_detection_and_bounding_boxes.txt">Exact code TXT</a> · source SHA-256: <code>29a64d758e75a129f969979055735c1f04cb4548c3499c925aee4701c21585e9</code></p><details><summary>Read the exact code</summary><pre>                            detection[&#x27;uprightEvidence&#x27;] = [{
+                                &#x27;boundingBox&#x27;: bounds, &#x27;confidence&#x27;: round(score, 4)}]
+                except (AttributeError, TypeError, ValueError, IndexError):
+                    pass
+</pre></details></figure>
+<figure class="codefigure" data-search="photo_risk_cnn train_candidate — binary classifier services/ai/app/training/train_image_risk.py"><h3>Figure 5.14 — Original photo-risk CNN</h3><p><code>services/ai/app/training/train_image_risk.py</code><br>Function: <b>train_candidate — binary classifier</b> · exact lines <b>131–149</b></p><a href="Chapter_5/Photo_Risk_CNN/5_14_original_photo_risk_cnn.png"><img loading="lazy" src="Chapter_5/Photo_Risk_CNN/5_14_original_photo_risk_cnn.png" alt="Figure 5.14. The original EfficientNet-B0 photo-risk model freezes convolutional features and replaces its classifier with a two-logit normal/risky head. Source: train_image_risk.py, lines 131-149."></a><figcaption>Figure 5.14. The original EfficientNet-B0 photo-risk model freezes convolutional features and replaces its classifier with a two-logit normal/risky head. Source: train_image_risk.py, lines 131-149.</figcaption><p class=note>This is separate from AttributeCNN and separate from MyKad document-risk models.</p><p><a href="Chapter_5/Photo_Risk_CNN/5_14_original_photo_risk_cnn.txt">Exact code TXT</a> · source SHA-256: <code>6c9e4d58f863f05facfcca94de9156478c73b660c35764f8421f7ab4162335b7</code></p><details><summary>Read the exact code</summary><pre>    torch.manual_seed(seed)
+    transform = transforms.Compose([
+        transforms.Resize((224, 224)),
+        transforms.ToTensor(),
+        transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
+    ])
+    loaders = {name: DataLoader(ManifestImages(rows, transform), batch_size=16,
+                               shuffle=name == &#x27;train&#x27;) for name, rows in splits.items()}
+    model = initialization_model(allow_download)
+    for parameter in model.features.parameters():
+        parameter.requires_grad = False
+    model.classifier[1] = nn.Linear(model.classifier[1].in_features, 2)
+    image_loaders = loaders
+    if cache_frozen_features:
+        loaders = {phase: frozen_feature_loader(model, image_loaders[phase], phase=phase)
+                   for phase in (&#x27;train&#x27;, &#x27;validation&#x27;)}
+    optimizer = torch.optim.AdamW(model.classifier.parameters(), lr=1e-3)
+    loss_function = nn.CrossEntropyLoss()
+    metrics, best_loss, best_state = [], float(&#x27;inf&#x27;), None
+</pre></details></figure>
+<figure class="codefigure" data-search="photo_risk_cnn risk_probability services/ai/app/services/item_verification.py"><h3>Figure 5.15 — Photo-risk inference</h3><p><code>services/ai/app/services/item_verification.py</code><br>Function: <b>risk_probability</b> · exact lines <b>275–293</b></p><a href="Chapter_5/Photo_Risk_CNN/5_15_photo_risk_inference.png"><img loading="lazy" src="Chapter_5/Photo_Risk_CNN/5_15_photo_risk_inference.png" alt="Figure 5.15. The binary photo-risk classifier uses matching RGB preprocessing and returns the risky-class softmax score. Source: item_verification.py, lines 275-293."></a><figcaption>Figure 5.15. The binary photo-risk classifier uses matching RGB preprocessing and returns the risky-class softmax score. Source: item_verification.py, lines 275-293.</figcaption><p class=note>A normal result does not establish genuine ownership, condition or counterfeit status.</p><p><a href="Chapter_5/Photo_Risk_CNN/5_15_photo_risk_inference.txt">Exact code TXT</a> · source SHA-256: <code>29a64d758e75a129f969979055735c1f04cb4548c3499c925aee4701c21585e9</code></p><details><summary>Read the exact code</summary><pre>def risk_probability(model, image):
+    &quot;&quot;&quot;Match the item trainer&#x27;s rgb-224-imagenet-v1 preprocessing exactly.
+
+    Decoded uploads are OpenCV BGR arrays. PIL bilinear resize includes the same
+    downsampling filter as the trainer&#x27;s torchvision PIL Resize; OpenCV&#x27;s default
+    resize is not interchangeable. Keep document-model preprocessing unchanged.
+    &quot;&quot;&quot;
+    import numpy as np
+    import torch
+    from PIL import Image
+    from torchvision import transforms
+
+    transform = transforms.Compose([
+        transforms.Resize((224, 224)), transforms.ToTensor(),
+        transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
+    ])
+    tensor = transform(Image.fromarray(np.ascontiguousarray(image[:, :, ::-1]))).unsqueeze(0)
+    with torch.inference_mode():
+        return float(torch.softmax(model(tensor), dim=1)[0, 1])
+</pre></details></figure>
+<figure class="codefigure" data-search="local_first_gemini decide services/ai/app/services/item_local_decision.py"><h3>Figure 5.16a — Local-first routing decision</h3><p><code>services/ai/app/services/item_local_decision.py</code><br>Function: <b>decide</b> · exact lines <b>32–57</b></p><a href="Chapter_5/Local_First_Gemini/5_16a_local_first_routing_decision.png"><img loading="lazy" src="Chapter_5/Local_First_Gemini/5_16a_local_first_routing_decision.png" alt="Figure 5.16a. Local detector/CNN agreement, model availability, photo context and quality determine review reasons and conditional fallback eligibility. Source: item_local_decision.py, lines 32-57."></a><figcaption>Figure 5.16a. Local detector/CNN agreement, model availability, photo context and quality determine review reasons and conditional fallback eligibility. Source: item_local_decision.py, lines 32-57.</figcaption><p><a href="Chapter_5/Local_First_Gemini/5_16a_local_first_routing_decision.txt">Exact code TXT</a> · source SHA-256: <code>227e64091e8a12ffc87ed846eb17c57caa350e5bd44d64b74e85b48bae6f74d3</code></p><details><summary>Read the exact code</summary><pre>def decide(images, allowed, expected_types, models, coverage, limits=None):
+    from .item_verification import expected_labels, normalize
+    from .item_domains import PRODUCT_TYPES
+    limits = limits or thresholds()
+    reasons, warnings, views, observed_types = [], [], [], set()
+    if not models.get(&#x27;riskClassifierAvailable&#x27;):
+        reasons.append(&#x27;photo_risk_unavailable&#x27;)
+    for image in images:
+        detections = image.get(&#x27;detections&#x27;, [])
+        # A document/screen context cannot supply reliable evidence of a physical object.
+        reliable = [d for d in detections if d[&#x27;confidence&#x27;] &gt;= limits[&#x27;yolo&#x27;]]
+        yolo = max(reliable, key=lambda d: d[&#x27;confidence&#x27;], default=None)
+        cnn = image.get(&#x27;attributeCnn&#x27;, {})
+        obj = cnn.get(&#x27;object&#x27;, {})
+        confident_cnn = (cnn.get(&#x27;status&#x27;) == &#x27;ready&#x27; and obj.get(&#x27;supported&#x27;) is True
+                         and obj.get(&#x27;confidence&#x27;, 0) &gt;= limits[&#x27;object&#x27;])
+        if confident_cnn:
+            observed_types.add(obj.get(&#x27;label&#x27;))
+        yolo_match = bool(yolo and normalize(yolo[&#x27;label&#x27;]) in allowed)
+        cnn_match = bool(confident_cnn and obj.get(&#x27;label&#x27;) in expected_types)
+        # General detector labels can match several CNN catalogue types.
+        predicted_labels = set().union(*(expected_labels(c, s, obj.get(&#x27;label&#x27;))
+                                         for c, subcats in PRODUCT_TYPES.items()
+                                         for s in subcats)) if confident_cnn else set()
+        agree = bool(yolo and confident_cnn and normalize(yolo[&#x27;label&#x27;]) in predicted_labels)
+        supported = bool(coverage.get(&#x27;matchingLabels&#x27;))
+</pre></details></figure>
+<figure class="codefigure" data-search="local_first_gemini decide services/ai/app/services/item_local_decision.py"><h3>Figure 5.16b — Local-first routing decision</h3><p><code>services/ai/app/services/item_local_decision.py</code><br>Function: <b>decide</b> · exact lines <b>58–79</b></p><a href="Chapter_5/Local_First_Gemini/5_16b_local_first_routing_decision.png"><img loading="lazy" src="Chapter_5/Local_First_Gemini/5_16b_local_first_routing_decision.png" alt="Figure 5.16b. Local detector/CNN agreement, model availability, photo context and quality determine review reasons and conditional fallback eligibility. Source: item_local_decision.py, lines 58-79."></a><figcaption>Figure 5.16b. Local detector/CNN agreement, model availability, photo context and quality determine review reasons and conditional fallback eligibility. Source: item_local_decision.py, lines 58-79.</figcaption><p><a href="Chapter_5/Local_First_Gemini/5_16b_local_first_routing_decision.txt">Exact code TXT</a> · source SHA-256: <code>227e64091e8a12ffc87ed846eb17c57caa350e5bd44d64b74e85b48bae6f74d3</code></p><details><summary>Read the exact code</summary><pre>        if supported and yolo and confident_cnn and agree and not yolo_match and not cnn_match:
+            warnings.append(&#x27;confident_category_mismatch&#x27;)
+            status = &#x27;confident_mismatch&#x27;
+        else:
+            status = &#x27;compatible&#x27; if yolo_match and cnn_match and agree else &#x27;uncertain&#x27;
+            if not supported:
+                reasons.append(&#x27;category_not_supported_by_yolo&#x27;)
+            elif not yolo:
+                reasons.append(&#x27;yolo_low_confidence&#x27; if models.get(&#x27;detectorAvailable&#x27;) else &#x27;yolo_unavailable&#x27;)
+            if cnn.get(&#x27;status&#x27;) != &#x27;ready&#x27;:
+                reasons.append(&#x27;attribute_model_not_trained&#x27; if cnn.get(&#x27;status&#x27;) == &#x27;not_trained&#x27; else &#x27;attribute_model_unavailable&#x27;)
+            elif not confident_cnn:
+                reasons.append(&#x27;cnn_object_low_confidence&#x27; if obj.get(&#x27;supported&#x27;) else &#x27;cnn_type_not_evaluated&#x27;)
+            if yolo and confident_cnn and not agree:
+                reasons.append(&#x27;model_disagreement&#x27;)
+        if image.get(&#x27;photoContext&#x27;, {}).get(&#x27;status&#x27;) == &#x27;needs_review&#x27;:
+            reasons.append(&#x27;physical_object_context_uncertain&#x27;)
+        if image.get(&#x27;detectorUnavailable&#x27;) or image.get(&#x27;riskClassifierUnavailable&#x27;):
+            reasons.append(&#x27;local_inference_incomplete&#x27;)
+        if image.get(&#x27;imageRiskScore&#x27;, 0) &gt;= limits[&#x27;photoRisk&#x27;]:
+            warnings.append(&#x27;elevated_photo_risk&#x27;)
+        q = image.get(&#x27;quality&#x27;, {})
+</pre></details></figure>
+<figure class="codefigure" data-search="local_first_gemini decide services/ai/app/services/item_local_decision.py"><h3>Figure 5.16c — Local-first routing decision</h3><p><code>services/ai/app/services/item_local_decision.py</code><br>Function: <b>decide</b> · exact lines <b>80–94</b></p><a href="Chapter_5/Local_First_Gemini/5_16c_local_first_routing_decision.png"><img loading="lazy" src="Chapter_5/Local_First_Gemini/5_16c_local_first_routing_decision.png" alt="Figure 5.16c. Local detector/CNN agreement, model availability, photo context and quality determine review reasons and conditional fallback eligibility. Source: item_local_decision.py, lines 80-94."></a><figcaption>Figure 5.16c. Local detector/CNN agreement, model availability, photo context and quality determine review reasons and conditional fallback eligibility. Source: item_local_decision.py, lines 80-94.</figcaption><p><a href="Chapter_5/Local_First_Gemini/5_16c_local_first_routing_decision.txt">Exact code TXT</a> · source SHA-256: <code>227e64091e8a12ffc87ed846eb17c57caa350e5bd44d64b74e85b48bae6f74d3</code></p><details><summary>Read the exact code</summary><pre>        if q.get(&#x27;isBlurry&#x27;) or q.get(&#x27;isTooDark&#x27;) or q.get(&#x27;isTooBright&#x27;) or q.get(&#x27;hasUsableResolution&#x27;) is False:
+            reasons.append(&#x27;image_quality_limits_assessment&#x27;)
+        # Colour/shape/parts are optional. No guessed absence or fallback for an unseen port.
+        views.append({&#x27;imageIndex&#x27;: image.get(&#x27;imageIndex&#x27;), &#x27;status&#x27;: status,
+                      &#x27;itemSummary&#x27;: item_summary(image, yolo, obj, confident_cnn, agree),
+                      &#x27;agreement&#x27;: &#x27;agree&#x27; if agree else &#x27;disagree&#x27; if yolo and confident_cnn else &#x27;not_assessable&#x27;})
+    if not images:
+        reasons.append(&#x27;local_assessment_incomplete&#x27;)
+    if len(observed_types) &gt; 1:
+        reasons.append(&#x27;cross_photo_object_disagreement&#x27;)
+    reasons = list(dict.fromkeys(reasons))
+    return {&#x27;policyVersion&#x27;: POLICY, &#x27;thresholds&#x27;: limits, &#x27;fallbackRequired&#x27;: bool(reasons),
+            &#x27;fallbackReasons&#x27;: reasons, &#x27;warnings&#x27;: list(dict.fromkeys(warnings)), &#x27;views&#x27;: views,
+            &#x27;status&#x27;: &#x27;needs_review&#x27; if reasons or warnings else &#x27;local_evidence_sufficient&#x27;,
+            &#x27;adminReviewRequired&#x27;: True, &#x27;authenticityVerified&#x27;: False}
+</pre></details></figure>
+<figure class="codefigure" data-search="local_first_gemini localrouting services/api/src/modules/listing/itemassessment.service.js"><h3>Figure 5.17 — Freshness and routing validation</h3><p><code>services/api/src/modules/listing/itemAssessment.service.js</code><br>Function: <b>localRouting</b> · exact lines <b>34–45</b></p><a href="Chapter_5/Local_First_Gemini/5_17_freshness_and_routing_validation.png"><img loading="lazy" src="Chapter_5/Local_First_Gemini/5_17_freshness_and_routing_validation.png" alt="Figure 5.17. The API rejects outdated or incomplete local evidence before reusing a saved routing decision. Source: itemAssessment.service.js, lines 34-45."></a><figcaption>Figure 5.17. The API rejects outdated or incomplete local evidence before reusing a saved routing decision. Source: itemAssessment.service.js, lines 34-45.</figcaption><p><a href="Chapter_5/Local_First_Gemini/5_17_freshness_and_routing_validation.txt">Exact code TXT</a> · source SHA-256: <code>53a2befaf6652ac8e5cdc8fa7bd0431cf14f826ba5d43f6d7202e6eafa652168</code></p><details><summary>Read the exact code</summary><pre>export function localRouting(listing, current) {
+  const decision = fields(listing).localDecision;
+  if (!current || listing.itemVerification?.assessmentContext?.inputKey !== current.inputKey ||
+      current.runtimeKey &amp;&amp; fields(listing).modelSignature &amp;&amp; current.runtimeKey !== fields(listing).modelSignature) {
+    return { fallbackRequired: true, fallbackReasons: [&#x27;local_assessment_outdated&#x27;], policyVersion: LOCAL_POLICY, localCurrent: false };
+  }
+  if (decision?.policyVersion !== LOCAL_POLICY || typeof decision?.fallbackRequired !== &#x27;boolean&#x27; ||
+      !Array.isArray(decision.fallbackReasons) || decision.fallbackRequired &amp;&amp; decision.fallbackReasons.length === 0) {
+    return { fallbackRequired: true, fallbackReasons: [&#x27;local_assessment_incomplete&#x27;], policyVersion: LOCAL_POLICY, localCurrent: false };
+  }
+  return { ...decision, localCurrent: true };
+}
+</pre></details></figure>
+<figure class="codefigure" data-search="local_first_gemini assesslocally — inference and persistence services/api/src/modules/listing/itemassessment.service.js"><h3>Figure 5.18a — Local assessment persistence</h3><p><code>services/api/src/modules/listing/itemAssessment.service.js</code><br>Function: <b>assessLocally — inference and persistence</b> · exact lines <b>61–83</b></p><a href="Chapter_5/Local_First_Gemini/5_18a_local_assessment_persistence.png"><img loading="lazy" src="Chapter_5/Local_First_Gemini/5_18a_local_assessment_persistence.png" alt="Figure 5.18a. Owned upload bytes are assessed locally; evidence is saved against the listing version and a bounded history is retained. Source: itemAssessment.service.js, lines 61-83."></a><figcaption>Figure 5.18a. Owned upload bytes are assessed locally; evidence is saved against the listing version and a bounded history is retained. Source: itemAssessment.service.js, lines 61-83.</figcaption><p><a href="Chapter_5/Local_First_Gemini/5_18a_local_assessment_persistence.txt">Exact code TXT</a> · source SHA-256: <code>53a2befaf6652ac8e5cdc8fa7bd0431cf14f826ba5d43f6d7202e6eafa652168</code></p><details><summary>Read the exact code</summary><pre>    operation = (async () =&gt; {
+      const images = await uploadService.readOwnedReferences({ authId: listing.ownerId }, listing.images, [&#x27;listing_image&#x27;]);
+      return aiClient.verifyItem({ images, category: listing.category, subcategory: listing.subcategory,
+        condition: listing.condition, listingType: listing.listingType, productType: current.productType });
+    })();
+    inFlight.set(key, operation);
+    operation.finally(() =&gt; inFlight.delete(key)).catch(() =&gt; {});
+  }
+  let result;
+  try { result = await operation; }
+  catch { result = { outcome: &#x27;unavailable&#x27;, accepted: false, reasons: [&#x27;Local inference unavailable; administrator review remains available&#x27;] }; }
+  const checkedAt = new Date();
+  const verification = { ...result, assessmentContext: { inputKey: current.inputKey, policyVersion: LOCAL_POLICY, checkedAt } };
+  const historical = structuredClone(verification);
+  for (const image of historical.extracted_fields?.images ?? []) {
+    delete image.annotatedImageJpeg;
+    if (image.attributeCnn) {
+      delete image.attributeCnn.inputCropJpeg;
+      for (const cam of image.attributeCnn.gradCam ?? []) delete cam.imageJpeg;
+    }
+  }
+  const history = { checkedAt, images: [...listing.images], category: listing.category,
+    subcategory: listing.subcategory, condition: listing.condition, result: historical };
+</pre></details></figure>
+<figure class="codefigure" data-search="local_first_gemini assesslocally — inference and persistence services/api/src/modules/listing/itemassessment.service.js"><h3>Figure 5.18b — Local assessment persistence</h3><p><code>services/api/src/modules/listing/itemAssessment.service.js</code><br>Function: <b>assessLocally — inference and persistence</b> · exact lines <b>84–88</b></p><a href="Chapter_5/Local_First_Gemini/5_18b_local_assessment_persistence.png"><img loading="lazy" src="Chapter_5/Local_First_Gemini/5_18b_local_assessment_persistence.png" alt="Figure 5.18b. Owned upload bytes are assessed locally; evidence is saved against the listing version and a bounded history is retained. Source: itemAssessment.service.js, lines 84-88."></a><figcaption>Figure 5.18b. Owned upload bytes are assessed locally; evidence is saved against the listing version and a bounded history is retained. Source: itemAssessment.service.js, lines 84-88.</figcaption><p><a href="Chapter_5/Local_First_Gemini/5_18b_local_assessment_persistence.txt">Exact code TXT</a> · source SHA-256: <code>53a2befaf6652ac8e5cdc8fa7bd0431cf14f826ba5d43f6d7202e6eafa652168</code></p><details><summary>Read the exact code</summary><pre>  if (persist) {
+    const saved = await ListingModel.findOneAndUpdate({ _id: listing._id, updatedAt: listing.updatedAt, deletedAt: null },
+      { $set: { itemVerification: verification }, $push: { itemVerificationHistory: { $each: [history], $slice: -10 } } }, { new: true });
+    if (!saved) {
+      const fresh = await ListingModel.findById(listing._id);
+</pre></details></figure>
+<figure class="codefigure" data-search="local_first_gemini enqueueitemvision services/api/src/modules/listing/itemvision.service.js"><h3>Figure 5.19a — Explicit conditional cloud fallback</h3><p><code>services/api/src/modules/listing/itemVision.service.js</code><br>Function: <b>enqueueItemVision</b> · exact lines <b>108–127</b></p><a href="Chapter_5/Local_First_Gemini/5_19a_explicit_conditional_cloud_fallback.png"><img loading="lazy" src="Chapter_5/Local_First_Gemini/5_19a_explicit_conditional_cloud_fallback.png" alt="Figure 5.19a. Gemini jobs require an explicit review request bound to the current input snapshot and an unresolved local fallback requirement. Source: itemVision.service.js, lines 108-127."></a><figcaption>Figure 5.19a. Gemini jobs require an explicit review request bound to the current input snapshot and an unresolved local fallback requirement. Source: itemVision.service.js, lines 108-127.</figcaption><p><a href="Chapter_5/Local_First_Gemini/5_19a_explicit_conditional_cloud_fallback.txt">Exact code TXT</a> · source SHA-256: <code>67d113b1cfa683d888a64cc4f3a3d7eb2d705ecd8032b2eba59dff43cb70a9ed</code></p><details><summary>Read the exact code</summary><pre>export async function enqueueItemVision(listing, { retry = false, interactive = false, requestedBy } = {}) {
+  const before = await snapshot(listing);
+  if (!before) return itemVisionSummary(listing, { checkConfiguration: false });
+  const previous = await ItemVisionJobModel.findById(jobId(listing, before.key)).select(&#x27;requestedBy requestedAt&#x27;).lean();
+  // Neither submission nor a recovery sweep is permission to send photos to Gemini.
+  // Existing choices apply only to exactly the same bound input/model snapshot.
+  if (!requestedBy &amp;&amp; (!previous?.requestedBy || !previous?.requestedAt)) {
+    return itemVisionSummary(listing, { checkConfiguration: false });
+  }
+  if (listing.listingType === &#x27;physical&#x27; &amp;&amp; await snapshot(listing)) listing = await assessLocally(listing);
+  const current = await snapshot(listing);
+  if (!current || listing.listingType !== &#x27;physical&#x27;) return itemVisionSummary(listing, { checkConfiguration: false });
+  if (!requestedBy &amp;&amp; current.key !== before.key) return itemVisionSummary(listing, { checkConfiguration: false });
+  if (!localRouting(listing, current).fallbackRequired) {
+    await ItemVisionJobModel.updateMany({ listingId: listing.publicId, state: &#x27;queued&#x27; }, { $set: { state: &#x27;stale&#x27; } });
+    return itemVisionSummary(listing, { checkConfiguration: false });
+  }
+  const id = jobId(listing, current.key);
+  try {
+    await ItemVisionJobModel.updateOne({ _id: id }, { $setOnInsert: { listingId: listing.publicId, snapshot: current.key,
+</pre></details></figure>
+<figure class="codefigure" data-search="local_first_gemini enqueueitemvision services/api/src/modules/listing/itemvision.service.js"><h3>Figure 5.19b — Explicit conditional cloud fallback</h3><p><code>services/api/src/modules/listing/itemVision.service.js</code><br>Function: <b>enqueueItemVision</b> · exact lines <b>128–139</b></p><a href="Chapter_5/Local_First_Gemini/5_19b_explicit_conditional_cloud_fallback.png"><img loading="lazy" src="Chapter_5/Local_First_Gemini/5_19b_explicit_conditional_cloud_fallback.png" alt="Figure 5.19b. Gemini jobs require an explicit review request bound to the current input snapshot and an unresolved local fallback requirement. Source: itemVision.service.js, lines 128-139."></a><figcaption>Figure 5.19b. Gemini jobs require an explicit review request bound to the current input snapshot and an unresolved local fallback requirement. Source: itemVision.service.js, lines 128-139.</figcaption><p><a href="Chapter_5/Local_First_Gemini/5_19b_explicit_conditional_cloud_fallback.txt">Exact code TXT</a> · source SHA-256: <code>67d113b1cfa683d888a64cc4f3a3d7eb2d705ecd8032b2eba59dff43cb70a9ed</code></p><details><summary>Read the exact code</summary><pre>      model: VISION_MODEL, promptVersion: VISION_CONTRACT, state: env.geminiItemReviewEnabled ? &#x27;queued&#x27; : &#x27;unavailable&#x27;,
+      reason: env.geminiItemReviewEnabled ? undefined : &#x27;not_enabled&#x27;,
+      fallbackReasons: localRouting(listing, current).fallbackReasons, routingPolicy: localRouting(listing, current).policyVersion,
+      requestedBy: requestedBy ?? previous.requestedBy, requestedAt: new Date(),
+      nextAt: new Date(), attempts: 0 } }, { upsert: true });
+  } catch (error) { if (error.code !== 11000) throw error; }
+  if (requestedBy) await ItemVisionJobModel.updateOne({ _id: id, requestedBy: { $exists: false } },
+    { $set: { requestedBy, requestedAt: new Date() } });
+  if (interactive) await ItemVisionJobModel.updateOne({ _id: id, state: &#x27;queued&#x27; }, { $set: { priority: 1 } });
+  if (retry &amp;&amp; env.geminiItemReviewEnabled) await ItemVisionJobModel.updateOne({ _id: id, state: { $in: [&#x27;unavailable&#x27;, &#x27;stale&#x27;] } },
+    { $set: { state: &#x27;queued&#x27;, attempts: 0, priority: interactive ? 1 : 0, nextAt: new Date() }, $unset: { reason: 1 } });
+  return itemVisionSummary(listing, { checkConfiguration: false });
+</pre></details></figure>
+<figure class="codefigure" data-search="local_first_gemini retryitemvision services/api/src/modules/listing/itemvision.service.js"><h3>Figure 5.20 — Administrator fallback permission</h3><p><code>services/api/src/modules/listing/itemVision.service.js</code><br>Function: <b>retryItemVision</b> · exact lines <b>141–151</b></p><a href="Chapter_5/Local_First_Gemini/5_20_administrator_fallback_permission.png"><img loading="lazy" src="Chapter_5/Local_First_Gemini/5_20_administrator_fallback_permission.png" alt="Figure 5.20. Only an authenticated administrator can request the item-vision fallback for an eligible listing. Source: itemVision.service.js, lines 141-151."></a><figcaption>Figure 5.20. Only an authenticated administrator can request the item-vision fallback for an eligible listing. Source: itemVision.service.js, lines 141-151.</figcaption><p><a href="Chapter_5/Local_First_Gemini/5_20_administrator_fallback_permission.txt">Exact code TXT</a> · source SHA-256: <code>67d113b1cfa683d888a64cc4f3a3d7eb2d705ecd8032b2eba59dff43cb70a9ed</code></p><details><summary>Read the exact code</summary><pre>export async function retryItemVision(id, intent = &#x27;retry&#x27;, identity) {
+  if (!identity?.authId || !identity.roles?.includes(&#x27;admin&#x27;)) throw new AppError(&#x27;Administrator access is required.&#x27;, 403, &#x27;FORBIDDEN&#x27;);
+  const listing = await ListingModel.findOne({ publicId: id });
+  if (!listing) throw new AppError(&#x27;Listing not found&#x27;, 404, &#x27;NOT_FOUND&#x27;);
+  if (listing.deletedAt || listing.listingType !== &#x27;physical&#x27; || listing.status === &#x27;draft&#x27;) throw new AppError(&#x27;Submit an item listing before requesting review&#x27;, 409, &#x27;ITEM_REVIEW_NOT_AVAILABLE&#x27;);
+  const current = await itemVisionSummary(listing, { checkConfiguration: false });
+  if (current?.state === &#x27;ready&#x27; || current?.state === &#x27;not_required&#x27;) return current;
+  const problem = await configurationProblem();
+  if (problem) return { state: &#x27;unavailable&#x27;, reason: problem, canRequest: false, availability: { ready: false, reason: problem } };
+  return enqueueItemVision(listing, { retry: intent === &#x27;retry&#x27; || current?.reason === &#x27;not_checked&#x27;, interactive: true, requestedBy: identity.authId });
+}
+</pre></details></figure>
+<figure class="codefigure" data-search="visible_description load_model services/ai/app/services/item_description.py"><h3>Figure 5.21 — Separate local description model</h3><p><code>services/ai/app/services/item_description.py</code><br>Function: <b>load_model</b> · exact lines <b>82–91</b></p><a href="Chapter_5/Visible_Description/5_21_separate_local_description_model.png"><img loading="lazy" src="Chapter_5/Visible_Description/5_21_separate_local_description_model.png" alt="Figure 5.21. A locally cached Florence-2 model and processor are loaded without network downloads or remote model code. Source: item_description.py, lines 82-91."></a><figcaption>Figure 5.21. A locally cached Florence-2 model and processor are loaded without network downloads or remote model code. Source: item_description.py, lines 82-91.</figcaption><p class=note>Florence-2 is pretrained caption generation, not the project-trained multi-head CNN. Cite this distinction in the methodology.</p><p><a href="Chapter_5/Visible_Description/5_21_separate_local_description_model.txt">Exact code TXT</a> · source SHA-256: <code>311684b149d998265b9df6cd9f930a0a2eb5271de52f4a18269ee3502af57808</code></p><details><summary>Read the exact code</summary><pre>@lru_cache(maxsize=1)
+def load_model(path, version):
+    import torch
+    from transformers import AutoProcessor, Florence2ForConditionalGeneration
+    processor = AutoProcessor.from_pretrained(path, local_files_only=True, trust_remote_code=False, use_fast=False)
+    model = Florence2ForConditionalGeneration.from_pretrained(path, local_files_only=True,
+        trust_remote_code=False, use_safetensors=True, dtype=torch.float32,
+        attn_implementation=&#x27;eager&#x27;).to(&#x27;cpu&#x27;).eval()
+    model.generation_config.early_stopping = False
+    return processor, model
+</pre></details></figure>
+<figure class="codefigure" data-search="visible_description describe — generation services/ai/app/services/item_description.py"><h3>Figure 5.22 — Visible-description generation</h3><p><code>services/ai/app/services/item_description.py</code><br>Function: <b>describe — generation</b> · exact lines <b>179–198</b></p><a href="Chapter_5/Visible_Description/5_22_visible_description_generation.png"><img loading="lazy" src="Chapter_5/Visible_Description/5_22_visible_description_generation.png" alt="Figure 5.22. The local caption model generates a bounded description from the selected crop and extracts explicitly mentioned visual traits. Source: item_description.py, lines 179-198."></a><figcaption>Figure 5.22. The local caption model generates a bounded description from the selected crop and extracts explicitly mentioned visual traits. Source: item_description.py, lines 179-198.</figcaption><p class=note>These descriptive traits are not calibrated CNN attribute probabilities.</p><p><a href="Chapter_5/Visible_Description/5_22_visible_description_generation.txt">Exact code TXT</a> · source SHA-256: <code>311684b149d998265b9df6cd9f930a0a2eb5271de52f4a18269ee3502af57808</code></p><details><summary>Read the exact code</summary><pre>            import torch
+            processor, model = load_model(str(directory()), state[&#x27;modelVersion&#x27;])
+            if deadline is not None and time.monotonic() &gt;= deadline:
+                return {**result, &#x27;status&#x27;: &#x27;not_assessed&#x27;, &#x27;reason&#x27;: &#x27;description_budget_reached&#x27;}
+            photo = Image.fromarray(crop[:, :, ::-1]).convert(&#x27;RGB&#x27;)
+            photo.thumbnail((768, 768))
+            inputs = processor(text=TASK, images=photo, return_tensors=&#x27;pt&#x27;)
+            remaining = max(.1, min(6., deadline - time.monotonic())) if deadline is not None else 6.
+            with torch.inference_mode():
+                output = model.generate(**inputs, max_new_tokens=96, do_sample=False, num_beams=1, max_time=remaining)
+            generated = processor.batch_decode(output, skip_special_tokens=False)[0]
+            caption = processor.post_process_generation(generated, task=TASK, image_size=photo.size).get(TASK, &#x27;&#x27;)
+            if not isinstance(caption, str):
+                raise ValueError(&#x27;Unexpected local description output&#x27;)
+            result.update(caption_traits(caption), status=&#x27;ready&#x27;, modelVersion=state[&#x27;modelVersion&#x27;],
+                caption=caption[:1200], cropBox=box, confidenceMeaning=&#x27;generated_description_not_calibrated_probability&#x27;,
+                inferenceMs=round((time.monotonic() - started) * 1000), cacheHit=False)
+        finally:
+            INFERENCE_LOCK.release()
+        with CACHE_LOCK:
+</pre></details></figure>
+<figure class="codefigure" data-search="flutter_owner_admin itemverificationpanel.build apps/renthub_flutter/lib/features/live/live_item_verification_panel.dart"><h3>Figure 5.23 — Owner evidence integration</h3><p><code>apps/renthub_flutter/lib/features/live/live_item_verification_panel.dart</code><br>Function: <b>ItemVerificationPanel.build</b> · exact lines <b>27–41</b></p><a href="Chapter_5/Flutter_Owner_Admin/5_23_owner_evidence_integration.png"><img loading="lazy" src="Chapter_5/Flutter_Owner_Admin/5_23_owner_evidence_integration.png" alt="Figure 5.23. Physical listings with a local decision reuse the shared evidence panel while hiding cloud fallback controls. Source: live_item_verification_panel.dart, lines 27-41."></a><figcaption>Figure 5.23. Physical listings with a local decision reuse the shared evidence panel while hiding cloud fallback controls. Source: live_item_verification_panel.dart, lines 27-41.</figcaption><p><a href="Chapter_5/Flutter_Owner_Admin/5_23_owner_evidence_integration.txt">Exact code TXT</a> · source SHA-256: <code>6378478226dc640e21ce184da67a9df4313f863210803cb1ade6f8b9d05989a4</code></p><details><summary>Read the exact code</summary><pre>  Widget build(BuildContext context) {
+    if (listing.isService) return const SizedBox.shrink();
+    final fields = listing.itemVerification[&#x27;extracted_fields&#x27;];
+    if (fields is Map &amp;&amp; fields[&#x27;localDecision&#x27;] is Map) {
+      return LocalAiEvidencePanel(
+          verification: listing.itemVerification,
+          photos: listing.images,
+          fallback: listing.itemVisionReview,
+          showFallback: false,
+          category: listing.category,
+          selectedPhotoIndex: selectedPhotoIndex);
+    }
+    final summary = forAdminReview
+        ? AdminItemPhotoSummary(listing)
+        : ItemPhotoSummary(listing);
+</pre></details></figure>
+<figure class="codefigure" data-search="flutter_owner_admin _appearancedetails._labels apps/renthub_flutter/lib/features/live/local_ai_evidence_panel.dart"><h3>Figure 5.24a — Displayed attribute provenance</h3><p><code>apps/renthub_flutter/lib/features/live/local_ai_evidence_panel.dart</code><br>Function: <b>_AppearanceDetails._labels</b> · exact lines <b>215–240</b></p><a href="Chapter_5/Flutter_Owner_Admin/5_24a_displayed_attribute_provenance.png"><img loading="lazy" src="Chapter_5/Flutter_Owner_Admin/5_24a_displayed_attribute_provenance.png" alt="Figure 5.24a. Visible-description traits are preferred when present; otherwise the UI uses valid supported CNN attribute outputs. Source: local_ai_evidence_panel.dart, lines 215-240."></a><figcaption>Figure 5.24a. Visible-description traits are preferred when present; otherwise the UI uses valid supported CNN attribute outputs. Source: local_ai_evidence_panel.dart, lines 215-240.</figcaption><p class=note>A visible colour value can come from the caption model. Do not label this combined UI as CNN-only.</p><p><a href="Chapter_5/Flutter_Owner_Admin/5_24a_displayed_attribute_provenance.txt">Exact code TXT</a> · source SHA-256: <code>4e760d0e8cf5ca86b532412c10f66b4471bfed031b0dc16adab9dc52ca3c327d</code></p><details><summary>Read the exact code</summary><pre>  List&lt;String&gt; _labels(String key, String head) {
+    if (description[&#x27;status&#x27;] == &#x27;ready&#x27; &amp;&amp; description[key] is List) {
+      final values = (description[key] as List)
+          .whereType&lt;String&gt;()
+          .where((label) =&gt; label.trim().isNotEmpty &amp;&amp; label.length &lt;= 80)
+          .take(8)
+          .map((label) =&gt; _words(label).trim())
+          .toSet()
+          .toList();
+      if (values.isNotEmpty) return values;
+    }
+    if (cnn[&#x27;status&#x27;] != &#x27;ready&#x27; ||
+        (key == &#x27;colours&#x27; &amp;&amp; cnn[&#x27;foregroundStatus&#x27;] == &#x27;not_established&#x27;)) {
+      return const [];
+    }
+    final check = _map(cnn[&#x27;attributeChecks&#x27;])[head];
+    if (check != null &amp;&amp; check != &#x27;identified&#x27;) return const [];
+    final supported = _map(cnn[&#x27;supportedAttributes&#x27;])[head];
+    return {
+      for (final row in _rows(cnn[key]))
+        if (row[&#x27;label&#x27;] is String &amp;&amp;
+            (row[&#x27;label&#x27;] as String).trim().isNotEmpty &amp;&amp;
+            (row[&#x27;state&#x27;] == null || row[&#x27;state&#x27;] == &#x27;visible&#x27;) &amp;&amp;
+            row[&#x27;confidence&#x27;] is num &amp;&amp;
+            (row[&#x27;confidence&#x27;] as num).isFinite &amp;&amp;
+            (row[&#x27;confidence&#x27;] as num) &gt;= 0 &amp;&amp;
+</pre></details></figure>
+<figure class="codefigure" data-search="flutter_owner_admin _appearancedetails._labels apps/renthub_flutter/lib/features/live/local_ai_evidence_panel.dart"><h3>Figure 5.24b — Displayed attribute provenance</h3><p><code>apps/renthub_flutter/lib/features/live/local_ai_evidence_panel.dart</code><br>Function: <b>_AppearanceDetails._labels</b> · exact lines <b>241–243</b></p><a href="Chapter_5/Flutter_Owner_Admin/5_24b_displayed_attribute_provenance.png"><img loading="lazy" src="Chapter_5/Flutter_Owner_Admin/5_24b_displayed_attribute_provenance.png" alt="Figure 5.24b. Visible-description traits are preferred when present; otherwise the UI uses valid supported CNN attribute outputs. Source: local_ai_evidence_panel.dart, lines 241-243."></a><figcaption>Figure 5.24b. Visible-description traits are preferred when present; otherwise the UI uses valid supported CNN attribute outputs. Source: local_ai_evidence_panel.dart, lines 241-243.</figcaption><p class=note>A visible colour value can come from the caption model. Do not label this combined UI as CNN-only.</p><p><a href="Chapter_5/Flutter_Owner_Admin/5_24b_displayed_attribute_provenance.txt">Exact code TXT</a> · source SHA-256: <code>4e760d0e8cf5ca86b532412c10f66b4471bfed031b0dc16adab9dc52ca3c327d</code></p><details><summary>Read the exact code</summary><pre>            (row[&#x27;confidence&#x27;] as num) &lt;= 1 &amp;&amp;
+            (supported is! List || supported.contains(row[&#x27;label&#x27;])))
+          _words(row[&#x27;label&#x27;]).trim(),
+</pre></details></figure>
+<figure class="codefigure" data-search="flutter_owner_admin localaievidencepanel._photo apps/renthub_flutter/lib/features/live/local_ai_evidence_panel.dart"><h3>Figure 5.25a — Boxes, CNN crops and heatmaps</h3><p><code>apps/renthub_flutter/lib/features/live/local_ai_evidence_panel.dart</code><br>Function: <b>LocalAiEvidencePanel._photo</b> · exact lines <b>118–143</b></p><a href="Chapter_5/Flutter_Owner_Admin/5_25a_boxes_cnn_crops_and_heatmaps.png"><img loading="lazy" src="Chapter_5/Flutter_Owner_Admin/5_25a_boxes_cnn_crops_and_heatmaps.png" alt="Figure 5.25a. The shared Flutter evidence panel displays saved YOLO annotations, CNN input crops and Grad-CAM overlays. Source: local_ai_evidence_panel.dart, lines 118-143."></a><figcaption>Figure 5.25a. The shared Flutter evidence panel displays saved YOLO annotations, CNN input crops and Grad-CAM overlays. Source: local_ai_evidence_panel.dart, lines 118-143.</figcaption><p><a href="Chapter_5/Flutter_Owner_Admin/5_25a_boxes_cnn_crops_and_heatmaps.txt">Exact code TXT</a> · source SHA-256: <code>4e760d0e8cf5ca86b532412c10f66b4471bfed031b0dc16adab9dc52ca3c327d</code></p><details><summary>Read the exact code</summary><pre>                        for (final row in detections.take(5))
+                          Text(
+                              &#x27;YOLO: ${_words(row[&#x27;label&#x27;])} · ${_score(row[&#x27;confidence&#x27;])}&#x27;),
+                        if (_map(verification[&#x27;extracted_fields&#x27;] ??
+                                    verification[&#x27;extractedFields&#x27;])[
+                                &#x27;syntheticRiskOnly&#x27;] ==
+                            true)
+                          const Text(
+                              &#x27;Photo-risk performance on real listing photos is not established.&#x27;),
+                        if (image[&#x27;annotatedImageJpeg&#x27;] is String)
+                          _EvidenceImage(
+                              encoded: image[&#x27;annotatedImageJpeg&#x27;],
+                              label: &#x27;Detected item regions&#x27;),
+                        if (cnn[&#x27;inputCropJpeg&#x27;] is String)
+                          _EvidenceImage(
+                              encoded: cnn[&#x27;inputCropJpeg&#x27;],
+                              label: cnn[&#x27;status&#x27;] == &#x27;ready&#x27;
+                                  ? &#x27;CNN input&#x27;
+                                  : &#x27;Prepared item crop&#x27;),
+                        if (_rows(cnn[&#x27;gradCam&#x27;]).isNotEmpty) ...[
+                          const Text(
+                              &#x27;Highlights show areas used by the model.&#x27;),
+                          for (final row in _rows(cnn[&#x27;gradCam&#x27;]))
+                            if (row[&#x27;imageJpeg&#x27;] is String)
+                              _EvidenceImage(
+                                  encoded: row[&#x27;imageJpeg&#x27;],
+</pre></details></figure>
+<figure class="codefigure" data-search="flutter_owner_admin localaievidencepanel._photo apps/renthub_flutter/lib/features/live/local_ai_evidence_panel.dart"><h3>Figure 5.25b — Boxes, CNN crops and heatmaps</h3><p><code>apps/renthub_flutter/lib/features/live/local_ai_evidence_panel.dart</code><br>Function: <b>LocalAiEvidencePanel._photo</b> · exact lines <b>144–149</b></p><a href="Chapter_5/Flutter_Owner_Admin/5_25b_boxes_cnn_crops_and_heatmaps.png"><img loading="lazy" src="Chapter_5/Flutter_Owner_Admin/5_25b_boxes_cnn_crops_and_heatmaps.png" alt="Figure 5.25b. The shared Flutter evidence panel displays saved YOLO annotations, CNN input crops and Grad-CAM overlays. Source: local_ai_evidence_panel.dart, lines 144-149."></a><figcaption>Figure 5.25b. The shared Flutter evidence panel displays saved YOLO annotations, CNN input crops and Grad-CAM overlays. Source: local_ai_evidence_panel.dart, lines 144-149.</figcaption><p><a href="Chapter_5/Flutter_Owner_Admin/5_25b_boxes_cnn_crops_and_heatmaps.txt">Exact code TXT</a> · source SHA-256: <code>4e760d0e8cf5ca86b532412c10f66b4471bfed031b0dc16adab9dc52ca3c327d</code></p><details><summary>Read the exact code</summary><pre>                                  label:
+                                      &#x27;Model highlights: ${_words(row[&#x27;label&#x27;])}&#x27;),
+                        ],
+                      ]),
+                ]))
+      ],
+</pre></details></figure>
+<figure class="codefigure" data-search="flutter_owner_admin _adminitemvisionpanelstate.build apps/renthub_flutter/lib/features/live/admin_item_vision_panel.dart"><h3>Figure 5.26 — Administrator Gemini control</h3><p><code>apps/renthub_flutter/lib/features/live/admin_item_vision_panel.dart</code><br>Function: <b>_AdminItemVisionPanelState.build</b> · exact lines <b>220–245</b></p><a href="Chapter_5/Flutter_Owner_Admin/5_26_administrator_gemini_control.png"><img loading="lazy" src="Chapter_5/Flutter_Owner_Admin/5_26_administrator_gemini_control.png" alt="Figure 5.26. The administrator sees Use Gemini only when fallback is required and must explicitly choose it before requesting the review. Source: admin_item_vision_panel.dart, lines 220-245."></a><figcaption>Figure 5.26. The administrator sees Use Gemini only when fallback is required and must explicitly choose it before requesting the review. Source: admin_item_vision_panel.dart, lines 220-245.</figcaption><p><a href="Chapter_5/Flutter_Owner_Admin/5_26_administrator_gemini_control.txt">Exact code TXT</a> · source SHA-256: <code>7a3c5a7d7444f8476fa2e6ee5503b8ef0d2a222d9867c7abce25a32fe9a89de4</code></p><details><summary>Read the exact code</summary><pre>  Widget build(BuildContext context) {
+    final c = context.watch&lt;LiveRentHubController?&gt;();
+    final accessible = account == null || c?.accountGeneration == account;
+    if (!accessible) return const Text(&#x27;Review unavailable for this account.&#x27;);
+    if (review[&#x27;state&#x27;] == &#x27;not_required&#x27; ||
+        review[&#x27;routing&#x27;] is Map &amp;&amp;
+            review[&#x27;routing&#x27;][&#x27;fallbackRequired&#x27;] == false) {
+      return const SizedBox.shrink();
+    }
+    if (!optedIn) {
+      if (review[&#x27;routing&#x27;] is! Map ||
+          review[&#x27;routing&#x27;][&#x27;fallbackRequired&#x27;] != true) {
+        return const SizedBox.shrink();
+      }
+      return Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+              icon: const Icon(Icons.auto_awesome_outlined),
+              label: const Text(&#x27;Use Gemini&#x27;),
+              onPressed: !allowed(c)
+                  ? null
+                  : () {
+                      setState(() =&gt; optedIn = true);
+                      refresh(ensure: true);
+                    }));
+    }
+</pre></details></figure>
+<figure class="codefigure" data-search="local_storage assertstoragereadable services/api/src/integrations/storageadapter.js"><h3>Figure 5.27 — Provider-aware storage guard</h3><p><code>services/api/src/integrations/storageAdapter.js</code><br>Function: <b>assertStorageReadable</b> · exact lines <b>11–17</b></p><a href="Chapter_5/Local_Storage/5_27_provider_aware_storage_guard.png"><img loading="lazy" src="Chapter_5/Local_Storage/5_27_provider_aware_storage_guard.png" alt="Figure 5.27. Each asset retains its provider; local mode blocks remote reads before a cloud storage request is attempted. Source: storageAdapter.js, lines 11-17."></a><figcaption>Figure 5.27. Each asset retains its provider; local mode blocks remote reads before a cloud storage request is attempted. Source: storageAdapter.js, lines 11-17.</figcaption><p><a href="Chapter_5/Local_Storage/5_27_provider_aware_storage_guard.txt">Exact code TXT</a> · source SHA-256: <code>baa6bd17693f86d7834d71f57bf463515fe915d4c26543e40e5a52f244897704</code></p><details><summary>Read the exact code</summary><pre>export function assertStorageReadable(provider) {
+  if (![&#x27;local&#x27;, &#x27;firebase&#x27;, &#x27;supabase&#x27;].includes(provider)) {
+    throw new AppError(&#x27;This file has no available storage location&#x27;, 503, &#x27;STORAGE_UNAVAILABLE&#x27;);
+  }
+  if (env.storageMode === &#x27;local&#x27; &amp;&amp; provider !== &#x27;local&#x27;) {
+    throw new AppError(&#x27;This photo is unavailable in local presentation mode&#x27;, 503, &#x27;REMOTE_STORAGE_PAUSED&#x27;);
+  }
+</pre></details></figure>
+<figure class="codefigure" data-search="local_storage localpath services/api/src/integrations/storageadapter.js"><h3>Figure 5.28 — Persistent local path protection</h3><p><code>services/api/src/integrations/storageAdapter.js</code><br>Function: <b>localPath</b> · exact lines <b>33–40</b></p><a href="Chapter_5/Local_Storage/5_28_persistent_local_path_protection.png"><img loading="lazy" src="Chapter_5/Local_Storage/5_28_persistent_local_path_protection.png" alt="Figure 5.28. Local file resolution is constrained to the configured upload root to prevent path traversal. Source: storageAdapter.js, lines 33-40."></a><figcaption>Figure 5.28. Local file resolution is constrained to the configured upload root to prevent path traversal. Source: storageAdapter.js, lines 33-40.</figcaption><p><a href="Chapter_5/Local_Storage/5_28_persistent_local_path_protection.txt">Exact code TXT</a> · source SHA-256: <code>baa6bd17693f86d7834d71f57bf463515fe915d4c26543e40e5a52f244897704</code></p><details><summary>Read the exact code</summary><pre>function localPath(storagePath) {
+  const root = path.resolve(env.uploadDirectory);
+  const resolved = path.resolve(root, storagePath);
+  if (resolved !== root &amp;&amp; !resolved.startsWith(`${root}${path.sep}`)) {
+    throw new Error(&#x27;Invalid storage path&#x27;);
+  }
+  return resolved;
+}
+</pre></details></figure>
+<figure class="codefigure" data-search="local_storage storageadapter.upload; storageadapter.download services/api/src/integrations/storageadapter.js"><h3>Figure 5.29 — Local write and provider-aware read</h3><p><code>services/api/src/integrations/storageAdapter.js</code><br>Function: <b>storageAdapter.upload; storageAdapter.download</b> · exact lines <b>92–115</b></p><a href="Chapter_5/Local_Storage/5_29_local_write_and_provider_aware_read.png"><img loading="lazy" src="Chapter_5/Local_Storage/5_29_local_write_and_provider_aware_read.png" alt="Figure 5.29. Local uploads use exclusive file creation while reads dispatch by the persisted asset provider and return a controlled missing-file error. Source: storageAdapter.js, lines 92-115."></a><figcaption>Figure 5.29. Local uploads use exclusive file creation while reads dispatch by the persisted asset provider and return a controlled missing-file error. Source: storageAdapter.js, lines 92-115.</figcaption><p><a href="Chapter_5/Local_Storage/5_29_local_write_and_provider_aware_read.txt">Exact code TXT</a> · source SHA-256: <code>baa6bd17693f86d7834d71f57bf463515fe915d4c26543e40e5a52f244897704</code></p><details><summary>Read the exact code</summary><pre>    const target = localPath(storagePath);
+    await mkdir(path.dirname(target), { recursive: true });
+    await writeFile(target, buffer, { flag: &#x27;wx&#x27; });
+    return { provider: &#x27;local&#x27;, storagePath };
+  },
+
+  async download(storagePath, provider = env.storageMode) {
+    assertStorageReadable(provider);
+    if (provider === &#x27;firebase&#x27;) {
+      const [buffer] = await bucket().file(storagePath).download();
+      return buffer;
+    }
+    if (provider === &#x27;supabase&#x27;) {
+      const data = assertSupabaseResult(
+        await supabaseBucket().download(storagePath),
+        &#x27;download&#x27;,
+      );
+      return Buffer.from(await data.arrayBuffer());
+    }
+    try { return await readFile(localPath(storagePath)); }
+    catch (error) {
+      if (error.code === &#x27;ENOENT&#x27;) throw new AppError(&#x27;Photo not available on this laptop&#x27;, 404, &#x27;FILE_UNAVAILABLE&#x27;);
+      throw error;
+    }
+</pre></details></figure>
+<figure class="codefigure" data-search="local_storage sendcontent; authenticatelocalpublic services/api/src/modules/upload/upload.controller.js"><h3>Figure 5.30 — Authenticated image delivery</h3><p><code>services/api/src/modules/upload/upload.controller.js</code><br>Function: <b>sendContent; authenticateLocalPublic</b> · exact lines <b>6–24</b></p><a href="Chapter_5/Local_Storage/5_30_authenticated_image_delivery.png"><img loading="lazy" src="Chapter_5/Local_Storage/5_30_authenticated_image_delivery.png" alt="Figure 5.30. Express returns image bytes with private no-store caching for local assets and authenticates local public-photo routes. Source: upload.controller.js, lines 6-24."></a><figcaption>Figure 5.30. Express returns image bytes with private no-store caching for local assets and authenticates local public-photo routes. Source: upload.controller.js, lines 6-24.</figcaption><p><a href="Chapter_5/Local_Storage/5_30_authenticated_image_delivery.txt">Exact code TXT</a> · source SHA-256: <code>8d8b231f943fc6965572b184792c0a3d9daee364b1f5c99346d67851bea4ce78</code></p><details><summary>Read the exact code</summary><pre>async function sendContent(res, asset) {
+  const buffer = await uploadService.read(asset);
+  res.set({
+    &#x27;content-type&#x27;: asset.contentType,
+    &#x27;content-length&#x27;: String(buffer.length),
+    &#x27;content-disposition&#x27;: `inline; filename=&quot;${asset.originalName.replaceAll(&#x27;&quot;&#x27;, &#x27;&#x27;)}&quot;`,
+    &#x27;cache-control&#x27;: asset.visibility === &#x27;public&#x27; &amp;&amp; asset.storageProvider !== &#x27;local&#x27;
+      ? &#x27;public, max-age=31536000, immutable&#x27;
+      : &#x27;private, no-store&#x27;,
+  });
+  return res.send(buffer);
+}
+
+export const uploadController = {
+  authenticateLocalPublic: asyncHandler(async (req, res, next) =&gt; {
+    const asset = await uploadService.getPublic(req.params.id);
+    if (asset.storageProvider === &#x27;local&#x27;) return authenticate(req, res, next);
+    return next();
+  }),
+</pre></details></figure>
+<figure class="codefigure" data-search="local_storage uploadservice.getprivate services/api/src/modules/upload/upload.service.js"><h3>Figure 5.31 — Private evidence authorization</h3><p><code>services/api/src/modules/upload/upload.service.js</code><br>Function: <b>uploadService.getPrivate</b> · exact lines <b>209–220</b></p><a href="Chapter_5/Local_Storage/5_31_private_evidence_authorization.png"><img loading="lazy" src="Chapter_5/Local_Storage/5_31_private_evidence_authorization.png" alt="Figure 5.31. Private upload retrieval checks uploader, administrator and authorized participant access before returning the asset. Source: upload.service.js, lines 209-220."></a><figcaption>Figure 5.31. Private upload retrieval checks uploader, administrator and authorized participant access before returning the asset. Source: upload.service.js, lines 209-220.</figcaption><p><a href="Chapter_5/Local_Storage/5_31_private_evidence_authorization.txt">Exact code TXT</a> · source SHA-256: <code>3560c124b274400c3a6e24e08fc81323a33808669be4fc3b8635ecbe042e18a1</code></p><details><summary>Read the exact code</summary><pre>  async getPrivate(identity, id) {
+    const asset = await UploadAssetModel.findOne({ publicId: id });
+    if (!asset) throw new AppError(&#x27;Upload not found&#x27;, 404, &#x27;NOT_FOUND&#x27;);
+    if (asset.visibility === &#x27;public&#x27;) return asset;
+    const isAdmin = identity.roles?.includes(&#x27;admin&#x27;);
+    const reference = `upload://${asset.publicId}`;
+    if (asset.uploadedBy !== identity.authId &amp;&amp; !isAdmin &amp;&amp;
+        (OWNER_ADMIN_PURPOSES.has(asset.purpose) || !(await participantMayRead(identity, reference)))) {
+      throw new AppError(&#x27;You cannot access this upload&#x27;, 403, &#x27;FORBIDDEN&#x27;);
+    }
+    return asset;
+  },
+</pre></details></figure>
+<figure class="codefigure" data-search="local_storage uploadservice.readownedreferences services/api/src/modules/upload/upload.service.js"><h3>Figure 5.32 — AI and OCR byte bridge</h3><p><code>services/api/src/modules/upload/upload.service.js</code><br>Function: <b>uploadService.readOwnedReferences</b> · exact lines <b>86–104</b></p><a href="Chapter_5/Local_Storage/5_32_ai_and_ocr_byte_bridge.png"><img loading="lazy" src="Chapter_5/Local_Storage/5_32_ai_and_ocr_byte_bridge.png" alt="Figure 5.32. Owned listing references are resolved through their recorded storage provider into image bytes for the existing AI/OCR transport. Source: upload.service.js, lines 86-104."></a><figcaption>Figure 5.32. Owned listing references are resolved through their recorded storage provider into image bytes for the existing AI/OCR transport. Source: upload.service.js, lines 86-104.</figcaption><p><a href="Chapter_5/Local_Storage/5_32_ai_and_ocr_byte_bridge.txt">Exact code TXT</a> · source SHA-256: <code>3560c124b274400c3a6e24e08fc81323a33808669be4fc3b8635ecbe042e18a1</code></p><details><summary>Read the exact code</summary><pre>  async readOwnedReferences(identity, references, purposes) {
+    const stored = (references ?? []).filter(
+      (item) =&gt; item.startsWith(&#x27;upload://&#x27;) || item.startsWith(&#x27;/api/v1/uploads/&#x27;),
+    );
+    if (!stored.length) return [];
+    await this.assertOwnedReferences(identity, stored, purposes);
+    const ids = stored.map((reference) =&gt; reference.match(/UPL-[A-Z0-9]+/i)[0]);
+    const assets = await UploadAssetModel.find({ publicId: { $in: ids } });
+    const byId = new Map(assets.map((asset) =&gt; [asset.publicId, asset]));
+    return Promise.all(ids.map(async (id) =&gt; {
+      const asset = byId.get(id);
+      const buffer = await storageAdapter.download(asset.storagePath, asset.storageProvider ?? null);
+      return {
+        content_base64: buffer.toString(&#x27;base64&#x27;),
+        content_type: asset.contentType,
+        filename: asset.originalName,
+      };
+    }));
+  },
+</pre></details></figure>
+<figure class="codefigure" data-search="local_storage apiclient.downloadbytes apps/renthub_flutter/lib/core/network/api_client.dart"><h3>Figure 5.33a — Flutter protected-image retrieval</h3><p><code>apps/renthub_flutter/lib/core/network/api_client.dart</code><br>Function: <b>ApiClient.downloadBytes</b> · exact lines <b>239–264</b></p><a href="Chapter_5/Local_Storage/5_33a_flutter_protected_image_retrieval.png"><img loading="lazy" src="Chapter_5/Local_Storage/5_33a_flutter_protected_image_retrieval.png" alt="Figure 5.33a. Flutter blocks paused cloud URLs and sends RentHub authentication only to trusted same-origin API downloads. Source: api_client.dart, lines 239-264."></a><figcaption>Figure 5.33a. Flutter blocks paused cloud URLs and sends RentHub authentication only to trusted same-origin API downloads. Source: api_client.dart, lines 239-264.</figcaption><p><a href="Chapter_5/Local_Storage/5_33a_flutter_protected_image_retrieval.txt">Exact code TXT</a> · source SHA-256: <code>f98fb95022a509f193fdef11eced2b588c1254f45ea1a7ea7162ee50bb79467e</code></p><details><summary>Read the exact code</summary><pre>  Future&lt;Uint8List&gt; downloadBytes(String value) async {
+    final target = Uri.parse(absoluteUrl(value));
+    final api = Uri.parse(baseUrl);
+    if (!{&#x27;http&#x27;, &#x27;https&#x27;}.contains(target.scheme)) {
+      throw ApiException(400, &#x27;Unsupported image URL.&#x27;);
+    }
+    final external = target.host != api.host ||
+        target.port != api.port ||
+        target.scheme != api.scheme;
+    if (external) {
+      await _checkStorage();
+      final supabaseHost = target.host.endsWith(&#x27;.supabase.co&#x27;) ||
+          target.host.endsWith(&#x27;.supabase.in&#x27;) ||
+          target.host == _storageStatus?[&#x27;remoteHost&#x27;];
+      if (supabaseHost &amp;&amp;
+          (_storageStatus == null ||
+              _storageStatus?[&#x27;remoteReadsEnabled&#x27;] == false)) {
+        throw ApiException(503, &#x27;Photo unavailable in local presentation mode.&#x27;,
+            code: &#x27;REMOTE_STORAGE_PAUSED&#x27;);
+      }
+    }
+    // Public storage URLs must never receive RentHub session credentials.
+    final trusted = target.scheme == api.scheme &amp;&amp;
+        target.host == api.host &amp;&amp;
+        target.port == api.port &amp;&amp;
+        target.path.startsWith(&#x27;${api.path.replaceAll(RegExp(r&#x27;/+$&#x27;), &#x27;&#x27;)}/&#x27;);
+</pre></details></figure>
+<figure class="codefigure" data-search="local_storage apiclient.downloadbytes apps/renthub_flutter/lib/core/network/api_client.dart"><h3>Figure 5.33b — Flutter protected-image retrieval</h3><p><code>apps/renthub_flutter/lib/core/network/api_client.dart</code><br>Function: <b>ApiClient.downloadBytes</b> · exact lines <b>265–277</b></p><a href="Chapter_5/Local_Storage/5_33b_flutter_protected_image_retrieval.png"><img loading="lazy" src="Chapter_5/Local_Storage/5_33b_flutter_protected_image_retrieval.png" alt="Figure 5.33b. Flutter blocks paused cloud URLs and sends RentHub authentication only to trusted same-origin API downloads. Source: api_client.dart, lines 265-277."></a><figcaption>Figure 5.33b. Flutter blocks paused cloud URLs and sends RentHub authentication only to trusted same-origin API downloads. Source: api_client.dart, lines 265-277.</figcaption><p><a href="Chapter_5/Local_Storage/5_33b_flutter_protected_image_retrieval.txt">Exact code TXT</a> · source SHA-256: <code>f98fb95022a509f193fdef11eced2b588c1254f45ea1a7ea7162ee50bb79467e</code></p><details><summary>Read the exact code</summary><pre>    final token = trusted ? await tokenProvider?.call() : null;
+    final additionalHeaders = trusted
+        ? await headersProvider?.call() ?? const &lt;String, String&gt;{}
+        : const &lt;String, String&gt;{};
+    final headers = &lt;String, String&gt;{
+      &#x27;x-renthub-client&#x27;: _clientDescription,
+      if (token != null) &#x27;authorization&#x27;: &#x27;Bearer $token&#x27;,
+      ...additionalHeaders,
+    };
+    final response = await (downloadClient?.get(target, headers: headers) ??
+        http.get(
+          target,
+          headers: headers,
+</pre></details></figure>
+<figure class="codefigure" data-search="powershell_deployment resolve-renthubstorageprovider; assert-renthubstorageselection apps/renthub_flutter/run-renthub.ps1"><h3>Figure 5.34 — Storage configuration and readiness</h3><p><code>apps/renthub_flutter/run-renthub.ps1</code><br>Function: <b>Resolve-RentHubStorageProvider; Assert-RentHubStorageSelection</b> · exact lines <b>48–60</b></p><a href="Chapter_5/PowerShell_Deployment/5_34_storage_configuration_and_readiness.png"><img loading="lazy" src="Chapter_5/PowerShell_Deployment/5_34_storage_configuration_and_readiness.png" alt="Figure 5.34. The launcher resolves explicit/configured provider selection and checks reused APIs for the matching storage capability. Source: run-renthub.ps1, lines 48-60."></a><figcaption>Figure 5.34. The launcher resolves explicit/configured provider selection and checks reused APIs for the matching storage capability. Source: run-renthub.ps1, lines 48-60.</figcaption><p><a href="Chapter_5/PowerShell_Deployment/5_34_storage_configuration_and_readiness.txt">Exact code TXT</a> · source SHA-256: <code>ce9e0d3fd0ebf56622b5862f90762c0cc549e0b7f87fbb1d0cf1d73ecdd18894</code></p><details><summary>Read the exact code</summary><pre>function Resolve-RentHubStorageProvider {
+    param([string]$ExplicitProvider, [string]$ConfiguredProvider, [string]$LegacyMode)
+    $selected = if ($ExplicitProvider) { $ExplicitProvider } elseif ($ConfiguredProvider) { $ConfiguredProvider } elseif ($LegacyMode) { $LegacyMode } else { &#x27;local&#x27; }
+    if ($selected -notin @(&#x27;local&#x27;, &#x27;supabase&#x27;, &#x27;firebase&#x27;)) { throw &#x27;STORAGE_PROVIDER must be local or supabase (legacy Firebase remains supported).&#x27; }
+    return $selected
+}
+
+function Assert-RentHubStorageSelection {
+    param($Health, [string]$ExpectedProvider)
+    if ($Health.storage.provider -ne $ExpectedProvider -or $Health.capabilities -notcontains &#x27;provider-aware-protected-storage-v1&#x27;) {
+        throw &quot;The running API has different or older storage settings. Restart its original launcher to use $ExpectedProvider storage. No existing process was stopped.&quot;
+    }
+}
+</pre></details></figure>
+<figure class="codefigure" data-search="powershell_deployment sync-renthubandroidconnection apps/renthub_flutter/run-renthub.ps1"><h3>Figure 5.35a — Android USB API forwarding</h3><p><code>apps/renthub_flutter/run-renthub.ps1</code><br>Function: <b>Sync-RentHubAndroidConnection</b> · exact lines <b>194–217</b></p><a href="Chapter_5/PowerShell_Deployment/5_35a_android_usb_api_forwarding.png"><img loading="lazy" src="Chapter_5/PowerShell_Deployment/5_35a_android_usb_api_forwarding.png" alt="Figure 5.35a. The launcher checks the selected Android device and establishes reverse forwarding from the stable phone API port to the selected laptop port. Source: run-renthub.ps1, lines 194-217."></a><figcaption>Figure 5.35a. The launcher checks the selected Android device and establishes reverse forwarding from the stable phone API port to the selected laptop port. Source: run-renthub.ps1, lines 194-217.</figcaption><p><a href="Chapter_5/PowerShell_Deployment/5_35a_android_usb_api_forwarding.txt">Exact code TXT</a> · source SHA-256: <code>ce9e0d3fd0ebf56622b5862f90762c0cc549e0b7f87fbb1d0cf1d73ecdd18894</code></p><details><summary>Read the exact code</summary><pre>function Sync-RentHubAndroidConnection {
+    param([string]$AdbPath, [string]$TargetDevice, [int]$HostPort, [int]$ClientPort = 3000,
+        [ValidateRange(1, 120)][int]$TimeoutSeconds = 15)
+    if (-not $AdbPath) { return &#x27;adb-missing&#x27; }
+    if (-not $TargetDevice -or $TargetDevice.Length -gt 200 -or
+        $TargetDevice -notmatch &#x27;^[A-Za-z0-9_\[\].:][A-Za-z0-9_\[\].:-]*$&#x27;) { return &#x27;invalid-device&#x27; }
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $budget = [Math]::Min(5, $TimeoutSeconds)
+    try { $state = Invoke-RentHubNativeCommand -FilePath $AdbPath -Arguments @(&#x27;-s&#x27;, $TargetDevice, &#x27;get-state&#x27;) -TimeoutSeconds $budget -PreserveChildProcesses }
+    catch [ComponentModel.Win32Exception] {
+        if ($_.Exception.NativeErrorCode -in @(2, 3)) { return &#x27;adb-missing&#x27; }
+        return &#x27;adb-error&#x27;
+    }
+    catch [Management.Automation.PipelineStoppedException] { throw }
+    catch { return &#x27;adb-error&#x27; }
+    if ($state.TimedOut) { return &#x27;adb-timeout&#x27; }
+    if ($state.ExitCode -ne 0 -or $state.Output.Trim() -ne &#x27;device&#x27;) {
+        return Get-RentHubAdbFailureState -Output ($state.Output + &#x27; &#x27; + $state.Error)
+    }
+    $remaining = $TimeoutSeconds - $clock.Elapsed.TotalSeconds
+    if ($remaining -le 0) { return &#x27;forwarding-timeout&#x27; }
+    $budget = [Math]::Min(5, [Math]::Max(1, [int][Math]::Floor($remaining)))
+    try { $result = Invoke-RentHubNativeCommand -FilePath $AdbPath -Arguments @(&#x27;-s&#x27;, $TargetDevice, &#x27;reverse&#x27;, &quot;tcp:$ClientPort&quot;, &quot;tcp:$HostPort&quot;) -TimeoutSeconds $budget -PreserveChildProcesses }
+    catch [Management.Automation.PipelineStoppedException] { throw }
+</pre></details></figure>
+<figure class="codefigure" data-search="powershell_deployment sync-renthubandroidconnection apps/renthub_flutter/run-renthub.ps1"><h3>Figure 5.35b — Android USB API forwarding</h3><p><code>apps/renthub_flutter/run-renthub.ps1</code><br>Function: <b>Sync-RentHubAndroidConnection</b> · exact lines <b>218–236</b></p><a href="Chapter_5/PowerShell_Deployment/5_35b_android_usb_api_forwarding.png"><img loading="lazy" src="Chapter_5/PowerShell_Deployment/5_35b_android_usb_api_forwarding.png" alt="Figure 5.35b. The launcher checks the selected Android device and establishes reverse forwarding from the stable phone API port to the selected laptop port. Source: run-renthub.ps1, lines 218-236."></a><figcaption>Figure 5.35b. The launcher checks the selected Android device and establishes reverse forwarding from the stable phone API port to the selected laptop port. Source: run-renthub.ps1, lines 218-236.</figcaption><p><a href="Chapter_5/PowerShell_Deployment/5_35b_android_usb_api_forwarding.txt">Exact code TXT</a> · source SHA-256: <code>ce9e0d3fd0ebf56622b5862f90762c0cc549e0b7f87fbb1d0cf1d73ecdd18894</code></p><details><summary>Read the exact code</summary><pre>    catch { return &#x27;forwarding-failed&#x27; }
+    if ($result.TimedOut) { return &#x27;forwarding-timeout&#x27; }
+    if ($result.ExitCode -ne 0) {
+        $problem = Get-RentHubAdbFailureState -Output ($result.Output + &#x27; &#x27; + $result.Error)
+        if ($problem -in @(&#x27;unauthorized&#x27;, &#x27;offline&#x27;, &#x27;not-found&#x27;)) { return $problem }
+        return &#x27;forwarding-failed&#x27;
+    }
+    # Support older installed builds compiled with an alternate API port too.
+    $remaining = $TimeoutSeconds - $clock.Elapsed.TotalSeconds
+    if ($HostPort -ne $ClientPort -and $remaining -ge 1) {
+        $budget = [Math]::Min(5, [Math]::Max(1, [int][Math]::Floor($remaining)))
+        try { $null = Invoke-RentHubNativeCommand -FilePath $AdbPath -Arguments @(&#x27;-s&#x27;, $TargetDevice, &#x27;reverse&#x27;, &quot;tcp:$HostPort&quot;, &quot;tcp:$HostPort&quot;) -TimeoutSeconds $budget -PreserveChildProcesses }
+        catch [Management.Automation.PipelineStoppedException] { throw }
+        catch { } # The required stable-port forwarding already succeeded.
+    }
+    return &#x27;connected&#x27;
+}
+
+function Get-RentHubAdbFailureState {
+</pre></details></figure>
+<figure class="codefigure" data-search="powershell_deployment script body — api startup and environment restoration apps/renthub_flutter/run-renthub.ps1"><h3>Figure 5.36a — API startup supervision</h3><p><code>apps/renthub_flutter/run-renthub.ps1</code><br>Function: <b>script body — API startup and environment restoration</b> · exact lines <b>1282–1303</b></p><a href="Chapter_5/PowerShell_Deployment/5_36a_api_startup_supervision.png"><img loading="lazy" src="Chapter_5/PowerShell_Deployment/5_36a_api_startup_supervision.png" alt="Figure 5.36a. Readiness checks reuse compatible APIs or start a supervised process with restored parent environment and bounded startup waiting. Source: run-renthub.ps1, lines 1282-1303."></a><figcaption>Figure 5.36a. Readiness checks reuse compatible APIs or start a supervised process with restored parent environment and bounded startup waiting. Source: run-renthub.ps1, lines 1282-1303.</figcaption><p><a href="Chapter_5/PowerShell_Deployment/5_36a_api_startup_supervision.txt">Exact code TXT</a> · source SHA-256: <code>ce9e0d3fd0ebf56622b5862f90762c0cc549e0b7f87fbb1d0cf1d73ecdd18894</code></p><details><summary>Read the exact code</summary><pre>    if (Test-RentHubApiReady -Port $ApiPort) {
+        $storageHealth = Invoke-RestMethod -Uri &quot;http://localhost:$ApiPort/api/v1/ready&quot; -TimeoutSec 5
+        Assert-RentHubStorageSelection -Health $storageHealth.data -ExpectedProvider $selectedStorageProvider
+        Write-Host &quot;RentHub API is already ready on port $ApiPort. If you changed .env, restart its original terminal/launcher to load those settings.&quot; -ForegroundColor Green
+        if ($Presentation) { Write-Host &#x27;Reused services keep their original reload settings; presentation mode controls newly started processes only.&#x27; -ForegroundColor DarkGray }
+    }
+    else {
+        if (-not (Test-RentHubApiPortAvailable -Port $ApiPort)) {
+            throw &quot;API port $ApiPort became occupied during startup. Run this launcher again to select a free port.&quot;
+        }
+        New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
+        Write-Host &quot;Starting the RentHub API on port $ApiPort...&quot; -ForegroundColor Cyan
+        $previousApiPort = $env:PORT
+        $previousStorageProvider = $env:STORAGE_PROVIDER
+        try {
+            # The child (including Node watch restarts) inherits this session&#x27;s port.
+            $env:PORT = [string]$ApiPort
+            $env:STORAGE_PROVIDER = $selectedStorageProvider
+            $apiProcess = Start-Process `
+                -FilePath $nodePath `
+                -ArgumentList (Get-RentHubApiArguments -DisableReload:$NoApiReload) `
+                -WorkingDirectory $apiDirectory `
+</pre></details></figure>
+<figure class="codefigure" data-search="powershell_deployment script body — api startup and environment restoration apps/renthub_flutter/run-renthub.ps1"><h3>Figure 5.36b — API startup supervision</h3><p><code>apps/renthub_flutter/run-renthub.ps1</code><br>Function: <b>script body — API startup and environment restoration</b> · exact lines <b>1304–1325</b></p><a href="Chapter_5/PowerShell_Deployment/5_36b_api_startup_supervision.png"><img loading="lazy" src="Chapter_5/PowerShell_Deployment/5_36b_api_startup_supervision.png" alt="Figure 5.36b. Readiness checks reuse compatible APIs or start a supervised process with restored parent environment and bounded startup waiting. Source: run-renthub.ps1, lines 1304-1325."></a><figcaption>Figure 5.36b. Readiness checks reuse compatible APIs or start a supervised process with restored parent environment and bounded startup waiting. Source: run-renthub.ps1, lines 1304-1325.</figcaption><p><a href="Chapter_5/PowerShell_Deployment/5_36b_api_startup_supervision.txt">Exact code TXT</a> · source SHA-256: <code>ce9e0d3fd0ebf56622b5862f90762c0cc549e0b7f87fbb1d0cf1d73ecdd18894</code></p><details><summary>Read the exact code</summary><pre>                -WindowStyle Hidden `
+                -RedirectStandardInput $serviceInputPath `
+                -RedirectStandardOutput $standardLog `
+                -RedirectStandardError $errorLog `
+                -PassThru
+        }
+        finally { $env:PORT = $previousApiPort; $env:STORAGE_PROVIDER = $previousStorageProvider }
+        $startedApi = $true
+        $apiProcessStartedAt = $apiProcess.StartTime
+
+        $ready = Wait-RentHubReadiness -Name &#x27;API/database&#x27; -TimeoutSeconds $ApiStartupTimeoutSeconds -OwnedProcess $apiProcess -ErrorLogPath $errorLog -Probe {
+            Test-RentHubApiReady -Port $ApiPort
+        } -FailureProbe {
+            Get-RentHubApiStartupFailure -ErrorLogPath $errorLog
+        }
+
+        if (-not $ready) {
+            throw &quot;The API did not become ready within $ApiStartupTimeoutSeconds seconds. Review $errorLog. Check database access and installed API dependencies.&quot;
+        }
+        $storageHealth = Invoke-RestMethod -Uri &quot;http://localhost:$ApiPort/api/v1/ready&quot; -TimeoutSec 5
+        Assert-RentHubStorageSelection -Health $storageHealth.data -ExpectedProvider $selectedStorageProvider
+        Write-Host &quot;RentHub API is ready at http://localhost:$ApiPort.&quot; -ForegroundColor Green
+</pre></details></figure>
+<figure class="codefigure" data-search="powershell_deployment script body — phone and services-only mode apps/renthub_flutter/run-renthub.ps1"><h3>Figure 5.37a — Device recovery and services-only mode</h3><p><code>apps/renthub_flutter/run-renthub.ps1</code><br>Function: <b>script body — phone and services-only mode</b> · exact lines <b>1354–1376</b></p><a href="Chapter_5/PowerShell_Deployment/5_37a_device_recovery_and_services_only_mode.png"><img loading="lazy" src="Chapter_5/PowerShell_Deployment/5_37a_device_recovery_and_services_only_mode.png" alt="Figure 5.37a. Android connection failures produce specific guidance; services-only mode keeps the supervised backend available during reconnection. Source: run-renthub.ps1, lines 1354-1376."></a><figcaption>Figure 5.37a. Android connection failures produce specific guidance; services-only mode keeps the supervised backend available during reconnection. Source: run-renthub.ps1, lines 1354-1376.</figcaption><p><a href="Chapter_5/PowerShell_Deployment/5_37a_device_recovery_and_services_only_mode.txt">Exact code TXT</a> · source SHA-256: <code>ce9e0d3fd0ebf56622b5862f90762c0cc549e0b7f87fbb1d0cf1d73ecdd18894</code></p><details><summary>Read the exact code</summary><pre>    $clientApiPort = $ApiPort
+    $adbPath = $null
+    $monitoredRpcUrl = if (-not $SkipBlockchain -and $blockchainMode -eq &#x27;ganache&#x27;) { $ganacheRpcUrl } else { &#x27;&#x27; }
+    if (-not $isDesktop) {
+        # Stable device port keeps an installed APK usable even if the PC needs a fallback port.
+        $clientApiPort = 3000
+        $adbPath = Get-RentHubAdbPath
+        $flutterDiscoveryPath = &#x27;&#x27;
+        if (-not $ServicesOnly) {
+            $flutterCommand = Get-Command flutter -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($null -ne $flutterCommand) { $flutterDiscoveryPath = $flutterCommand.Source }
+        }
+        $phoneState = if ($ServicesOnly) {
+            Sync-RentHubAndroidConnection -AdbPath $adbPath -TargetDevice $Device -HostPort $ApiPort
+        } else {
+            Wait-RentHubAndroidConnection -AdbPath $adbPath -TargetDevice $Device -HostPort $ApiPort -FlutterPath $flutterDiscoveryPath
+        }
+        if ($phoneState -eq &#x27;connected&#x27;) {
+            Write-Host &quot;Forwarded Android localhost:3000 to PC API port $ApiPort.&quot; -ForegroundColor Green
+        }
+        else {
+            $phoneProblem = Get-RentHubAndroidConnectionMessage -State $phoneState
+            if (-not $ServicesOnly) {
+</pre></details></figure>
+<figure class="codefigure" data-search="powershell_deployment script body — phone and services-only mode apps/renthub_flutter/run-renthub.ps1"><h3>Figure 5.37b — Device recovery and services-only mode</h3><p><code>apps/renthub_flutter/run-renthub.ps1</code><br>Function: <b>script body — phone and services-only mode</b> · exact lines <b>1377–1387</b></p><a href="Chapter_5/PowerShell_Deployment/5_37b_device_recovery_and_services_only_mode.png"><img loading="lazy" src="Chapter_5/PowerShell_Deployment/5_37b_device_recovery_and_services_only_mode.png" alt="Figure 5.37b. Android connection failures produce specific guidance; services-only mode keeps the supervised backend available during reconnection. Source: run-renthub.ps1, lines 1377-1387."></a><figcaption>Figure 5.37b. Android connection failures produce specific guidance; services-only mode keeps the supervised backend available during reconnection. Source: run-renthub.ps1, lines 1377-1387.</figcaption><p><a href="Chapter_5/PowerShell_Deployment/5_37b_device_recovery_and_services_only_mode.txt">Exact code TXT</a> · source SHA-256: <code>ce9e0d3fd0ebf56622b5862f90762c0cc549e0b7f87fbb1d0cf1d73ecdd18894</code></p><details><summary>Read the exact code</summary><pre>                $waitSummary = if ($phoneState -in @(&#x27;adb-missing&#x27;, &#x27;invalid-device&#x27;)) { &#x27;&#x27; } else { &#x27; Connection checks were retried for up to about 30 seconds.&#x27; }
+                throw &quot;Android startup could not continue. $phoneProblem$waitSummary Reconnect/authorize the phone and rerun, or use -ServicesOnly to keep services running while reconnecting.&quot;
+            }
+            Write-Warning &quot;$phoneProblem Services-only mode will keep waiting for reconnection.&quot;
+        }
+    }
+
+    if ($ServicesOnly) {
+        Wait-RentHubServiceSession -AdbPath $adbPath -TargetDevice $Device -HostPort $ApiPort -MonitorAi:(-not $SkipAi) -BlockchainRpcUrl $monitoredRpcUrl
+        return
+    }
+</pre></details></figure>
+<figure class="codefigure" data-search="powershell_deployment not applicable: declarative services and volumes docker-compose.yml"><h3>Figure 5.38a — Declared container configuration</h3><p><code>docker-compose.yml</code><br>Function: <b>Not applicable: declarative services and volumes</b> · exact lines <b>1–26</b></p><a href="Chapter_5/PowerShell_Deployment/5_38a_declared_container_configuration.png"><img loading="lazy" src="Chapter_5/PowerShell_Deployment/5_38a_declared_container_configuration.png" alt="Figure 5.38a. Docker Compose declares MongoDB, local-chain, AI and API services and their internal dependencies. Source: docker-compose.yml, lines 1-26."></a><figcaption>Figure 5.38a. Docker Compose declares MongoDB, local-chain, AI and API services and their internal dependencies. Source: docker-compose.yml, lines 1-26.</figcaption><p class=note>Configuration evidence only: no Docker deployment was executed. This file does not mount persistent API uploads or the configured attribute-candidate directory.</p><p><a href="Chapter_5/PowerShell_Deployment/5_38a_declared_container_configuration.txt">Exact code TXT</a> · source SHA-256: <code>ad64477bf5d6ccc6b6335d9ab89bed5e36acae759be9c0cb4ef4587a4255e036</code></p><details><summary>Read the exact code</summary><pre>services:
+  mongodb:
+    image: mongo:7
+    ports: [&quot;27017:27017&quot;]
+    volumes: [&quot;mongo_data:/data/db&quot;]
+  ganache:
+    image: trufflesuite/ganache:v7.9.2
+    command: [&quot;--host&quot;, &quot;0.0.0.0&quot;, &quot;--wallet.totalAccounts&quot;, &quot;10&quot;, &quot;--chain.chainId&quot;, &quot;1337&quot;]
+    ports: [&quot;8545:8545&quot;]
+  ai:
+    build: ./services/ai
+    ports: [&quot;8001:8001&quot;]
+    volumes: [&quot;./services/ai/models:/app/models:ro&quot;]
+  api:
+    build:
+      context: .
+      dockerfile: services/api/Dockerfile
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017/renthub
+      AI_SERVICE_URL: http://ai:8001
+      BLOCKCHAIN_MODE: ganache
+      GANACHE_RPC_URL: http://ganache:8545
+      RENTAL_CONTRACT_ARTIFACT: /blockchain-artifacts/contracts/RentalAgreement.sol/RentalAgreement.json
+    ports: [&quot;3000:3000&quot;]
+    depends_on: [mongodb, ganache, ai]
+volumes:
+</pre></details></figure>
+<figure class="codefigure" data-search="powershell_deployment not applicable: declarative services and volumes docker-compose.yml"><h3>Figure 5.38b — Declared container configuration</h3><p><code>docker-compose.yml</code><br>Function: <b>Not applicable: declarative services and volumes</b> · exact lines <b>27–27</b></p><a href="Chapter_5/PowerShell_Deployment/5_38b_declared_container_configuration.png"><img loading="lazy" src="Chapter_5/PowerShell_Deployment/5_38b_declared_container_configuration.png" alt="Figure 5.38b. Docker Compose declares MongoDB, local-chain, AI and API services and their internal dependencies. Source: docker-compose.yml, lines 27-27."></a><figcaption>Figure 5.38b. Docker Compose declares MongoDB, local-chain, AI and API services and their internal dependencies. Source: docker-compose.yml, lines 27-27.</figcaption><p class=note>Configuration evidence only: no Docker deployment was executed. This file does not mount persistent API uploads or the configured attribute-candidate directory.</p><p><a href="Chapter_5/PowerShell_Deployment/5_38b_declared_container_configuration.txt">Exact code TXT</a> · source SHA-256: <code>ad64477bf5d6ccc6b6335d9ab89bed5e36acae759be9c0cb4ef4587a4255e036</code></p><details><summary>Read the exact code</summary><pre>  mongo_data:
+</pre></details></figure>
+<figure class="codefigure" data-search="yolo annotate services/ai/app/services/item_attributes.py"><h3>Figure 5.39 — Annotated detection image</h3><p><code>services/ai/app/services/item_attributes.py</code><br>Function: <b>annotate</b> · exact lines <b>170–182</b></p><a href="Chapter_5/YOLO/5_39_annotated_detection_image.png"><img loading="lazy" src="Chapter_5/YOLO/5_39_annotated_detection_image.png" alt="Figure 5.39. Normalized detection bounds are mapped to image pixels and drawn with class labels and confidence before JPEG encoding. Source: item_attributes.py, lines 170-182."></a><figcaption>Figure 5.39. Normalized detection bounds are mapped to image pixels and drawn with class labels and confidence before JPEG encoding. Source: item_attributes.py, lines 170-182.</figcaption><p><a href="Chapter_5/YOLO/5_39_annotated_detection_image.txt">Exact code TXT</a> · source SHA-256: <code>8d26f530ba983bf467cb7fe9ffb10c20820c35186c379d35cfc696457172368b</code></p><details><summary>Read the exact code</summary><pre>def annotate(image, detections):
+    import cv2
+    canvas = image.copy()
+    height, width = canvas.shape[:2]
+    for row in detections:
+        box = row.get(&#x27;boundingBox&#x27;)
+        if not box:
+            continue
+        x1, y1, x2, y2 = [round(v * s) for v, s in zip(box, [width, height, width, height])]
+        cv2.rectangle(canvas, (x1, y1), (x2, y2), (235, 99, 37), max(1, round(width / 400)))
+        cv2.putText(canvas, f&quot;{row[&#x27;label&#x27;]} {row[&#x27;confidence&#x27;]:.2f}&quot;, (x1, max(18, y1)),
+                    cv2.FONT_HERSHEY_SIMPLEX, max(.45, width / 1400), (235, 99, 37), 2)
+    return jpeg(canvas)
+</pre></details></figure>
+<figure class="codefigure" data-search="evaluation_code evaluate services/ai/app/training/train_item_attributes.py"><h3>Figure 6.1a — Measured classification metrics</h3><p><code>services/ai/app/training/train_item_attributes.py</code><br>Function: <b>evaluate</b> · exact lines <b>142–161</b></p><a href="Chapter_6/Evaluation_Code/6_01a_measured_classification_metrics.png"><img loading="lazy" src="Chapter_6/Evaluation_Code/6_01a_measured_classification_metrics.png" alt="Figure 6.1a. Evaluation computes confusion matrices and macro averages over represented object classes and positively represented attributes. Source: train_item_attributes.py, lines 142-161."></a><figcaption>Figure 6.1a. Evaluation computes confusion matrices and macro averages over represented object classes and positively represented attributes. Source: train_item_attributes.py, lines 142-161.</figcaption><p class=note>Only known attribute annotations contribute; these diagnostic metrics are not real-rental authenticity accuracy.</p><p><a href="Chapter_6/Evaluation_Code/6_01a_measured_classification_metrics.txt">Exact code TXT</a> · source SHA-256: <code>f5d40f372e60dbc825987b34bc898315e1b831d11d7bf4d3b00f444011f6c76a</code></p><details><summary>Read the exact code</summary><pre>    metrics = {&#x27;loss&#x27;: loss_sum / max(1, count), &#x27;accuracy&#x27;: correct / max(1, count), &#x27;samples&#x27;: count}
+    p, r, f, n = precision_recall_fscore_support(actual[&#x27;object&#x27;], predicted[&#x27;object&#x27;],
+                                               labels=list(range(len(LABELS[&#x27;object&#x27;]))), zero_division=0)
+    present = n &gt; 0
+    metrics[&#x27;object&#x27;] = {&#x27;samples&#x27;: count, &#x27;accuracy&#x27;: float(accuracy_score(actual[&#x27;object&#x27;], predicted[&#x27;object&#x27;])),
+                         &#x27;precision&#x27;: float(p[present].mean()), &#x27;recall&#x27;: float(r[present].mean()), &#x27;f1&#x27;: float(f[present].mean()),
+                         &#x27;confusionMatrix&#x27;: confusion_matrix(actual[&#x27;object&#x27;], predicted[&#x27;object&#x27;], labels=list(range(len(p)))).tolist(),
+                         &#x27;perClass&#x27;: {name: {&#x27;precision&#x27;: float(p[i]), &#x27;recall&#x27;: float(r[i]), &#x27;f1&#x27;: float(f[i]), &#x27;samples&#x27;: int(n[i])}
+                                      for i, name in enumerate(LABELS[&#x27;object&#x27;])}}
+    for head in (&#x27;colour&#x27;, &#x27;shape&#x27;, &#x27;element&#x27;):
+        rows = {}
+        for i, label in enumerate(LABELS[head]):
+            pairs = [(a[i], b[i]) for a, b, mask in zip(actual[head], predicted[head], known[head]) if mask[i]]
+            if not pairs:
+                rows[label] = {&#x27;samples&#x27;: 0, &#x27;precision&#x27;: None, &#x27;recall&#x27;: None, &#x27;f1&#x27;: None}
+                continue
+            truth, pred = zip(*pairs)
+            precision, recall, f1, _ = precision_recall_fscore_support(truth, pred, average=&#x27;binary&#x27;, zero_division=0)
+            rows[label] = {&#x27;samples&#x27;: len(pairs), &#x27;positiveSamples&#x27;: int(sum(truth)),
+                            &#x27;negativeSamples&#x27;: len(pairs) - int(sum(truth)),
+</pre></details></figure>
+<figure class="codefigure" data-search="evaluation_code evaluate services/ai/app/training/train_item_attributes.py"><h3>Figure 6.1b — Measured classification metrics</h3><p><code>services/ai/app/training/train_item_attributes.py</code><br>Function: <b>evaluate</b> · exact lines <b>162–168</b></p><a href="Chapter_6/Evaluation_Code/6_01b_measured_classification_metrics.png"><img loading="lazy" src="Chapter_6/Evaluation_Code/6_01b_measured_classification_metrics.png" alt="Figure 6.1b. Evaluation computes confusion matrices and macro averages over represented object classes and positively represented attributes. Source: train_item_attributes.py, lines 162-168."></a><figcaption>Figure 6.1b. Evaluation computes confusion matrices and macro averages over represented object classes and positively represented attributes. Source: train_item_attributes.py, lines 162-168.</figcaption><p class=note>Only known attribute annotations contribute; these diagnostic metrics are not real-rental authenticity accuracy.</p><p><a href="Chapter_6/Evaluation_Code/6_01b_measured_classification_metrics.txt">Exact code TXT</a> · source SHA-256: <code>f5d40f372e60dbc825987b34bc898315e1b831d11d7bf4d3b00f444011f6c76a</code></p><details><summary>Read the exact code</summary><pre>                            &#x27;confusionMatrix&#x27;: confusion_matrix(truth, pred, labels=[0, 1]).tolist(), &#x27;precision&#x27;: float(precision),
+                            &#x27;recall&#x27;: float(recall), &#x27;f1&#x27;: float(f1)}
+        evaluated = [v for v in rows.values() if v.get(&#x27;positiveSamples&#x27;, 0)]
+        metrics[head] = {&#x27;perAttribute&#x27;: rows, **{key: float(np.mean([r[key] for r in evaluated])) if evaluated else None
+                                                for key in (&#x27;precision&#x27;, &#x27;recall&#x27;, &#x27;f1&#x27;)}}
+    # Validation scores support threshold sweeps; test scores are never used for tuning.
+    return metrics, {&#x27;actual&#x27;: actual, &#x27;probabilities&#x27;: scores, &#x27;known&#x27;: known}
+</pre></details></figure>
+<figure class="codefigure" data-search="evaluation_code load_manifest services/ai/app/training/item_attribute_data.py"><h3>Figure 6.2a — Dataset leakage and annotation checks</h3><p><code>services/ai/app/training/item_attribute_data.py</code><br>Function: <b>load_manifest</b> · exact lines <b>25–49</b></p><a href="Chapter_6/Evaluation_Code/6_02a_dataset_leakage_and_annotation_checks.png"><img loading="lazy" src="Chapter_6/Evaluation_Code/6_02a_dataset_leakage_and_annotation_checks.png" alt="Figure 6.2a. Manifest validation checks approved labels, image hashes and cross-split groups before training. Source: item_attribute_data.py, lines 25-49."></a><figcaption>Figure 6.2a. Manifest validation checks approved labels, image hashes and cross-split groups before training. Source: item_attribute_data.py, lines 25-49.</figcaption><p class=note>Hash/source-group separation does not independently establish physical-item identity.</p><p><a href="Chapter_6/Evaluation_Code/6_02a_dataset_leakage_and_annotation_checks.txt">Exact code TXT</a> · source SHA-256: <code>1d52759cd9c3f726f27fe2ff0f0d50eed59263aa18ca801d1ce97b689f9e4472</code></p><details><summary>Read the exact code</summary><pre>def load_manifest(path):
+    &quot;&quot;&quot;Reject leakage before training, including reused source images and crops.&quot;&quot;&quot;
+    import cv2
+    path = Path(path).resolve()
+    splits = {s: [] for s in SPLITS}
+    items, hashes, perceptual = {}, {}, {}
+    for line, text in enumerate(path.read_text(encoding=&#x27;utf-8&#x27;).splitlines(), 1):
+        if not text.strip():
+            continue
+        row = json.loads(text)
+        if &#x27;review_status&#x27; in row and row[&#x27;review_status&#x27;] != &#x27;approved&#x27;:
+            raise ValueError(f&#x27;Dataset review pending at line {line}; review permissions, attribution, labels and grouping before training&#x27;)
+        split = row.get(&#x27;split&#x27;)
+        if split not in splits or row.get(&#x27;object&#x27;) not in CATALOGUE or not row.get(&#x27;item_id&#x27;):
+            raise ValueError(f&#x27;Invalid object, item_id or split at line {line}&#x27;)
+        if row.get(&#x27;license_reviewed&#x27;) is not True or not row.get(&#x27;license&#x27;) or not row.get(&#x27;source&#x27;):
+            raise ValueError(f&#x27;Unreviewed source/licence at line {line}&#x27;)
+        image_path = (path.parent / row[&#x27;path&#x27;]).resolve()
+        if not image_path.is_relative_to(path.parent):
+            raise ValueError(&#x27;Image paths must stay inside the manifest directory&#x27;)
+        image = cv2.imread(str(image_path))
+        if image is None:
+            raise ValueError(f&#x27;Unreadable image at line {line}&#x27;)
+        digest = hashlib.sha256(image.tobytes()).hexdigest()
+        small = cv2.resize(cv2.cvtColor(image, cv2.COLOR_BGR2GRAY), (9, 8))
+</pre></details></figure>
+<figure class="codefigure" data-search="evaluation_code load_manifest services/ai/app/training/item_attribute_data.py"><h3>Figure 6.2b — Dataset leakage and annotation checks</h3><p><code>services/ai/app/training/item_attribute_data.py</code><br>Function: <b>load_manifest</b> · exact lines <b>50–67</b></p><a href="Chapter_6/Evaluation_Code/6_02b_dataset_leakage_and_annotation_checks.png"><img loading="lazy" src="Chapter_6/Evaluation_Code/6_02b_dataset_leakage_and_annotation_checks.png" alt="Figure 6.2b. Manifest validation checks approved labels, image hashes and cross-split groups before training. Source: item_attribute_data.py, lines 50-67."></a><figcaption>Figure 6.2b. Manifest validation checks approved labels, image hashes and cross-split groups before training. Source: item_attribute_data.py, lines 50-67.</figcaption><p class=note>Hash/source-group separation does not independently establish physical-item identity.</p><p><a href="Chapter_6/Evaluation_Code/6_02b_dataset_leakage_and_annotation_checks.txt">Exact code TXT</a> · source SHA-256: <code>1d52759cd9c3f726f27fe2ff0f0d50eed59263aa18ca801d1ce97b689f9e4472</code></p><details><summary>Read the exact code</summary><pre>        bits = (small[:, 1:] &gt; small[:, :-1]).flatten()
+        dhash = sum(int(v) &lt;&lt; i for i, v in enumerate(bits))
+        for mapping, key in ((items, row[&#x27;item_id&#x27;]), (hashes, digest), (perceptual, dhash)):
+            if key in mapping and mapping[key] != split:
+                raise ValueError(f&#x27;Item/source-image/perceptual duplicate crosses splits at line {line}&#x27;)
+            mapping[key] = split
+        for head in (&#x27;colour&#x27;, &#x27;shape&#x27;, &#x27;element&#x27;):
+            annotations = row.get(head, {})
+            if not isinstance(annotations, dict) or any(k not in LABELS[head] or v not in STATES for k, v in annotations.items()):
+                raise ValueError(f&#x27;Invalid {head} annotation at line {line}&#x27;)
+        bounds = row.get(&#x27;box&#x27;)
+        if bounds is not None and (len(bounds) != 4 or not all(isinstance(v, (int, float)) and 0 &lt;= v &lt;= 1 for v in bounds)
+                                   or bounds[0] &gt;= bounds[2] or bounds[1] &gt;= bounds[3]):
+            raise ValueError(f&#x27;Invalid normalized crop at line {line}&#x27;)
+        row[&#x27;path&#x27;] = image_path
+        row[&#x27;sha256&#x27;] = digest
+        splits[split].append(row)
+    return splits
+</pre></details></figure>
+<figure class="codefigure" data-search="automated_testing test(...) anonymous callbacks: participant access and unsafe paths services/api/test/local_storage_provider.test.js"><h3>Figure 6.3 — Participant access and unsafe-path tests</h3><p><code>services/api/test/local_storage_provider.test.js</code><br>Function: <b>test(...) anonymous callbacks: participant access and unsafe paths</b> · exact lines <b>105–119</b></p><a href="Chapter_6/Automated_Testing/6_03_participant_access_and_unsafe_path_tests.png"><img loading="lazy" src="Chapter_6/Automated_Testing/6_03_participant_access_and_unsafe_path_tests.png" alt="Figure 6.3. API regressions cover participant-only handover/return access, path traversal, missing files and unknown providers. Source: local_storage_provider.test.js, lines 105-119."></a><figcaption>Figure 6.3. API regressions cover participant-only handover/return access, path traversal, missing files and unknown providers. Source: local_storage_provider.test.js, lines 105-119.</figcaption><p><a href="Chapter_6/Automated_Testing/6_03_participant_access_and_unsafe_path_tests.txt">Exact code TXT</a> · source SHA-256: <code>b6e11bc0d31c6defdceaca383db11abb571af203832eaf3cdb16aa1b0bb8d095</code></p><details><summary>Read the exact code</summary><pre>test(&#x27;handover and return evidence stays available to the actual counterparty only&#x27;, async () =&gt; {
+  const { body } = await request(app).post(&#x27;/api/v1/uploads&#x27;).set(headers(&#x27;storage-owner&#x27;))
+    .field(&#x27;purpose&#x27;, &#x27;handover_evidence&#x27;).attach(&#x27;file&#x27;, png, &#x27;condition.png&#x27;).expect(201);
+  await RentalModel.collection.insertOne({ publicId: &#x27;r-storage-fixture&#x27;, ownerId: &#x27;storage-owner&#x27;,
+    renterId: &#x27;storage-renter&#x27;, handover: { evidence: [body.data.reference] } });
+  await request(app).get(body.data.contentUrl).set(headers(&#x27;storage-renter&#x27;)).expect(200);
+  await request(app).get(body.data.contentUrl).set(headers(&#x27;storage-outsider&#x27;)).expect(403);
+  await request(app).delete(`/api/v1/uploads/${body.data.id}`).set(headers(&#x27;storage-owner&#x27;)).expect(409);
+});
+
+test(&#x27;local reads reject path traversal and missing files without exposing disk locations&#x27;, async () =&gt; {
+  await assert.rejects(storageAdapter.download(&#x27;../outside.png&#x27;, &#x27;local&#x27;), /Invalid storage path/);
+  await assert.rejects(storageAdapter.download(&#x27;private/does-not-exist.png&#x27;, &#x27;local&#x27;), error =&gt; error.code === &#x27;FILE_UNAVAILABLE&#x27;);
+  await assert.rejects(storageAdapter.download(&#x27;public/unknown.png&#x27;, null), error =&gt; error.code === &#x27;STORAGE_UNAVAILABLE&#x27;);
+  const health = await request(app).get(&#x27;/api/v1/health&#x27;).expect(200);
+</pre></details></figure>
+<figure class="codefigure" data-search="automated_testing main — paused cloud download test apps/renthub_flutter/test/local_storage_client_test.dart"><h3>Figure 6.4a — Zero-request cloud blocking test</h3><p><code>apps/renthub_flutter/test/local_storage_client_test.dart</code><br>Function: <b>main — paused cloud download test</b> · exact lines <b>24–49</b></p><a href="Chapter_6/Automated_Testing/6_04a_zero_request_cloud_blocking_test.png"><img loading="lazy" src="Chapter_6/Automated_Testing/6_04a_zero_request_cloud_blocking_test.png" alt="Figure 6.4a. Flutter client tests assert that local mode rejects cloud image reads without sending download requests. Source: local_storage_client_test.dart, lines 24-49."></a><figcaption>Figure 6.4a. Flutter client tests assert that local mode rejects cloud image reads without sending download requests. Source: local_storage_client_test.dart, lines 24-49.</figcaption><p><a href="Chapter_6/Automated_Testing/6_04a_zero_request_cloud_blocking_test.txt">Exact code TXT</a> · source SHA-256: <code>d06828e6e88d960fbc55bc294f6f96c944be1b2844745cb21b508ec7c1ae3377</code></p><details><summary>Read the exact code</summary><pre>  test(
+      &#x27;local mode blocks direct legacy Supabase URLs before contacting the provider&#x27;,
+      () async {
+    var downloads = 0, healthChecks = 0;
+    final api = ApiClient(&#x27;http://127.0.0.1:3000/api/v1&#x27;,
+        tokenProvider: () async =&gt; &#x27;PRIVATE&#x27;,
+        client: MockClient((request) async {
+          healthChecks++;
+          return http.Response(
+              jsonEncode({
+                &#x27;success&#x27;: true,
+                &#x27;data&#x27;: {
+                  &#x27;storage&#x27;: {
+                    &#x27;provider&#x27;: &#x27;local&#x27;,
+                    &#x27;remoteReadsEnabled&#x27;: false,
+                    &#x27;remoteHost&#x27;: &#x27;custom.storage.test&#x27;
+                  }
+                }
+              }),
+              200);
+        }),
+        downloadClient: MockClient((request) async {
+          downloads++;
+          return http.Response(&#x27;&#x27;, 200);
+        }));
+    for (final url in [
+</pre></details></figure>
+<figure class="codefigure" data-search="automated_testing main — paused cloud download test apps/renthub_flutter/test/local_storage_client_test.dart"><h3>Figure 6.4b — Zero-request cloud blocking test</h3><p><code>apps/renthub_flutter/test/local_storage_client_test.dart</code><br>Function: <b>main — paused cloud download test</b> · exact lines <b>50–60</b></p><a href="Chapter_6/Automated_Testing/6_04b_zero_request_cloud_blocking_test.png"><img loading="lazy" src="Chapter_6/Automated_Testing/6_04b_zero_request_cloud_blocking_test.png" alt="Figure 6.4b. Flutter client tests assert that local mode rejects cloud image reads without sending download requests. Source: local_storage_client_test.dart, lines 50-60."></a><figcaption>Figure 6.4b. Flutter client tests assert that local mode rejects cloud image reads without sending download requests. Source: local_storage_client_test.dart, lines 50-60.</figcaption><p><a href="Chapter_6/Automated_Testing/6_04b_zero_request_cloud_blocking_test.txt">Exact code TXT</a> · source SHA-256: <code>d06828e6e88d960fbc55bc294f6f96c944be1b2844745cb21b508ec7c1ae3377</code></p><details><summary>Read the exact code</summary><pre>      &#x27;https://project.supabase.co/storage/v1/object/public/photos/a.jpg&#x27;,
+      &#x27;https://custom.storage.test/storage/v1/object/public/photos/a.jpg&#x27;
+    ]) {
+      await expectLater(
+          api.downloadBytes(url),
+          throwsA(isA&lt;ApiException&gt;()
+              .having((e) =&gt; e.code, &#x27;code&#x27;, &#x27;REMOTE_STORAGE_PAUSED&#x27;)));
+    }
+    expect(downloads, 0);
+    expect(healthChecks, 1);
+  });
+</pre></details></figure>
+<h2>Reproducibility and scope</h2><p>The source manifest records exact line ranges and file hashes. Dataset exports contain aggregates and supported labels, not private image paths or identity documents. Existing test evidence is reduced to non-secret summary lines; complete private logs remain in the repository. No credentials, private environment values or account screenshots were exported.</p><p>To regenerate from the repository: run the three Python scripts under _audit in order: collect_evidence.py, build_figures.py, build_report.py. Hardware/software-host JSON is separately collected by read-only PowerShell commands. Rebuilding is an evidence-pack operation; it does not train models, call Gemini or run application tests.</p><script>document.getElementById("search").addEventListener("input",e=>{const q=e.target.value.toLowerCase();document.querySelectorAll(".codefigure").forEach(f=>f.hidden=!f.dataset.search.includes(q))})</script></main></html>

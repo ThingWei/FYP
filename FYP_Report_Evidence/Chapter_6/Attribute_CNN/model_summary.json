@@ -1,0 +1,197 @@
+[
+  {
+    "version": "attribute-cnn-5338c7d63bb0",
+    "supportedTypes": [
+      "formal_jacket",
+      "garment",
+      "headphones",
+      "keyboard",
+      "kurta",
+      "laptop",
+      "monitor",
+      "mouse",
+      "rainwear",
+      "sari",
+      "smartphone",
+      "sports_ball"
+    ],
+    "supportedAttributes": {
+      "colour": [],
+      "shape": [],
+      "element": []
+    },
+    "weightsMatchMetadata": true,
+    "trainingConfiguration": {
+      "epochs": 8,
+      "batchSize": 16,
+      "learningRate": 0.001,
+      "seed": 42,
+      "device": "cpu",
+      "cpuThreads": 4,
+      "imageProcessingThreads": 1
+    },
+    "candidate": "item-object-cpu-v1",
+    "configuredInPrivateEnvironment": false,
+    "metadataPath": "services/ai/.data/candidates/item-object-cpu-v1/metadata.json",
+    "metadataSha256": "49a56e906e18527da0efde07b23d71d7feba2e64fdfeda90155168fb5da5e62e",
+    "evaluationScope": "public_dataset_diagnostic",
+    "realRentalPhotoEvaluation": "not_evaluated",
+    "physicalItemIndependenceVerified": false,
+    "initialization": "imagenet_transfer",
+    "fineTunedBackbone": false,
+    "frozenObjectHead": false,
+    "configuredLabelCounts": {
+      "object": 83,
+      "colour": 14,
+      "shape": 8,
+      "element": 37
+    },
+    "epochsRecorded": 8,
+    "testObject": {
+      "samples": 438,
+      "accuracy": 0.9178082191780822,
+      "precision": 0.8960884791736156,
+      "recall": 0.8435700443231413,
+      "f1": 0.8612062273820965
+    }
+  },
+  {
+    "version": "attribute-cnn-19236572bce2",
+    "supportedTypes": [
+      "formal_jacket",
+      "garment",
+      "headphones",
+      "keyboard",
+      "kurta",
+      "laptop",
+      "monitor",
+      "mouse",
+      "rainwear",
+      "sari",
+      "smartphone",
+      "sports_ball"
+    ],
+    "supportedAttributes": {
+      "colour": [
+        "black",
+        "white",
+        "grey",
+        "red",
+        "green",
+        "blue",
+        "purple",
+        "pink"
+      ],
+      "shape": [
+        "rectangular",
+        "circular",
+        "elongated",
+        "irregular"
+      ],
+      "element": [
+        "screen",
+        "buttons",
+        "keyboard",
+        "sleeves",
+        "collar",
+        "earcups"
+      ]
+    },
+    "weightsMatchMetadata": true,
+    "trainingConfiguration": {
+      "epochs": 8,
+      "batchSize": 16,
+      "learningRate": 0.001,
+      "seed": 42,
+      "device": "cpu",
+      "cpuThreads": 4,
+      "imageProcessingThreads": 1
+    },
+    "candidate": "item-characteristics-cpu-v1",
+    "configuredInPrivateEnvironment": false,
+    "metadataPath": "services/ai/.data/candidates/item-characteristics-cpu-v1/metadata.json",
+    "metadataSha256": "ef3ba34eebff6fa1d05aa809fbf4c2a446026b234bcd4868eeabf2a8e315ed1a",
+    "evaluationScope": "public_dataset_diagnostic",
+    "realRentalPhotoEvaluation": "not_evaluated",
+    "physicalItemIndependenceVerified": false,
+    "initialization": "candidate_transfer",
+    "fineTunedBackbone": false,
+    "frozenObjectHead": false,
+    "configuredLabelCounts": {
+      "object": 83,
+      "colour": 14,
+      "shape": 8,
+      "element": 37
+    },
+    "epochsRecorded": 8,
+    "testObject": {
+      "samples": 438,
+      "accuracy": 0.9223744292237442,
+      "precision": 0.8998353537514344,
+      "recall": 0.9030022787553756,
+      "f1": 0.9004039468027494
+    }
+  },
+  {
+    "version": "attribute-cnn-f6d756e929e9",
+    "supportedTypes": [
+      "formal_jacket",
+      "garment",
+      "headphones",
+      "keyboard",
+      "kurta",
+      "laptop",
+      "monitor",
+      "mouse",
+      "rainwear",
+      "sari",
+      "smartphone",
+      "sports_ball"
+    ],
+    "supportedAttributes": {
+      "colour": [],
+      "shape": [
+        "rectangular",
+        "elongated",
+        "irregular"
+      ],
+      "element": [
+        "sleeves"
+      ]
+    },
+    "weightsMatchMetadata": true,
+    "trainingConfiguration": {
+      "epochs": 8,
+      "batchSize": 16,
+      "learningRate": 0.001,
+      "seed": 42,
+      "device": "cpu",
+      "cpuThreads": 4,
+      "imageProcessingThreads": 1
+    },
+    "candidate": "item-appearance-cpu-v2",
+    "configuredInPrivateEnvironment": true,
+    "metadataPath": "services/ai/.data/candidates/item-appearance-cpu-v2/metadata.json",
+    "metadataSha256": "13a24e28f23eaeccd790b512a38bc7ecdb8aa5e818caef94cf9e6635c26e9f1e",
+    "evaluationScope": "public_dataset_diagnostic",
+    "realRentalPhotoEvaluation": "not_evaluated",
+    "physicalItemIndependenceVerified": false,
+    "initialization": "candidate_transfer",
+    "fineTunedBackbone": false,
+    "frozenObjectHead": true,
+    "configuredLabelCounts": {
+      "object": 83,
+      "colour": 14,
+      "shape": 8,
+      "element": 37
+    },
+    "epochsRecorded": 8,
+    "testObject": {
+      "samples": 47,
+      "accuracy": 0.851063829787234,
+      "precision": 0.8770169224714679,
+      "recall": 0.8303030303030302,
+      "f1": 0.8348955392433655
+    }
+  }
+]

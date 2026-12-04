@@ -1,0 +1,26 @@
+  List<String> _labels(String key, String head) {
+    if (description['status'] == 'ready' && description[key] is List) {
+      final values = (description[key] as List)
+          .whereType<String>()
+          .where((label) => label.trim().isNotEmpty && label.length <= 80)
+          .take(8)
+          .map((label) => _words(label).trim())
+          .toSet()
+          .toList();
+      if (values.isNotEmpty) return values;
+    }
+    if (cnn['status'] != 'ready' ||
+        (key == 'colours' && cnn['foregroundStatus'] == 'not_established')) {
+      return const [];
+    }
+    final check = _map(cnn['attributeChecks'])[head];
+    if (check != null && check != 'identified') return const [];
+    final supported = _map(cnn['supportedAttributes'])[head];
+    return {
+      for (final row in _rows(cnn[key]))
+        if (row['label'] is String &&
+            (row['label'] as String).trim().isNotEmpty &&
+            (row['state'] == null || row['state'] == 'visible') &&
+            row['confidence'] is num &&
+            (row['confidence'] as num).isFinite &&
+            (row['confidence'] as num) >= 0 &&

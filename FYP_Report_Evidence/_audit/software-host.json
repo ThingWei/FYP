@@ -1,0 +1,30 @@
+﻿{
+    "NvidiaSmi":  [
+                      "NVIDIA GeForce RTX 5060 Ti, 16311, 610.88"
+                  ],
+    "Java":  [
+                 "java 17.0.12 2024-07-16 LTS",
+                 "Java(TM) SE Runtime Environment (build 17.0.12+8-LTS-286)",
+                 "Java HotSpot(TM) 64-Bit Server VM (build 17.0.12+8-LTS-286, mixed mode, sharing)"
+             ],
+    "PhysicalMemoryModules":  [
+                                  {
+                                      "Capacity":  17179869184,
+                                      "Speed":  6000,
+                                      "ConfiguredClockSpeed":  6000
+                                  },
+                                  {
+                                      "Capacity":  17179869184,
+                                      "Speed":  6000,
+                                      "ConfiguredClockSpeed":  6000
+                                  }
+                              ],
+    "Node":  "v24.19.0",
+    "Git":  "git version 2.55.0.windows.2",
+    "Flutter":  {
+                    "dartSdkVersion":  "3.12.2",
+                    "channel":  "stable",
+                    "frameworkVersion":  "3.44.8",
+                    "engineRevision":  "0cd610717bde95fd88343c64f81c11ba4e5c0010"
+                }
+}

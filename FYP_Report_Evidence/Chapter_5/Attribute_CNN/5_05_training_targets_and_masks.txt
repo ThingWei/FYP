@@ -1,0 +1,18 @@
+class AttributeImages(Dataset):
+    def __init__(self, rows):
+        self.rows = rows
+
+    def __len__(self):
+        return len(self.rows)
+
+    def __getitem__(self, index):
+        row = self.rows[index]
+        crop, foreground = prepare_crop(cv2.imread(str(row['path'])), row.get('box'))
+        targets = {'object': torch.tensor(LABELS['object'].index(row['object']))}
+        masks = {'object': torch.tensor(True)}
+        for head in ('colour', 'shape', 'element'):
+            states = row.get(head, {})
+            targets[head] = torch.tensor([float(states.get(k) == 'visible') for k in LABELS[head]])
+            masks[head] = torch.tensor([states.get(k) in ('visible', 'absent') and (head != 'colour' or foreground)
+                                        for k in LABELS[head]])
+        return tensor_from_crop(crop), targets, masks
