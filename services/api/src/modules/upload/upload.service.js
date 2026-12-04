@@ -94,7 +94,7 @@ export const uploadService = {
     const byId = new Map(assets.map((asset) => [asset.publicId, asset]));
     return Promise.all(ids.map(async (id) => {
       const asset = byId.get(id);
-      const buffer = await storageAdapter.download(asset.storagePath);
+      const buffer = await storageAdapter.download(asset.storagePath, asset.storageProvider ?? null);
       return {
         content_base64: buffer.toString('base64'),
         content_type: asset.contentType,
@@ -181,7 +181,7 @@ export const uploadService = {
         sha256: storageAdapter.checksum(file.buffer),
       });
     } catch (error) {
-      await storageAdapter.delete(storagePath);
+      await storageAdapter.delete(storagePath, stored.provider);
       throw error;
     }
   },
@@ -207,8 +207,9 @@ export const uploadService = {
   },
 
   async getPrivate(identity, id) {
-    const asset = await UploadAssetModel.findOne({ publicId: id, visibility: 'private' });
+    const asset = await UploadAssetModel.findOne({ publicId: id });
     if (!asset) throw new AppError('Upload not found', 404, 'NOT_FOUND');
+    if (asset.visibility === 'public') return asset;
     const isAdmin = identity.roles?.includes('admin');
     const reference = `upload://${asset.publicId}`;
     if (asset.uploadedBy !== identity.authId && !isAdmin &&
@@ -264,12 +265,13 @@ export const uploadService = {
     if (used.some(Boolean)) {
       throw new AppError('This upload is already attached to a record', 409, 'UPLOAD_IN_USE');
     }
-    await storageAdapter.delete(asset.storagePath);
+    await storageAdapter.delete(asset.storagePath, asset.storageProvider ?? null);
     await asset.deleteOne();
     return { id: asset.publicId, deleted: true };
   },
 
   read(asset) {
-    return storageAdapter.download(asset.storagePath);
+    if (!asset.storageProvider) throw new AppError('This file has no recorded storage provider', 503, 'STORAGE_UNAVAILABLE');
+    return storageAdapter.download(asset.storagePath, asset.storageProvider);
   },
 };

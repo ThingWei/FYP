@@ -58,21 +58,23 @@ export function validateStorageSettings(settings) {
 
 export function applyStorageSettings(original, settings) {
   validateStorageSettings(settings);
+  const selectedSettings = { ...settings, STORAGE_PROVIDER: 'supabase' };
+  const changedKeys = [...keys, 'STORAGE_PROVIDER'];
   let updated = original;
   const newline = original.includes('\r\n') ? '\r\n' : '\n';
-  for (const key of keys) {
+  for (const key of changedKeys) {
     const pattern = new RegExp(`^[ \\t]*(?:export[ \\t]+)?${key}[ \\t]*=[^\\r\\n]*`, 'gm');
     const matches = updated.match(pattern) ?? [];
     if (matches.length > 1) throw new Error('duplicate_storage_setting');
-    const line = `${key}=${JSON.stringify(settings[key])}`;
+    const line = `${key}=${JSON.stringify(selectedSettings[key])}`;
     updated = matches.length ? updated.replace(pattern, () => line)
       : `${updated}${updated.endsWith('\n') || !updated ? '' : newline}${line}${newline}`;
   }
   const before = dotenv.parse(original), after = dotenv.parse(updated);
   for (const key of new Set([...Object.keys(before), ...Object.keys(after)])) {
-    if (!keys.includes(key) && before[key] !== after[key]) throw new Error('unrelated_setting_changed');
+    if (!changedKeys.includes(key) && before[key] !== after[key]) throw new Error('unrelated_setting_changed');
   }
-  if (keys.some(key => after[key] !== settings[key])) throw new Error('storage_setting_roundtrip_failed');
+  if (changedKeys.some(key => after[key] !== selectedSettings[key])) throw new Error('storage_setting_roundtrip_failed');
   return updated;
 }
 

@@ -23,6 +23,8 @@ separate hash proof: [workflow and recovery](../../docs/SERVICE_AGREEMENT_AND_RE
 
 ## Everyday commands
 
+For temporary laptop-hosted photos, use `STORAGE_PROVIDER=local` in `services/api/.env` or add `-StorageProvider local` to the commands below. Restart the original backend launcher after changing it. The phone uses the same USB forwarding; no separate image server is needed. Read the [local-photo guide](../../docs/LOCAL_STORAGE_DEMONSTRATION_RESULT.md) before switching laptops or opening the separate storage demonstration.
+
 ### Windows
 
 ```powershell

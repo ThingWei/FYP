@@ -10,6 +10,7 @@ param(
     [switch]$NoAiReload,
     [switch]$NoApiReload,
     [switch]$Presentation,
+    [ValidateSet('local', 'supabase')][string]$StorageProvider,
     [ValidateRange(10, 600)][int]$AiStartupTimeoutSeconds = 180,
     [ValidateRange(10, 300)][int]$ApiStartupTimeoutSeconds = 90,
     [switch]$SkipBlockchain,
@@ -42,6 +43,20 @@ function ConvertTo-RentHubProcessArguments {
 function Test-RentHubNodeVersion {
     param([string]$Version)
     return $Version.Trim() -match '^v?(?<major>\d+)\.\d+\.\d+(?:[-+].*)?$' -and [int]$Matches.major -ge 22
+}
+
+function Resolve-RentHubStorageProvider {
+    param([string]$ExplicitProvider, [string]$ConfiguredProvider, [string]$LegacyMode)
+    $selected = if ($ExplicitProvider) { $ExplicitProvider } elseif ($ConfiguredProvider) { $ConfiguredProvider } elseif ($LegacyMode) { $LegacyMode } else { 'local' }
+    if ($selected -notin @('local', 'supabase', 'firebase')) { throw 'STORAGE_PROVIDER must be local or supabase (legacy Firebase remains supported).' }
+    return $selected
+}
+
+function Assert-RentHubStorageSelection {
+    param($Health, [string]$ExpectedProvider)
+    if ($Health.storage.provider -ne $ExpectedProvider -or $Health.capabilities -notcontains 'provider-aware-protected-storage-v1') {
+        throw "The running API has different or older storage settings. Restart its original launcher to use $ExpectedProvider storage. No existing process was stopped."
+    }
 }
 
 function Invoke-RentHubNativeCommand {
@@ -979,6 +994,9 @@ $aiDirectory = Join-Path $projectRoot 'services\ai'
 $blockchainDirectory = Join-Path $projectRoot 'blockchain'
 $aiPython = Join-Path $aiDirectory '.venv\Scripts\python.exe'
 $apiEnvironment = Join-Path $apiDirectory '.env'
+$selectedStorageProvider = Resolve-RentHubStorageProvider -ExplicitProvider $StorageProvider `
+    -ConfiguredProvider (Get-RentHubEnvironmentValue -Path $apiEnvironment -Name 'STORAGE_PROVIDER') `
+    -LegacyMode (Get-RentHubEnvironmentValue -Path $apiEnvironment -Name 'STORAGE_MODE')
 $apiModules = Join-Path $apiDirectory 'node_modules'
 $blockchainModules = Join-Path $blockchainDirectory 'node_modules'
 $ganacheCli = Join-Path $blockchainModules 'ganache\dist\node\cli.js'
@@ -1262,6 +1280,8 @@ try {
     }
 
     if (Test-RentHubApiReady -Port $ApiPort) {
+        $storageHealth = Invoke-RestMethod -Uri "http://localhost:$ApiPort/api/v1/ready" -TimeoutSec 5
+        Assert-RentHubStorageSelection -Health $storageHealth.data -ExpectedProvider $selectedStorageProvider
         Write-Host "RentHub API is already ready on port $ApiPort. If you changed .env, restart its original terminal/launcher to load those settings." -ForegroundColor Green
         if ($Presentation) { Write-Host 'Reused services keep their original reload settings; presentation mode controls newly started processes only.' -ForegroundColor DarkGray }
     }
@@ -1272,9 +1292,11 @@ try {
         New-Item -ItemType Directory -Path $logDirectory -Force | Out-Null
         Write-Host "Starting the RentHub API on port $ApiPort..." -ForegroundColor Cyan
         $previousApiPort = $env:PORT
+        $previousStorageProvider = $env:STORAGE_PROVIDER
         try {
             # The child (including Node watch restarts) inherits this session's port.
             $env:PORT = [string]$ApiPort
+            $env:STORAGE_PROVIDER = $selectedStorageProvider
             $apiProcess = Start-Process `
                 -FilePath $nodePath `
                 -ArgumentList (Get-RentHubApiArguments -DisableReload:$NoApiReload) `
@@ -1285,7 +1307,7 @@ try {
                 -RedirectStandardError $errorLog `
                 -PassThru
         }
-        finally { $env:PORT = $previousApiPort }
+        finally { $env:PORT = $previousApiPort; $env:STORAGE_PROVIDER = $previousStorageProvider }
         $startedApi = $true
         $apiProcessStartedAt = $apiProcess.StartTime
 
@@ -1298,7 +1320,12 @@ try {
         if (-not $ready) {
             throw "The API did not become ready within $ApiStartupTimeoutSeconds seconds. Review $errorLog. Check database access and installed API dependencies."
         }
+        $storageHealth = Invoke-RestMethod -Uri "http://localhost:$ApiPort/api/v1/ready" -TimeoutSec 5
+        Assert-RentHubStorageSelection -Health $storageHealth.data -ExpectedProvider $selectedStorageProvider
         Write-Host "RentHub API is ready at http://localhost:$ApiPort." -ForegroundColor Green
+    }
+    if ($selectedStorageProvider -eq 'local') {
+        Write-Host 'Local photos: protected API downloads use the existing Android connection. Cloud photos are paused; existing records remain unchanged.' -ForegroundColor Cyan
     }
 
     try {

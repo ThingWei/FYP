@@ -4,6 +4,7 @@ import { Server } from 'socket.io';
 import { app } from './app.js';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 import { env, validateEnv } from './config/env.js';
+import { storageAdapter } from './integrations/storageAdapter.js';
 import { registerSocket } from './socket/registerSocket.js';
 import { startPriceSyncScheduler, stopPriceSyncScheduler } from './operations/priceSyncJobs.js';
 import { drainPriceSyncJobs } from './modules/listing/priceSync.service.js';
@@ -15,6 +16,7 @@ import {
 } from './operations/lifecycleJobs.js';
 
 validateEnv();
+if (env.storageMode === 'local') await storageAdapter.verify({ writeProbe: true });
 await connectDatabase();
 await MessageModel.init();
 await ensureThreadIndexes();

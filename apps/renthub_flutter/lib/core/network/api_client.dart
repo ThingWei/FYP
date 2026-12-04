@@ -43,6 +43,36 @@ class ApiClient {
   final Future<Map<String, String>> Function()? headersProvider;
   final http.Client? downloadClient;
   final http.Client? client;
+  Map? _storageStatus;
+  DateTime? _storageCheckedAt;
+  Future<void>? _storageCheck;
+
+  Future<void> _checkStorage() async {
+    if (_storageCheckedAt != null &&
+        DateTime.now().difference(_storageCheckedAt!) <
+            const Duration(seconds: 30)) {
+      return;
+    }
+    if (_storageCheck != null) return _storageCheck;
+    _storageCheck = () async {
+      try {
+        final data = await requestUnauthenticated('GET', '/health')
+            .timeout(const Duration(seconds: 4));
+        if (data is Map && data['storage'] is Map) {
+          _storageStatus = data['storage'] as Map;
+        }
+      } catch (_) {
+        _storageStatus = null;
+        /* An unavailable API is not permission to contact paused storage. */
+      }
+      _storageCheckedAt = DateTime.now();
+    }();
+    try {
+      await _storageCheck;
+    } finally {
+      _storageCheck = null;
+    }
+  }
 
   dynamic _decode(http.Response response) {
     try {
@@ -211,6 +241,21 @@ class ApiClient {
     final api = Uri.parse(baseUrl);
     if (!{'http', 'https'}.contains(target.scheme)) {
       throw ApiException(400, 'Unsupported image URL.');
+    }
+    final external = target.host != api.host ||
+        target.port != api.port ||
+        target.scheme != api.scheme;
+    if (external) {
+      await _checkStorage();
+      final supabaseHost = target.host.endsWith('.supabase.co') ||
+          target.host.endsWith('.supabase.in') ||
+          target.host == _storageStatus?['remoteHost'];
+      if (supabaseHost &&
+          (_storageStatus == null ||
+              _storageStatus?['remoteReadsEnabled'] == false)) {
+        throw ApiException(503, 'Photo unavailable in local presentation mode.',
+            code: 'REMOTE_STORAGE_PAUSED');
+      }
     }
     // Public storage URLs must never receive RentHub session credentials.
     final trusted = target.scheme == api.scheme &&

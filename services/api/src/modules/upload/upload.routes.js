@@ -21,6 +21,6 @@ const multipart = (req, res, next) => receiveFile(req, res, (error) => {
 
 export const uploadRouter = Router();
 uploadRouter.post('/', authenticate, multipart, uploadController.create);
-uploadRouter.get('/public/:id/content', uploadController.publicContent);
+uploadRouter.get('/public/:id/content', uploadController.authenticateLocalPublic, uploadController.publicContent);
 uploadRouter.get('/:id/content', authenticate, uploadController.privateContent);
 uploadRouter.delete('/:id', authenticate, uploadController.remove);

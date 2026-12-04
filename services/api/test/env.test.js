@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { validateEnv } from '../src/config/env.js';
 
 const valid = {
@@ -131,4 +133,18 @@ test('verification photo limit is bounded independently from normal uploads', ()
     assert.throws(() => validateEnv({...valid,maxVerificationUploadBytes}),/MAX_VERIFICATION_UPLOAD_BYTES/);
   }
   assert.equal(validateEnv({...valid,maxVerificationUploadBytes:20*1024*1024}).maxVerificationUploadBytes,20*1024*1024);
+});
+
+
+test('STORAGE_PROVIDER takes precedence while legacy STORAGE_MODE remains compatible', () => {
+  const modulePath = new URL('../src/config/env.js', import.meta.url).href;
+  for (const [provider, legacy, expected] of [['local', 'supabase', 'local'], ['supabase', 'local', 'supabase'], [null, 'supabase', 'supabase'], [null, null, 'local']]) {
+    const config = { ...process.env, DOTENV_CONFIG_PATH: fileURLToPath(new URL('./absent-storage-test.env', import.meta.url)) };
+    delete config.STORAGE_PROVIDER; delete config.STORAGE_MODE;
+    if (provider) config.STORAGE_PROVIDER = provider;
+    if (legacy) config.STORAGE_MODE = legacy;
+    const child = spawnSync(process.execPath, ['--input-type=module', '-e', `import {env} from '${modulePath}'; process.stdout.write(env.storageMode);`], {env:config, encoding:'utf8'});
+    assert.equal(child.status, 0);
+    assert.equal(child.stdout, expected);
+  }
 });

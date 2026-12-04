@@ -358,6 +358,10 @@ function Get-RentHubAtlasHost { param($ConnectionString); return 'fixture.mongod
 function Initialize-RentHubAtlasAccess { param($NodePath, $ApiDirectory, $ClusterHost, $ProjectId, $Profile); $script:atlasChecked = $true }
 function Resolve-RentHubApiPort { param($PreferredPort); return 3004 }
 function Invoke-RestMethod { param($Method, $Uri, $ContentType, $Body, $TimeoutSec)
+    if ($Uri -eq 'http://localhost:3004/api/v1/ready') {
+        Assert-Reliability $script:apiStarted 'Storage readiness follows API startup.'
+        return @{ data = @{ storage = @{ provider = 'local' }; capabilities = @('provider-aware-protected-storage-v1') } }
+    }
     Assert-Reliability (($Body | ConvertFrom-Json).method -eq 'eth_chainId') 'Full startup fixtures permit read-only chain health only.'
     if ($script:chainStarted -or $script:reuseChain) {
         return ('{"jsonrpc":"2.0","id":1,"result":"' + $script:fixtureChainId + '"}' | ConvertFrom-Json)
@@ -385,6 +389,7 @@ function Start-Process { param($FilePath, $ArgumentList, $WorkingDirectory, $Win
     elseif ($WorkingDirectory -like '*\api') {
         $script:apiStarted = $true
         Assert-Reliability ($env:PORT -eq '3004') 'API inherits the selected port.'
+        Assert-Reliability ($env:STORAGE_PROVIDER -eq 'local') 'API inherits the selected storage provider.'
         Assert-Reliability ($ArgumentList -notcontains '--watch') 'Presentation mode must reach real API startup arguments.'
     }
     else { throw 'Unexpected process directory.' }

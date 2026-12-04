@@ -11,7 +11,7 @@ $tree = [System.Management.Automation.Language.Parser]::ParseFile(
 if ($parseErrors.Count) { throw "Launcher syntax errors: $($parseErrors.Count)" }
 
 # Load only these pure/testable helpers, not the launcher's executable body.
-$helperNames = @('Test-RentHubAiCompatible', 'Test-RentHubApiReady', 'Get-RentHubAiArguments', 'Get-RentHubGeminiWarning', 'Get-RentHubApiGeminiWarning', 'Stop-RentHubOwnedAiProcess', 'Get-RentHubFirebaseDefines', 'Get-RentHubApiArguments', 'Stop-RentHubOwnedApiProcess', 'Test-RentHubKeepServicesRunning', 'Get-RentHubMongoTarget', 'Get-RentHubAdbPath', 'Test-RentHubApiPortAvailable', 'Resolve-RentHubApiPort', 'Get-RentHubApiClientArguments')
+$helperNames = @('Resolve-RentHubStorageProvider', 'Assert-RentHubStorageSelection', 'Test-RentHubAiCompatible', 'Test-RentHubApiReady', 'Get-RentHubAiArguments', 'Get-RentHubGeminiWarning', 'Get-RentHubApiGeminiWarning', 'Stop-RentHubOwnedAiProcess', 'Get-RentHubFirebaseDefines', 'Get-RentHubApiArguments', 'Stop-RentHubOwnedApiProcess', 'Test-RentHubKeepServicesRunning', 'Get-RentHubMongoTarget', 'Get-RentHubAdbPath', 'Test-RentHubApiPortAvailable', 'Resolve-RentHubApiPort', 'Get-RentHubApiClientArguments')
 $helpers = $tree.FindAll({
     param($node)
     $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
@@ -23,6 +23,17 @@ foreach ($helper in $helpers) { . ([scriptblock]::Create($helper.Extent.Text)) }
 function Assert-Launcher {
     param([bool]$Condition, [string]$Message)
     if (-not $Condition) { throw $Message }
+}
+
+Assert-Launcher ((Resolve-RentHubStorageProvider) -eq 'local') 'Default storage stays local.'
+Assert-Launcher ((Resolve-RentHubStorageProvider -LegacyMode supabase) -eq 'supabase') 'Legacy cloud settings remain supported.'
+Assert-Launcher ((Resolve-RentHubStorageProvider -ConfiguredProvider local -LegacyMode supabase) -eq 'local') 'New configuration overrides legacy mode.'
+Assert-Launcher ((Resolve-RentHubStorageProvider -ExplicitProvider supabase -ConfiguredProvider local) -eq 'supabase') 'Explicit launcher choice takes precedence.'
+Assert-RentHubStorageSelection -ExpectedProvider local -Health @{storage=@{provider='local'}; capabilities=@('provider-aware-protected-storage-v1')}
+foreach ($health in @(@{storage=@{provider='supabase'};capabilities=@('provider-aware-protected-storage-v1')}, @{storage=@{provider='local'}}, @{})) {
+    $caught = $false
+    try { Assert-RentHubStorageSelection -ExpectedProvider local -Health $health } catch { $caught = $true }
+    Assert-Launcher $caught 'A mismatched or older running API must require restart without being stopped.'
 }
 
 $localMongo = Get-RentHubMongoTarget 'mongodb://localhost:27017/renthub'

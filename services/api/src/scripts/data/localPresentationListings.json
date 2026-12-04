@@ -1,0 +1,580 @@
+{
+  "version": "local-presentation-v2",
+  "purpose": "isolated presentation catalogue; illustrative photos and example asking prices, not clean AI evidence",
+  "records": [
+    {
+      "slug": "samsung-s23",
+      "title": "Samsung S23",
+      "brand": "Samsung",
+      "productModel": "S23",
+      "category": "Devices",
+      "subcategory": "Smartphones",
+      "dailyPrice": 18,
+      "imageFile": "demo-market-images-v1/samsung-s23.png",
+      "imageKind": "generated product illustration",
+      "packageType": "item_only",
+      "description": "Phone and charging cable for short-term everyday use."
+    },
+    {
+      "slug": "samsung-s24",
+      "title": "Samsung S24",
+      "brand": "Samsung",
+      "productModel": "S24",
+      "category": "Devices",
+      "subcategory": "Smartphones",
+      "dailyPrice": 22,
+      "imageFile": "demo-market-images-v1/samsung-s24.png",
+      "imageKind": "generated product illustration",
+      "packageType": "item_only",
+      "description": "Phone and charging cable for short-term everyday use."
+    },
+    {
+      "slug": "canon-5d",
+      "title": "Canon 5D",
+      "brand": "Canon",
+      "productModel": "5D",
+      "category": "Devices",
+      "subcategory": "Cameras",
+      "dailyPrice": 25,
+      "imageFile": "demo-market-images-v1/canon-5d.png",
+      "imageKind": "generated product illustration",
+      "packageType": "body_only",
+      "description": "Camera body with battery and charger. Lens not included."
+    },
+    {
+      "slug": "canon-5d-mark-iii",
+      "title": "Canon 5D Mark III",
+      "brand": "Canon",
+      "productModel": "5D Mark III",
+      "category": "Devices",
+      "subcategory": "Cameras",
+      "dailyPrice": 40,
+      "imageFile": "demo-market-images-v1/canon-5d-mark-iii.png",
+      "imageKind": "generated product illustration",
+      "packageType": "body_only",
+      "description": "Camera body with battery and charger. Lens not included."
+    },
+    {
+      "slug": "canon-r6-mark-ii",
+      "title": "Canon Eos R6 Mark ii",
+      "brand": "Canon",
+      "productModel": "Eos R6 Mark ii",
+      "category": "Devices",
+      "subcategory": "Cameras",
+      "dailyPrice": 70,
+      "imageFile": "demo-market-images-v1/canon-r6-mark-ii.png",
+      "imageKind": "generated product illustration",
+      "packageType": "body_only",
+      "description": "Camera body with battery and charger. Lens not included."
+    },
+    {
+      "slug": "canon-r5",
+      "title": "Canon Eos R5",
+      "brand": "Canon",
+      "productModel": "Eos R5",
+      "category": "Devices",
+      "subcategory": "Cameras",
+      "dailyPrice": 85,
+      "imageFile": "demo-market-images-v1/canon-r5.png",
+      "imageKind": "generated product illustration",
+      "packageType": "body_only",
+      "description": "Camera body with battery and charger. Lens not included."
+    },
+    {
+      "slug": "sony-a7-mark-iii",
+      "title": "Sony A7 Mark iii",
+      "brand": "Sony",
+      "productModel": "A7 Mark iii",
+      "category": "Devices",
+      "subcategory": "Cameras",
+      "dailyPrice": 55,
+      "imageFile": "demo-market-images-v1/sony-a7-mark-iii.png",
+      "imageKind": "generated product illustration",
+      "packageType": "body_only",
+      "description": "Camera body with battery and charger. Lens not included."
+    },
+    {
+      "slug": "sony-a7s-mark-iii",
+      "title": "Sony A7S Mark iii",
+      "brand": "Sony",
+      "productModel": "A7S Mark iii",
+      "category": "Devices",
+      "subcategory": "Cameras",
+      "dailyPrice": 75,
+      "imageFile": "demo-market-images-v1/sony-a7s-mark-iii.png",
+      "imageKind": "generated product illustration",
+      "packageType": "body_only",
+      "description": "Camera body with battery and charger. Lens not included."
+    },
+    {
+      "slug": "dell-latitude-7390",
+      "title": "Dell Latitude 7390",
+      "brand": "Dell",
+      "productModel": "Latitude 7390",
+      "category": "Devices",
+      "subcategory": "Computers",
+      "dailyPrice": 15,
+      "imageFile": "demo-market-images-v1/dell-latitude-7390.png",
+      "imageKind": "generated product illustration",
+      "packageType": "item_only",
+      "description": "Laptop with charger for coursework, revision and presentations."
+    },
+    {
+      "slug": "dell-latitude-7420",
+      "title": "Dell Latitude 7420",
+      "brand": "Dell",
+      "productModel": "Latitude 7420",
+      "category": "Devices",
+      "subcategory": "Computers",
+      "dailyPrice": 20,
+      "imageFile": "demo-market-images-v1/dell-latitude-7420.png",
+      "imageKind": "generated product illustration",
+      "packageType": "item_only",
+      "description": "Laptop with charger for coursework, revision and presentations."
+    },
+    {
+      "slug": "toyota-camry",
+      "title": "Toyota Camry",
+      "brand": "Toyota",
+      "productModel": "Camry",
+      "category": "Vehicles",
+      "subcategory": "Cars",
+      "dailyPrice": 180,
+      "imageFile": "demo-market-images-v1/toyota-camry.png",
+      "imageKind": "generated product illustration",
+      "packageType": "item_only",
+      "description": "Comfortable sedan for local trips. Fuel and parking are separate."
+    },
+    {
+      "slug": "sony-ps5-pro",
+      "title": "Sony PlayStation 5 Pro",
+      "brand": "Sony",
+      "productModel": "PlayStation 5 Pro",
+      "category": "Devices",
+      "subcategory": "Gaming",
+      "dailyPrice": 30,
+      "imageFile": "demo-market-images-v1/sony-ps5-pro.png",
+      "imageKind": "generated product illustration",
+      "packageType": "equipment_set",
+      "description": "Console with controller, HDMI cable and power cable."
+    },
+    {
+      "slug": "sony-headphones",
+      "title": "Sony WH-1000XM5",
+      "category": "Devices",
+      "subcategory": "Audio",
+      "dailyPrice": 13.75,
+      "imageFile": "demo-category-images-v1/sony-headphones.png",
+      "imageKind": "labelled category illustration",
+      "description": "Useful for classes, coursework and everyday activities. Supplied with the accessories shown."
+    },
+    {
+      "slug": "jbl-speaker",
+      "title": "JBL Charge 5",
+      "category": "Devices",
+      "subcategory": "Audio",
+      "dailyPrice": 16.5,
+      "imageFile": "demo-category-images-v1/jbl-speaker.png",
+      "imageKind": "labelled category illustration",
+      "description": "Useful for classes, coursework and everyday activities. Supplied with the accessories shown."
+    },
+    {
+      "slug": "garmin-watch",
+      "title": "Garmin Forerunner 265",
+      "category": "Devices",
+      "subcategory": "Other devices",
+      "dailyPrice": 11.0,
+      "imageFile": "demo-category-images-v1/garmin-watch.png",
+      "imageKind": "labelled category illustration",
+      "description": "Useful for classes, coursework and everyday activities. Supplied with the accessories shown."
+    },
+    {
+      "slug": "samsung-tablet",
+      "title": "Samsung Galaxy Tab S9",
+      "category": "Devices",
+      "subcategory": "Other devices",
+      "dailyPrice": 22.0,
+      "imageFile": "demo-category-images-v1/samsung-tablet.png",
+      "imageKind": "labelled category illustration",
+      "description": "Useful for classes, coursework and everyday activities. Supplied with the accessories shown."
+    },
+    {
+      "slug": "yamaha-scooter",
+      "title": "Yamaha NVX 155",
+      "category": "Vehicles",
+      "subcategory": "Motorcycles",
+      "dailyPrice": 44.0,
+      "imageFile": "demo-category-images-v1/yamaha-scooter.png",
+      "imageKind": "labelled category illustration",
+      "description": "Suitable for short local journeys. Arrange collection and return with the Owner."
+    },
+    {
+      "slug": "honda-scooter",
+      "title": "Honda ADV160",
+      "category": "Vehicles",
+      "subcategory": "Motorcycles",
+      "dailyPrice": 52.25,
+      "imageFile": "demo-category-images-v1/honda-scooter.png",
+      "imageKind": "labelled category illustration",
+      "description": "Suitable for short local journeys. Arrange collection and return with the Owner."
+    },
+    {
+      "slug": "giant-bicycle",
+      "title": "Giant Escape 3",
+      "category": "Vehicles",
+      "subcategory": "Bicycles",
+      "dailyPrice": 13.75,
+      "imageFile": "demo-category-images-v1/giant-bicycle.png",
+      "imageKind": "labelled category illustration",
+      "description": "Suitable for short local journeys. Arrange collection and return with the Owner."
+    },
+    {
+      "slug": "trek-bicycle",
+      "title": "Trek Marlin 5",
+      "category": "Vehicles",
+      "subcategory": "Bicycles",
+      "dailyPrice": 19.25,
+      "imageFile": "demo-category-images-v1/trek-bicycle.png",
+      "imageKind": "labelled category illustration",
+      "description": "Suitable for short local journeys. Arrange collection and return with the Owner."
+    },
+    {
+      "slug": "segway-electric-scooter",
+      "title": "Segway Ninebot Max G2",
+      "category": "Vehicles",
+      "subcategory": "Other vehicles",
+      "dailyPrice": 22.0,
+      "imageFile": "demo-category-images-v1/segway-electric-scooter.png",
+      "imageKind": "labelled category illustration",
+      "description": "Suitable for short local journeys. Arrange collection and return with the Owner."
+    },
+    {
+      "slug": "xiaomi-electric-scooter",
+      "title": "Xiaomi Electric Scooter 4",
+      "category": "Vehicles",
+      "subcategory": "Other vehicles",
+      "dailyPrice": 19.25,
+      "imageFile": "demo-category-images-v1/xiaomi-electric-scooter.png",
+      "imageKind": "labelled category illustration",
+      "description": "Suitable for short local journeys. Arrange collection and return with the Owner."
+    },
+    {
+      "slug": "epson-projector",
+      "title": "Epson EB-X49",
+      "category": "Equipment",
+      "subcategory": "Event equipment",
+      "dailyPrice": 55.0,
+      "imageFile": "demo-category-images-v1/epson-projector.png",
+      "imageKind": "labelled category illustration",
+      "description": "Useful for student projects, events and occasional jobs. Return clean with its accessories."
+    },
+    {
+      "slug": "yamaha-pa-system",
+      "title": "Yamaha StagePas 600BT",
+      "category": "Equipment",
+      "subcategory": "Event equipment",
+      "dailyPrice": 82.5,
+      "imageFile": "demo-category-images-v1/yamaha-pa-system.png",
+      "imageKind": "labelled category illustration",
+      "description": "Useful for student projects, events and occasional jobs. Return clean with its accessories."
+    },
+    {
+      "slug": "bosch-drill",
+      "title": "Bosch GSB 18V-50",
+      "category": "Equipment",
+      "subcategory": "Tools",
+      "dailyPrice": 19.25,
+      "imageFile": "demo-category-images-v1/bosch-drill.png",
+      "imageKind": "labelled category illustration",
+      "description": "Useful for student projects, events and occasional jobs. Return clean with its accessories."
+    },
+    {
+      "slug": "makita-drill",
+      "title": "Makita DHP484",
+      "category": "Equipment",
+      "subcategory": "Tools",
+      "dailyPrice": 22.0,
+      "imageFile": "demo-category-images-v1/makita-drill.png",
+      "imageKind": "labelled category illustration",
+      "description": "Useful for student projects, events and occasional jobs. Return clean with its accessories."
+    },
+    {
+      "slug": "wilson-tennis-racket",
+      "title": "Wilson Blade 98",
+      "category": "Equipment",
+      "subcategory": "Sports equipment",
+      "dailyPrice": 8.25,
+      "imageFile": "demo-category-images-v1/wilson-tennis-racket.png",
+      "imageKind": "labelled category illustration",
+      "description": "Useful for student projects, events and occasional jobs. Return clean with its accessories."
+    },
+    {
+      "slug": "wilson-pro-staff",
+      "title": "Wilson Pro Staff 97",
+      "category": "Equipment",
+      "subcategory": "Sports equipment",
+      "dailyPrice": 9.9,
+      "imageFile": "demo-category-images-v1/wilson-pro-staff.png",
+      "imageKind": "labelled category illustration",
+      "description": "Useful for student projects, events and occasional jobs. Return clean with its accessories."
+    },
+    {
+      "slug": "karcher-vacuum",
+      "title": "Karcher WD 3",
+      "category": "Equipment",
+      "subcategory": "Other equipment",
+      "dailyPrice": 24.75,
+      "imageFile": "demo-category-images-v1/karcher-vacuum.png",
+      "imageKind": "labelled category illustration",
+      "description": "Useful for student projects, events and occasional jobs. Return clean with its accessories."
+    },
+    {
+      "slug": "karcher-pressure-washer",
+      "title": "Karcher K2 Power Control",
+      "category": "Equipment",
+      "subcategory": "Other equipment",
+      "dailyPrice": 30.25,
+      "imageFile": "demo-category-images-v1/karcher-pressure-washer.png",
+      "imageKind": "labelled category illustration",
+      "description": "Useful for student projects, events and occasional jobs. Return clean with its accessories."
+    },
+    {
+      "slug": "calculus-textbook",
+      "title": "James Stewart Calculus",
+      "category": "Books",
+      "subcategory": "Textbooks",
+      "dailyPrice": 4,
+      "imageFile": "demo-category-images-v1/calculus-textbook.png",
+      "imageKind": "labelled category illustration",
+      "description": "A reading copy for revision or leisure. Please keep pages clean and dry."
+    },
+    {
+      "slug": "precalculus-textbook",
+      "title": "James Stewart Precalculus: Mathematics for Calculus",
+      "category": "Books",
+      "subcategory": "Textbooks",
+      "dailyPrice": 3,
+      "imageFile": "demo-category-images-v1/precalculus-textbook.png",
+      "imageKind": "labelled category illustration",
+      "description": "A reading copy for revision or leisure. Please keep pages clean and dry."
+    },
+    {
+      "slug": "dk-encyclopedia",
+      "title": "DK Knowledge Encyclopedia",
+      "category": "Books",
+      "subcategory": "Reference books",
+      "dailyPrice": 3,
+      "imageFile": "demo-category-images-v1/dk-encyclopedia.png",
+      "imageKind": "labelled category illustration",
+      "description": "A reading copy for revision or leisure. Please keep pages clean and dry."
+    },
+    {
+      "slug": "dk-science-book",
+      "title": "DK The Science Book",
+      "category": "Books",
+      "subcategory": "Reference books",
+      "dailyPrice": 3,
+      "imageFile": "demo-category-images-v1/dk-science-book.png",
+      "imageKind": "labelled category illustration",
+      "description": "A reading copy for revision or leisure. Please keep pages clean and dry."
+    },
+    {
+      "slug": "tolkien-hobbit",
+      "title": "J. R. R. Tolkien The Hobbit",
+      "category": "Books",
+      "subcategory": "Fiction",
+      "dailyPrice": 2,
+      "imageFile": "demo-category-images-v1/tolkien-hobbit.png",
+      "imageKind": "labelled category illustration",
+      "description": "A reading copy for revision or leisure. Please keep pages clean and dry."
+    },
+    {
+      "slug": "tolkien-lord-of-rings",
+      "title": "J. R. R. Tolkien The Lord of the Rings",
+      "category": "Books",
+      "subcategory": "Fiction",
+      "dailyPrice": 3,
+      "imageFile": "demo-category-images-v1/tolkien-lord-of-rings.png",
+      "imageKind": "labelled category illustration",
+      "description": "A reading copy for revision or leisure. Please keep pages clean and dry."
+    },
+    {
+      "slug": "lonely-planet-malaysia",
+      "title": "Lonely Planet Malaysia",
+      "category": "Books",
+      "subcategory": "Other books",
+      "dailyPrice": 2.5,
+      "imageFile": "demo-category-images-v1/lonely-planet-malaysia.png",
+      "imageKind": "labelled category illustration",
+      "description": "A reading copy for revision or leisure. Please keep pages clean and dry."
+    },
+    {
+      "slug": "lonely-planet-southeast-asia",
+      "title": "Lonely Planet Southeast Asia on a Shoestring",
+      "category": "Books",
+      "subcategory": "Other books",
+      "dailyPrice": 3,
+      "imageFile": "demo-category-images-v1/lonely-planet-southeast-asia.png",
+      "imageKind": "labelled category illustration",
+      "description": "A reading copy for revision or leisure. Please keep pages clean and dry."
+    },
+    {
+      "slug": "formal-suit",
+      "title": "Two-piece formal suit - size M",
+      "category": "Clothing",
+      "subcategory": "Formal wear",
+      "dailyPrice": 27.5,
+      "imageFile": "demo-category-images-v1/formal-suit.png",
+      "imageKind": "labelled category illustration",
+      "description": "For events and short-term wear. Please confirm the fit before booking."
+    },
+    {
+      "slug": "evening-dress",
+      "title": "Evening dress - size M",
+      "category": "Clothing",
+      "subcategory": "Formal wear",
+      "dailyPrice": 30.25,
+      "imageFile": "demo-category-images-v1/evening-dress.png",
+      "imageKind": "labelled category illustration",
+      "description": "For events and short-term wear. Please confirm the fit before booking."
+    },
+    {
+      "slug": "wizard-costume",
+      "title": "Wizard costume - adult M",
+      "category": "Clothing",
+      "subcategory": "Costumes",
+      "dailyPrice": 16.5,
+      "imageFile": "demo-category-images-v1/wizard-costume.png",
+      "imageKind": "labelled category illustration",
+      "description": "For events and short-term wear. Please confirm the fit before booking."
+    },
+    {
+      "slug": "pirate-costume",
+      "title": "Pirate costume - adult L",
+      "category": "Clothing",
+      "subcategory": "Costumes",
+      "dailyPrice": 19.25,
+      "imageFile": "demo-category-images-v1/pirate-costume.png",
+      "imageKind": "labelled category illustration",
+      "description": "For events and short-term wear. Please confirm the fit before booking."
+    },
+    {
+      "slug": "baju-melayu",
+      "title": "Baju Melayu with samping - M",
+      "category": "Clothing",
+      "subcategory": "Traditional wear",
+      "dailyPrice": 22.0,
+      "imageFile": "demo-category-images-v1/baju-melayu.png",
+      "imageKind": "labelled category illustration",
+      "description": "For events and short-term wear. Please confirm the fit before booking."
+    },
+    {
+      "slug": "baju-kurung",
+      "title": "Baju Kurung set - M",
+      "category": "Clothing",
+      "subcategory": "Traditional wear",
+      "dailyPrice": 24.75,
+      "imageFile": "demo-category-images-v1/baju-kurung.png",
+      "imageKind": "labelled category illustration",
+      "description": "For events and short-term wear. Please confirm the fit before booking."
+    },
+    {
+      "slug": "uniqlo-down-jacket",
+      "title": "Uniqlo Ultra Light Down Jacket",
+      "category": "Clothing",
+      "subcategory": "Other clothing",
+      "dailyPrice": 13.75,
+      "imageFile": "demo-category-images-v1/uniqlo-down-jacket.png",
+      "imageKind": "labelled category illustration",
+      "description": "For events and short-term wear. Please confirm the fit before booking."
+    },
+    {
+      "slug": "uniqlo-parka",
+      "title": "Uniqlo Blocktech Parka",
+      "category": "Clothing",
+      "subcategory": "Other clothing",
+      "dailyPrice": 11.0,
+      "imageFile": "demo-category-images-v1/uniqlo-parka.png",
+      "imageKind": "labelled category illustration",
+      "description": "For events and short-term wear. Please confirm the fit before booking."
+    },
+    {
+      "slug": "logitech-mouse",
+      "title": "Logitech MX Master 3S",
+      "category": "Devices",
+      "subcategory": "Computers",
+      "dailyPrice": 4.4,
+      "imageFile": "demo-category-images-v1/logitech-mouse.png",
+      "imageKind": "labelled category illustration",
+      "description": "Useful for classes, coursework and everyday activities. Supplied with the accessories shown."
+    },
+    {
+      "slug": "logitech-keyboard",
+      "title": "Logitech MX Keys S",
+      "category": "Devices",
+      "subcategory": "Computers",
+      "dailyPrice": 5.5,
+      "imageFile": "demo-category-images-v1/logitech-keyboard.png",
+      "imageKind": "labelled category illustration",
+      "description": "Useful for classes, coursework and everyday activities. Supplied with the accessories shown."
+    },
+    {
+      "slug": "dell-monitor",
+      "title": "Dell U2723QE",
+      "category": "Devices",
+      "subcategory": "Computers",
+      "dailyPrice": 19.25,
+      "imageFile": "demo-category-images-v1/dell-monitor.png",
+      "imageKind": "labelled category illustration",
+      "description": "Useful for classes, coursework and everyday activities. Supplied with the accessories shown."
+    },
+    {
+      "slug": "sony-controller",
+      "title": "Sony DualSense",
+      "category": "Devices",
+      "subcategory": "Gaming",
+      "dailyPrice": 6.6,
+      "imageFile": "demo-category-images-v1/sony-controller.png",
+      "imageKind": "labelled category illustration",
+      "description": "Useful for classes, coursework and everyday activities. Supplied with the accessories shown."
+    },
+    {
+      "slug": "event-photography",
+      "title": "Two-hour event photography package",
+      "category": "Services",
+      "subcategory": "",
+      "dailyPrice": 90,
+      "imageFile": "demo-category-images-v1/event-photography.png",
+      "imageKind": "labelled category illustration",
+      "description": "Discuss your requirements with the Owner before the appointment.",
+      "serviceDetails": {
+        "packageName": "Two-hour event photography",
+        "durationMinutes": 120,
+        "venueMode": "renter_location",
+        "inclusions": [
+          "Photography session and digital images"
+        ]
+      },
+      "priceUnit": "package"
+    },
+    {
+      "slug": "maths-tutoring",
+      "title": "Online mathematics revision session",
+      "category": "Services",
+      "subcategory": "",
+      "dailyPrice": 25,
+      "imageFile": "demo-category-images-v1/maths-tutoring.png",
+      "imageKind": "labelled category illustration",
+      "description": "Discuss your requirements with the Owner before the appointment.",
+      "serviceDetails": {
+        "packageName": "Mathematics revision",
+        "durationMinutes": 60,
+        "venueMode": "online",
+        "inclusions": [
+          "One-to-one revision session"
+        ]
+      },
+      "priceUnit": "session"
+    }
+  ]
+}

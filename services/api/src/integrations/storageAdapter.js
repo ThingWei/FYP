@@ -5,6 +5,17 @@ import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
 import { getStorage } from 'firebase-admin/storage';
 import { createClient } from '@supabase/supabase-js';
 import { env } from '../config/env.js';
+import { AppError } from '../core/errors.js';
+
+// Uploads retain their own provider. Changing the writer never reinterprets old files.
+export function assertStorageReadable(provider) {
+  if (!['local', 'firebase', 'supabase'].includes(provider)) {
+    throw new AppError('This file has no available storage location', 503, 'STORAGE_UNAVAILABLE');
+  }
+  if (env.storageMode === 'local' && provider !== 'local') {
+    throw new AppError('This photo is unavailable in local presentation mode', 503, 'REMOTE_STORAGE_PAUSED');
+  }
+}
 
 let firebaseBucket;
 let supabaseClient;
@@ -84,27 +95,33 @@ export const storageAdapter = {
     return { provider: 'local', storagePath };
   },
 
-  async download(storagePath) {
-    if (env.storageMode === 'firebase') {
+  async download(storagePath, provider = env.storageMode) {
+    assertStorageReadable(provider);
+    if (provider === 'firebase') {
       const [buffer] = await bucket().file(storagePath).download();
       return buffer;
     }
-    if (env.storageMode === 'supabase') {
+    if (provider === 'supabase') {
       const data = assertSupabaseResult(
         await supabaseBucket().download(storagePath),
         'download',
       );
       return Buffer.from(await data.arrayBuffer());
     }
-    return readFile(localPath(storagePath));
+    try { return await readFile(localPath(storagePath)); }
+    catch (error) {
+      if (error.code === 'ENOENT') throw new AppError('Photo not available on this laptop', 404, 'FILE_UNAVAILABLE');
+      throw error;
+    }
   },
 
-  async delete(storagePath) {
-    if (env.storageMode === 'firebase') {
+  async delete(storagePath, provider = env.storageMode) {
+    assertStorageReadable(provider);
+    if (provider === 'firebase') {
       await bucket().file(storagePath).delete({ ignoreNotFound: true });
       return;
     }
-    if (env.storageMode === 'supabase') {
+    if (provider === 'supabase') {
       assertSupabaseResult(
         await supabaseBucket().remove([storagePath]),
         'delete',
@@ -197,6 +214,6 @@ export const storageAdapter = {
         });
       }
     }
-    return { provider: 'local', directory: root, writeProbe };
+    return { provider: 'local', persistent: true, authenticatedReads: true, remoteReads: false, writeProbe };
   },
 };

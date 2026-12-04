@@ -45,7 +45,7 @@ export const env = {
     process.env.PASSWORD_RESET_MAX_ATTEMPTS,
     5,
   ),
-  storageMode: process.env.STORAGE_MODE ?? 'local',
+  storageMode: process.env.STORAGE_PROVIDER ?? process.env.STORAGE_MODE ?? 'local',
   uploadDirectory: process.env.UPLOAD_DIRECTORY ?? '.data/uploads',
   firebaseStorageBucket: process.env.FIREBASE_STORAGE_BUCKET,
   supabaseUrl: process.env.SUPABASE_URL,
@@ -240,7 +240,7 @@ export function validateEnv(config = env) {
     errors.push('PASSWORD_RESET_MAX_ATTEMPTS must be an integer from 3 to 10');
   }
   if (!['local', 'firebase', 'supabase'].includes(storageMode)) {
-    errors.push('STORAGE_MODE must be local, firebase, or supabase');
+    errors.push('STORAGE_PROVIDER (or legacy STORAGE_MODE) must be local, firebase, or supabase');
   }
   if (!Number.isInteger(maxUploadBytes) || maxUploadBytes < 1024) {
     errors.push('MAX_UPLOAD_BYTES must be an integer of at least 1024');

@@ -38,6 +38,10 @@ apiCapabilities.push('distance-delivery-quotes-v1');
 apiCapabilities.push('review-evidence-appointments-v1');
 apiCapabilities.push('admin-item-photo-assessment-v3', 'conditional-listing-deletion-v1', 'admin-case-workspace-v1');
 apiCapabilities.push('item-gemini-opt-in-v1');
+apiCapabilities.push('provider-aware-protected-storage-v1');
+const storageStatus = () => ({ provider: env.storageMode, localReadsAuthenticated: true,
+  remoteReadsEnabled: env.storageMode !== 'local',
+  remoteHost: (() => { try { return new URL(env.supabaseUrl).hostname; } catch { return null; } })() });
 app.use(
   helmet(),
   cors({ origin: env.corsOrigins }),
@@ -50,7 +54,7 @@ api.use('/maps', mapsRouter);
 api.get('/health', (_req, res) =>
   res.json({
     success: true,
-    data: { status: 'ok', capabilities: apiCapabilities, itemPhotoReview: { enabled: env.geminiItemReviewEnabled, contract: 'renthub-item-vision-v3' } },
+    data: { status: 'ok', capabilities: apiCapabilities, storage: storageStatus(), itemPhotoReview: { enabled: env.geminiItemReviewEnabled, contract: 'renthub-item-vision-v3' } },
   }),
 );
 api.get('/ready', (_req, res) => {
@@ -62,6 +66,7 @@ api.get('/ready', (_req, res) => {
       status: ready ? 'ready' : 'not_ready',
       database,
       capabilities: apiCapabilities,
+      storage: storageStatus(),
       itemPhotoReview: { enabled: env.geminiItemReviewEnabled, contract: 'renthub-item-vision-v3' },
     },
   });

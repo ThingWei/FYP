@@ -19,6 +19,8 @@ RentHub is a Malaysian rental marketplace for physical items and services. Rente
 
 ## Before you start
 
+**Temporary local photos:** set `STORAGE_PROVIDER=local` in `services/api/.env`, then restart the original launcher. New uploads stay on this laptop and work over the existing USB connection. Old cloud photos show placeholders until cloud storage is restored. Records and cloud files are preserved. See the [local-photo operating guide](docs/LOCAL_STORAGE_DEMONSTRATION_RESULT.md) for startup, the separate prepared dataset, administrator checks and switching back.
+
 For checking all modules in priority order, use the [testing guide](docs/testing/README.md).
 
 For optional Google photo observations in the admin portal, use the [Gemini photo-review setup](docs/GEMINI_ITEM_PHOTO_REVIEW_RESULT.md). Administrators receive assessments of submitted item photos using the platform’s private API configuration. Setup and quota limits are managed on the server.

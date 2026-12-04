@@ -7,7 +7,7 @@ import { applyStorageSettings, validateStorageSettings, assertStorageRuntime, st
 const settings = { STORAGE_MODE: 'supabase', SUPABASE_URL: 'https://example.supabase.co',
   SUPABASE_SECRET_KEY: 'fake-test-secret-only', SUPABASE_STORAGE_BUCKET: 'renthub-files' };
 
-test('storage setup changes only four fields, preserving Atlas, authentication and comments', () => {
+test('storage setup changes only storage fields, preserving Atlas, authentication and comments', () => {
   const original = '# Local setup\r\nMONGODB_URI="mongodb+srv://fake.invalid/renthub"\r\nAUTH_MODE=auth0\r\nLOCAL_JWT_SECRET=unchanged-test\r\nSTORAGE_MODE=local\r\n';
   const result = applyStorageSettings(original, settings);
   assert.equal(result.startsWith('# Local setup\r\n'), true);
@@ -16,6 +16,7 @@ test('storage setup changes only four fields, preserving Atlas, authentication a
   assert.equal(values.AUTH_MODE, 'auth0');
   assert.equal(values.LOCAL_JWT_SECRET, 'unchanged-test');
   for (const [key, value] of Object.entries(settings)) assert.equal(values[key], value);
+  assert.equal(values.STORAGE_PROVIDER, 'supabase');
   assert.equal(applyStorageSettings(result, settings), result, 'reapplying must not duplicate fields');
 });
 

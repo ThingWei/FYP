@@ -4,6 +4,7 @@ import '../../core/network/user_facing_error.dart';
 import 'live_renthub_controller.dart';
 import 'live_trust_page.dart';
 import 'live_subject_reviews.dart';
+import 'live_listing_image.dart';
 
 class LiveContactProfilePage extends StatefulWidget {
   const LiveContactProfilePage({super.key, this.threadId, this.userId})
@@ -108,19 +109,20 @@ class _LiveContactProfilePageState extends State<LiveContactProfilePage> {
                                                                 (p['avatarUrl']
                                                                         as String)
                                                                     .isNotEmpty
-                                                            ? Image.network(context.read<LiveRentHubController>().api.publicPhotoUrl(p['avatarUrl'] as String),
+                                                            ? SizedBox(
                                                                 width: 80,
                                                                 height: 80,
-                                                                fit: BoxFit
-                                                                    .cover,
-                                                                errorBuilder: (_,
-                                                                        __,
-                                                                        ___) =>
-                                                                    const Icon(Icons.person_outline,
-                                                                        size:
-                                                                            40))
+                                                                child: LiveListingImage(
+                                                                    reference: p[
+                                                                            'avatarUrl']
+                                                                        as String,
+                                                                    label:
+                                                                        'Profile photo',
+                                                                    publicPhoto:
+                                                                        true))
                                                             : const Icon(
-                                                                Icons.person_outline,
+                                                                Icons
+                                                                    .person_outline,
                                                                 size: 40))),
                                                 const SizedBox(height: 16),
                                                 Text('${p['displayName']}',
