@@ -558,7 +558,7 @@ class _LiveMarketplacePageState extends State<LiveMarketplacePage> {
             if (widget.featuredOnly) ...[
               Text(
                 'Find something useful today',
-                style: Theme.of(context).textTheme.headlineSmall,
+                style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 12),
             ],

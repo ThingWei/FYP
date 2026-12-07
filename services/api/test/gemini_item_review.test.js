@@ -428,3 +428,19 @@ test('administrator can explicitly re-run local assessment with Gemini disabled'
   assert.equal(result.body.data.itemVerification.extracted_fields.images[0].attributeCnn.object.label, 'camera');
   assert.equal(calls.length, 0); assert.equal(await ItemVisionJobModel.countDocuments(), 0);
 });
+
+for (const reason of ['photo_risk_unavailable', 'attribute_model_unavailable', 'image_quality_limits_assessment', 'category_not_supported_by_yolo']) {
+  test(`non-confidence limitation cannot queue Gemini: ${reason}`, async t => {
+    const row = await listing(), calls = provider(t);
+    row.itemVerification.extracted_fields.localDecision.fallbackReasons = [reason];
+    row.itemVerification.extracted_fields.localDecision.geminiEligible = true; // Never trust a saved/client flag.
+    row.markModified('itemVerification'); await row.save();
+    const summary = await itemVisionSummary(row);
+    assert.equal(summary.routing.geminiEligible, false);
+    assert.equal(summary.canRequest, false);
+    await request(app).post(`/api/v1/admin/listings/${row.publicId}/photo-review`).set(h('admin')).send({intent:'ensure'}).expect(200);
+    await runItemVisionJob();
+    assert.equal(calls.length, 0);
+    assert.equal(await ItemVisionJobModel.countDocuments(), 0);
+  });
+}

@@ -3,6 +3,13 @@ import math
 import os
 
 POLICY = 'renthub-local-first-v1'
+LOW_CONFIDENCE_REASONS = frozenset({'yolo_low_confidence', 'cnn_object_low_confidence',
+                                    'model_disagreement', 'cross_photo_object_disagreement'})
+
+
+def gemini_eligible(decision):
+    return bool(decision and decision.get('fallbackRequired') and
+                LOW_CONFIDENCE_REASONS.intersection(decision.get('fallbackReasons', [])))
 
 
 def thresholds():

@@ -154,7 +154,7 @@ def test_direct_cloud_endpoint_must_assess_locally_first(monkeypatch, required):
     monkeypatch.setattr(item_verification, 'runtime_signature', lambda: f'endpoint-fixture-{required}')
     def local(request):
         local_calls.append(request)
-        return SimpleNamespace(extracted_fields={'localDecision': {'fallbackRequired': required, 'policyVersion': 'renthub-local-first-v1'}})
+        return SimpleNamespace(extracted_fields={'localDecision': {'fallbackRequired': required, 'fallbackReasons': ['cnn_object_low_confidence'] if required else [], 'policyVersion': 'renthub-local-first-v1'}})
     monkeypatch.setattr(router.service, 'verify_item', local)
     monkeypatch.setattr(gemini_item_review, 'review', lambda request: calls.append(request) or {'state': 'ready'})
     request = ItemVisionRequest(images=[{'content_base64': f'controlled-endpoint-fixture-{i}'} for i in range(3)],
@@ -190,3 +190,26 @@ def test_direct_cloud_endpoint_without_choice_does_not_run_local_or_gemini(monke
     result = router.review_item_vision(request)
     assert result['providerCalled'] is False
     assert result['reason'] == 'not_requested'
+
+@pytest.mark.parametrize('reason,eligible', [
+    ('cnn_object_low_confidence', True), ('yolo_low_confidence', True),
+    ('model_disagreement', True), ('cross_photo_object_disagreement', True),
+    ('photo_risk_unavailable', False), ('attribute_model_unavailable', False),
+    ('image_quality_limits_assessment', False), ('local_assessment_outdated', False),
+])
+def test_cloud_is_confidence_gated_even_for_direct_requests(monkeypatch, reason, eligible):
+    from app.routers import verification as router
+    from app.schemas import ItemVisionRequest
+    from app.services import gemini_item_review, item_verification
+    monkeypatch.setattr(item_verification, 'runtime_signature', lambda: f'confidence-gate-{reason}')
+    monkeypatch.setattr(router.service, 'verify_item', lambda request: SimpleNamespace(extracted_fields={
+        'localDecision': {'fallbackRequired': True, 'fallbackReasons': [reason], 'geminiEligible': True}}))
+    calls = []
+    monkeypatch.setattr(gemini_item_review, 'review', lambda request: calls.append(request) or {'state': 'ready'})
+    request = ItemVisionRequest(images=[{'content_base64': f'confidence-{reason}-{i}'} for i in range(3)],
+                               processing_authorized=True, fallback_requested=True,
+                               expected_category='Devices', expected_subcategory='Cameras')
+    result = router.review_item_vision(request)
+    assert bool(calls) == eligible
+    if not eligible:
+        assert result['providerCalled'] is False

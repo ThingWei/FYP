@@ -223,12 +223,12 @@ class _AdminItemVisionPanelState extends State<AdminItemVisionPanel>
     if (!accessible) return const Text('Review unavailable for this account.');
     if (review['state'] == 'not_required' ||
         review['routing'] is Map &&
-            review['routing']['fallbackRequired'] == false) {
+            review['routing']['geminiEligible'] != true) {
       return const SizedBox.shrink();
     }
     if (!optedIn) {
       if (review['routing'] is! Map ||
-          review['routing']['fallbackRequired'] != true) {
+          review['routing']['geminiEligible'] != true) {
         return const SizedBox.shrink();
       }
       return Align(

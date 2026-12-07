@@ -51,7 +51,8 @@ def review_item_vision(request: ItemVisionRequest):
             expected_category=request.expected_category, expected_subcategory=request.expected_subcategory,
             expected_product_type=request.expected_product_type, expected_condition=request.expected_condition))
         decision = local.extracted_fields.get('localDecision')
-    if not decision or not decision.get('fallbackRequired'):
+    from ..services.item_local_decision import gemini_eligible
+    if not gemini_eligible(decision):
         return {'contract': CONTRACT, 'model': MODEL, 'state': 'unavailable', 'reason': 'not_assessed',
                 'fallbackStatus': 'not_required' if decision else 'unavailable', 'routing': decision,
                 'providerCalled': False}

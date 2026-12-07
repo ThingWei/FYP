@@ -19,7 +19,7 @@ const admin = User(
     email: 'admin@example.test',
     roles: {UserRole.admin});
 Map<String, dynamic> ready() => {
-      'routing': {'fallbackRequired': true},
+      'routing': {'fallbackRequired': true, 'geminiEligible': true},
       'state': 'ready',
       'checkedAt': '2026-11-16T03:00:00Z',
       'authenticityVerified': false,
@@ -95,6 +95,26 @@ Future<void> chooseFallback(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('unavailable local models do not enable Gemini', (t) async {
+    final api = VisionApi();
+    final c = LiveRentHubController(api)..profile = admin;
+    addTearDown(c.dispose);
+    await t.pumpWidget(fixture.host(
+        const Scaffold(
+            body: AdminItemVisionPanel(
+                listingId: 'l-camera',
+                photos: [],
+                initial: {
+              'state': 'not_required',
+              'routing': {'fallbackRequired': true, 'geminiEligible': false},
+              'canRequest': false
+            })),
+        controller: c));
+    await t.pumpAndSettle();
+    expect(find.text('Use Gemini'), findsNothing);
+    expect(api.calls, isEmpty);
+  });
+
   for (final required in [false, true]) {
     testWidgets('Gemini is hidden until chosen and eligible: $required',
         (t) async {
@@ -108,7 +128,10 @@ void main() {
                   photos: const [],
                   initial: {
                 'state': required ? 'unavailable' : 'not_required',
-                'routing': {'fallbackRequired': required},
+                'routing': {
+                  'fallbackRequired': required,
+                  'geminiEligible': required
+                },
                 'canRequest': required,
               })),
           controller: c));
@@ -134,7 +157,7 @@ void main() {
       addTearDown(() => t.binding.setSurfaceSize(null));
       final api = VisionApi()
         ..value = {
-          'routing': {'fallbackRequired': true},
+          'routing': {'fallbackRequired': true, 'geminiEligible': true},
           'state': 'unavailable',
           'reason': reason,
           'canRequest': true
@@ -148,7 +171,7 @@ void main() {
                       listingId: 'l-camera',
                       photos: [],
                       initial: {
-                'routing': {'fallbackRequired': true},
+                'routing': {'fallbackRequired': true, 'geminiEligible': true},
                 'state': 'unavailable',
                 'reason': 'timeout',
                 'canRequest': true
@@ -235,7 +258,7 @@ void main() {
                 listingId: 'l-camera',
                 photos: [],
                 initial: {
-              'routing': {'fallbackRequired': true},
+              'routing': {'fallbackRequired': true, 'geminiEligible': true},
               'state': 'queued'
             })),
         controller: c));
@@ -255,7 +278,7 @@ void main() {
       (t) async {
     final api = VisionApi()
       ..value = {
-        'routing': {'fallbackRequired': true},
+        'routing': {'fallbackRequired': true, 'geminiEligible': true},
         'state': 'unavailable',
         'reason': 'timeout',
         'canRequest': true
@@ -268,7 +291,7 @@ void main() {
                 listingId: 'l-camera',
                 photos: [],
                 initial: {
-              'routing': {'fallbackRequired': true},
+              'routing': {'fallbackRequired': true, 'geminiEligible': true},
               'state': 'unavailable',
               'reason': 'timeout',
               'canRequest': true
@@ -334,7 +357,7 @@ void main() {
                 listingId: 'l-camera',
                 photos: [],
                 initial: {
-              'routing': {'fallbackRequired': true},
+              'routing': {'fallbackRequired': true, 'geminiEligible': true},
               'state': 'unavailable',
               'reason': 'not_checked',
               'canRequest': true
@@ -360,7 +383,7 @@ void main() {
       (t) async {
     final api = VisionApi()
       ..value = {
-        'routing': {'fallbackRequired': true},
+        'routing': {'fallbackRequired': true, 'geminiEligible': true},
         'state': 'queued'
       };
     final c = LiveRentHubController(api)..profile = admin;
@@ -371,7 +394,7 @@ void main() {
                 listingId: 'l-camera',
                 photos: [],
                 initial: {
-              'routing': {'fallbackRequired': true},
+              'routing': {'fallbackRequired': true, 'geminiEligible': true},
               'state': 'queued'
             })),
         controller: c));
@@ -394,7 +417,7 @@ void main() {
       (t) async {
     final api = VisionApi()
       ..value = {
-        'routing': {'fallbackRequired': true},
+        'routing': {'fallbackRequired': true, 'geminiEligible': true},
         'state': 'queued'
       };
     final controller = LiveRentHubController(api)..profile = admin;
@@ -425,7 +448,10 @@ void main() {
                                   listingId: 'l-camera',
                                   photos: [],
                                   initial: {
-                                'routing': {'fallbackRequired': true},
+                                'routing': {
+                                  'fallbackRequired': true,
+                                  'geminiEligible': true
+                                },
                                 'state': 'queued'
                               })),
                         ]))))));
@@ -447,7 +473,7 @@ void main() {
   testWidgets('local daily allowance identifies RentHub and shows the reset',
       (t) async {
     final state = {
-      'routing': {'fallbackRequired': true},
+      'routing': {'fallbackRequired': true, 'geminiEligible': true},
       'state': 'queued',
       'reason': 'budget',
       'allowance': {

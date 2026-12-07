@@ -22,6 +22,73 @@ class _LocalApi extends vision.VisionApi {
 }
 
 void main() {
+  for (final width in [360.0, 390.0, 1024.0, 1440.0]) {
+    testWidgets('admin immediately shows CNN, YOLO and Grad-CAM at $width',
+        (t) async {
+      await t.binding.setSurfaceSize(Size(width, 1000));
+      addTearDown(() => t.binding.setSurfaceSize(null));
+      const picture =
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+      await t.pumpWidget(MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+              body: SingleChildScrollView(
+                  child: LocalAiEvidencePanel(
+                      showModelEvidence: true,
+                      photos: const [],
+                      verification: const {
+                'extracted_fields': {
+                  'images': [
+                    {
+                      'imageIndex': 0,
+                      'annotatedImageJpeg': picture,
+                      'detections': [
+                        {'label': 'camera', 'confidence': .92}
+                      ],
+                      'attributeCnn': {
+                        'status': 'ready',
+                        'object': {
+                          'label': 'camera',
+                          'confidence': .91,
+                          'supported': true
+                        },
+                        'shapes': [
+                          {'label': 'rectangular', 'confidence': .85}
+                        ],
+                        'gradCam': [
+                          {
+                            'head': 'object',
+                            'label': 'camera',
+                            'imageJpeg': picture
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              })))));
+      await t.pumpAndSettle();
+      expect(find.text('CNN: camera \u00b7 91.0%'), findsOneWidget);
+      expect(find.text('CNN Shape: rectangular \u00b7 85.0%'), findsOneWidget);
+      expect(find.text('YOLO: camera \u00b7 92.0%'), findsOneWidget);
+      final boxes = find.byWidgetPredicate((widget) =>
+          widget is Image && widget.semanticLabel == 'YOLO bounding boxes');
+      expect(boxes, findsOneWidget);
+      expect(
+          find.byWidgetPredicate((widget) =>
+              widget is Image && widget.semanticLabel == 'Grad-CAM: camera'),
+          findsOneWidget);
+      await t.ensureVisible(boxes);
+      await t
+          .tap(find.ancestor(of: boxes, matching: find.byType(InkWell)).first);
+      await t.pumpAndSettle();
+      expect(find.byType(InteractiveViewer), findsOneWidget);
+      await t.tap(find.byTooltip('Close photo'));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    });
+  }
+
   testWidgets('admin local action loads once and account change hides evidence',
       (tester) async {
     final api = _LocalApi()..value = {'state': 'not_required'};

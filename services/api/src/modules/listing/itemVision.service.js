@@ -68,10 +68,10 @@ export async function itemVisionSummary(listing, { checkConfiguration = true } =
   const current = await snapshot(listing);
   if (!current) return { state: 'unavailable', reason: 'invalid_photos', canRequest: false };
   const routing = localRouting(listing, current);
-  if (!routing.fallbackRequired) return { state: 'not_required', fallbackStatus: 'not_required',
-    routing, canRequest: false, reason: 'local_evidence_sufficient' };
-  if (!routing.localCurrent) return { state: 'unavailable', fallbackStatus: 'required_pending',
-    routing, reason: 'local_assessment_outdated', canRequest: listing.status !== 'draft' };
+  if (!routing.localCurrent) return { state: 'unavailable', fallbackStatus: 'unavailable',
+    routing, reason: 'local_assessment_outdated', canRequest: false };
+  if (!routing.geminiEligible) return { state: 'not_required', fallbackStatus: 'not_required',
+    routing, canRequest: false, reason: routing.fallbackRequired ? 'local_review_required' : 'local_evidence_sufficient' };
   const job = await ItemVisionJobModel.findById(jobId(listing, current.key)).lean();
   const reviewKey = jobId(listing, current.key);
   if (job?.state === 'ready') return { ...cleanVisionResult({ contract: VISION_CONTRACT, model: job.model, ...job.result }, listing.images.length),
@@ -118,7 +118,7 @@ export async function enqueueItemVision(listing, { retry = false, interactive = 
   const current = await snapshot(listing);
   if (!current || listing.listingType !== 'physical') return itemVisionSummary(listing, { checkConfiguration: false });
   if (!requestedBy && current.key !== before.key) return itemVisionSummary(listing, { checkConfiguration: false });
-  if (!localRouting(listing, current).fallbackRequired) {
+  if (!localRouting(listing, current).geminiEligible) {
     await ItemVisionJobModel.updateMany({ listingId: listing.publicId, state: 'queued' }, { $set: { state: 'stale' } });
     return itemVisionSummary(listing, { checkConfiguration: false });
   }
@@ -140,9 +140,10 @@ export async function enqueueItemVision(listing, { retry = false, interactive = 
 }
 export async function retryItemVision(id, intent = 'retry', identity) {
   if (!identity?.authId || !identity.roles?.includes('admin')) throw new AppError('Administrator access is required.', 403, 'FORBIDDEN');
-  const listing = await ListingModel.findOne({ publicId: id });
+  let listing = await ListingModel.findOne({ publicId: id });
   if (!listing) throw new AppError('Listing not found', 404, 'NOT_FOUND');
   if (listing.deletedAt || listing.listingType !== 'physical' || listing.status === 'draft') throw new AppError('Submit an item listing before requesting review', 409, 'ITEM_REVIEW_NOT_AVAILABLE');
+  listing = await assessLocally(listing);
   const current = await itemVisionSummary(listing, { checkConfiguration: false });
   if (current?.state === 'ready' || current?.state === 'not_required') return current;
   const problem = await configurationProblem();
@@ -182,7 +183,7 @@ export async function runItemVisionJob(now = new Date()) {
     const listing = await ListingModel.findOne({ publicId: job.listingId });
     const current = listing && await snapshot(listing);
     if (!job.requestedBy || !job.requestedAt || !current || current.key !== job.snapshot || listing.status === 'draft' ||
-        !localRouting(listing, current).localCurrent || !localRouting(listing, current).fallbackRequired) {
+        !localRouting(listing, current).localCurrent || !localRouting(listing, current).geminiEligible) {
       await ItemVisionJobModel.updateOne({ _id: job.id, token }, { $set: { state: 'stale' } }); return;
     }
     const problem = await configurationProblem();
@@ -212,7 +213,7 @@ export async function runItemVisionJob(now = new Date()) {
     } finally { clearTimeout(storageTimer); }
     if (images.length !== listing.images.length) throw new Error('invalid_photos');
     const fresh = await ListingModel.findById(listing._id), latest = fresh && await snapshot(fresh);
-    if (!latest || latest.key !== current.key || !localRouting(fresh, latest).fallbackRequired) {
+    if (!latest || latest.key !== current.key || !localRouting(fresh, latest).geminiEligible) {
       await ItemVisionJobModel.updateOne({ _id: job.id, token }, { $set: { state: 'stale' } }); return;
     }
     const start = new Date();
@@ -225,7 +226,7 @@ export async function runItemVisionJob(now = new Date()) {
       brand: listing.brand ?? '', product_model: listing.productModel ?? '' });
     const result = cleanVisionResult(raw, images.length);
     const saved = await ListingModel.findById(listing._id), savedSnapshot = saved && await snapshot(saved);
-    if (!savedSnapshot || savedSnapshot.key !== current.key || !localRouting(saved, savedSnapshot).fallbackRequired) {
+    if (!savedSnapshot || savedSnapshot.key !== current.key || !localRouting(saved, savedSnapshot).geminiEligible) {
       await ItemVisionJobModel.updateOne({ _id: job.id, token }, { $set: { state: 'stale' } }); return;
     }
     const retryable = ['quota', 'provider_busy'].includes(result.reason) && job.attempts < 2;

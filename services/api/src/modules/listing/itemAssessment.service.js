@@ -9,6 +9,8 @@ import { ListingModel } from './listing.model.js';
 export const LOCAL_POLICY = 'renthub-local-first-v1';
 const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const fields = listing => listing.itemVerification?.extracted_fields ?? listing.itemVerification?.extractedFields ?? {};
+const lowConfidenceReasons = new Set(['yolo_low_confidence', 'cnn_object_low_confidence',
+  'model_disagreement', 'cross_photo_object_disagreement']);
 
 export async function assessmentSnapshot(listing) {
   if (listing.deletedAt || listing.listingType !== 'physical' || !Array.isArray(listing.images) || listing.images.length < 3) return null;
@@ -35,13 +37,14 @@ export function localRouting(listing, current) {
   const decision = fields(listing).localDecision;
   if (!current || listing.itemVerification?.assessmentContext?.inputKey !== current.inputKey ||
       current.runtimeKey && fields(listing).modelSignature && current.runtimeKey !== fields(listing).modelSignature) {
-    return { fallbackRequired: true, fallbackReasons: ['local_assessment_outdated'], policyVersion: LOCAL_POLICY, localCurrent: false };
+    return { fallbackRequired: true, geminiEligible: false, fallbackReasons: ['local_assessment_outdated'], policyVersion: LOCAL_POLICY, localCurrent: false };
   }
   if (decision?.policyVersion !== LOCAL_POLICY || typeof decision?.fallbackRequired !== 'boolean' ||
       !Array.isArray(decision.fallbackReasons) || decision.fallbackRequired && decision.fallbackReasons.length === 0) {
-    return { fallbackRequired: true, fallbackReasons: ['local_assessment_incomplete'], policyVersion: LOCAL_POLICY, localCurrent: false };
+    return { fallbackRequired: true, geminiEligible: false, fallbackReasons: ['local_assessment_incomplete'], policyVersion: LOCAL_POLICY, localCurrent: false };
   }
-  return { ...decision, localCurrent: true };
+  return { ...decision, localCurrent: true,
+    geminiEligible: decision.fallbackRequired && decision.fallbackReasons.some(reason => lowConfidenceReasons.has(reason)) };
 }
 
 const inFlight = new Map();

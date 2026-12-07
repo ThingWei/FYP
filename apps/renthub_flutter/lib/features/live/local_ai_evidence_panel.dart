@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
+import 'live_photo_widgets.dart';
 
 Map _map(dynamic value) => value is Map ? value : const {};
 List<Map> _rows(dynamic value) =>
@@ -22,11 +23,13 @@ class LocalAiEvidencePanel extends StatelessWidget {
       this.fallback = const {},
       this.category = '',
       this.showFallback = false,
+      this.showModelEvidence = false,
       this.selectedPhotoIndex});
   final Map verification, fallback;
   final List<String> photos;
   final String category;
   final bool showFallback;
+  final bool showModelEvidence;
   final int? selectedPhotoIndex;
 
   @override
@@ -79,7 +82,8 @@ class LocalAiEvidencePanel extends StatelessWidget {
     final quality = _map(image['quality']);
     return ExpansionTile(
       tilePadding: EdgeInsets.zero,
-      initiallyExpanded: selectedPhotoIndex != null,
+      initiallyExpanded:
+          selectedPhotoIndex != null || showModelEvidence && number == 0,
       leading: const Icon(Icons.photo_outlined, color: AppColors.primary),
       title: Text('Photo ${number + 1}'),
       subtitle: Text(_itemHeadline(image, decision)),
@@ -106,6 +110,7 @@ class LocalAiEvidencePanel extends StatelessWidget {
                       cnn: cnn, description: _map(image['visibleDescription'])),
                   ExpansionTile(
                       tilePadding: EdgeInsets.zero,
+                      initiallyExpanded: showModelEvidence,
                       title: const Text('Model evidence'),
                       children: [
                         if (cnn['status'] == 'not_trained')
@@ -115,6 +120,14 @@ class LocalAiEvidencePanel extends StatelessWidget {
                         if (object.isNotEmpty)
                           Text(
                               'CNN: ${_words(object['label'])} · ${_score(object['confidence'])}'),
+                        for (final head in const {
+                          'colours': 'Colour',
+                          'shapes': 'Shape',
+                          'elements': 'Visible parts'
+                        }.entries)
+                          for (final prediction in _rows(cnn[head.key]))
+                            Text(
+                                'CNN ${head.value}: ${_words(prediction['label'])} · ${_score(prediction['confidence'])}'),
                         for (final row in detections.take(5))
                           Text(
                               'YOLO: ${_words(row['label'])} · ${_score(row['confidence'])}'),
@@ -127,7 +140,11 @@ class LocalAiEvidencePanel extends StatelessWidget {
                         if (image['annotatedImageJpeg'] is String)
                           _EvidenceImage(
                               encoded: image['annotatedImageJpeg'],
-                              label: 'Detected item regions'),
+                              label: 'YOLO bounding boxes'),
+                        if (showModelEvidence &&
+                            image['annotatedImageJpeg'] is! String)
+                          const Text(
+                              'YOLO image not saved. Check photos to refresh it.'),
                         if (cnn['inputCropJpeg'] is String)
                           _EvidenceImage(
                               encoded: cnn['inputCropJpeg'],
@@ -141,9 +158,11 @@ class LocalAiEvidencePanel extends StatelessWidget {
                             if (row['imageJpeg'] is String)
                               _EvidenceImage(
                                   encoded: row['imageJpeg'],
-                                  label:
-                                      'Model highlights: ${_words(row['label'])}'),
+                                  label: 'Grad-CAM: ${_words(row['label'])}'),
                         ],
+                        if (showModelEvidence && _rows(cnn['gradCam']).isEmpty)
+                          const Text(
+                              'Grad-CAM is not available for this photo.'),
                       ]),
                 ]))
       ],
@@ -343,13 +362,23 @@ class _EvidenceImage extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(children: [
             Text(label, style: Theme.of(context).textTheme.bodySmall),
-            Image.memory(base64Decode(encoded),
-                height: 224,
-                fit: BoxFit.contain,
-                semanticLabel: label,
-                gaplessPlayback: true,
-                errorBuilder: (_, error, stack) =>
-                    const Text('Evidence image unavailable.')),
+            Semantics(
+                button: true,
+                label: 'Enlarge $label',
+                child: InkWell(
+                    onTap: () =>
+                        showPhotoBytes(context, base64Decode(encoded), label),
+                    child: Container(
+                        width: double.infinity,
+                        height: 224,
+                        color: AppColors.surface,
+                        child: Image.memory(base64Decode(encoded),
+                            height: 224,
+                            fit: BoxFit.contain,
+                            semanticLabel: label,
+                            gaplessPlayback: true,
+                            errorBuilder: (_, error, stack) =>
+                                const Text('Evidence image unavailable.'))))),
           ]));
     } on FormatException {
       return const Text('Evidence image unavailable.');

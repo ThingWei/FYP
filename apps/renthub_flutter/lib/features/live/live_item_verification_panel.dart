@@ -27,12 +27,19 @@ class ItemVerificationPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     if (listing.isService) return const SizedBox.shrink();
     final fields = listing.itemVerification['extracted_fields'];
-    if (fields is Map && fields['localDecision'] is Map) {
+    if (fields is Map &&
+        (fields['localDecision'] is Map ||
+            forAdminReview &&
+                fields['images'] is List &&
+                (fields['images'] as List).whereType<Map>().any((image) =>
+                    image['attributeCnn'] is Map ||
+                    image['annotatedImageJpeg'] is String))) {
       return LocalAiEvidencePanel(
           verification: listing.itemVerification,
           photos: listing.images,
           fallback: listing.itemVisionReview,
           showFallback: false,
+          showModelEvidence: forAdminReview,
           category: listing.category,
           selectedPhotoIndex: selectedPhotoIndex);
     }
